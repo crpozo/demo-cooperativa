@@ -24,8 +24,8 @@ export function CardHeader({ title, description, right }) {
 
 export function PageHeader({ title, description, right }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:flex-nowrap">
+      <div className="min-w-0 flex-1 basis-[240px]">
         <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
         {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
       </div>
@@ -111,7 +111,7 @@ export function Modal({ title, onClose, children }) {
 /**
  * Tarjeta de aprobación inline. `decision`: null (pendiente) | 'approved' | 'rejected' | 'auto'.
  */
-export function Approval({ description, decision, onApprove, onReject, approveLabel = 'Aprobar', done, className = '' }) {
+export function Approval({ description, decision, onApprove, onReject, approveLabel = 'Aprobar', rejectLabel = 'Rechazar', done, rejected = 'Rechazado. El agente no ejecutó ninguna acción.', className = '' }) {
   const hora = useMemo(() => horaActual(), [decision])
   const card = useRef(null)
   useEffect(() => {
@@ -125,7 +125,7 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
         <div>
           <p className="font-medium">
             {decision === 'approved' && (done ?? 'Aprobado por ti.')}
-            {decision === 'rejected' && 'Rechazado. El agente no ejecutó ninguna acción.'}
+            {decision === 'rejected' && rejected}
             {decision === 'auto' && (done ?? 'Ejecutado por el agente.')}
           </p>
           {decision === 'auto' && (
@@ -152,11 +152,36 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
         </div>
         <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onReject}>
-            Rechazar
+            {rejectLabel}
           </Button>
           <Button onClick={onApprove}>{approveLabel}</Button>
         </div>
       </div>
     </div>
   )
+}
+
+/** Selector de sub-vistas (dos escenas dentro de una misma pestaña). */
+export function SubTabs({ options, value, onChange }) {
+  return (
+    <div role="tablist" aria-label="Vista" className="inline-flex rounded-lg bg-zinc-100 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          role="tab"
+          aria-selected={o.id === value}
+          onClick={() => onChange(o.id)}
+          className={`h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-all duration-150 ${o.id === value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Sello de estado para documentos (borrador, listo para firma, emitido…). */
+export function Stamp({ tone = 'amber', children }) {
+  const tones = { amber: 'border-amber-500 text-amber-700', green: 'border-emerald-600 text-emerald-700', red: 'border-red-600 text-red-700' }
+  return <span className={`stamp inline-block shrink-0 whitespace-nowrap rounded-md border-2 bg-white px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${tones[tone]}`}>{children}</span>
 }

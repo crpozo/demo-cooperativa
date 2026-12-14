@@ -24,7 +24,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
         title={title}
         description={description}
         right={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2 lg:shrink-0">
             {extra}
             <span
               className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] font-medium transition-colors duration-200 ${

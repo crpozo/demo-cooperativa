@@ -27,7 +27,8 @@ src/
   agent/        AgentContext: coreografía del agente, cursor, permisos y etapas del pipeline
   components/   Sidebar, cursor del agente, ventana del Core, pipeline, teléfono WhatsApp,
                 documentos con OCR, gráfico y primitivas de UI
-  tabs/         Las 4 soluciones: Crédito, Cumplimiento, Operación y Gerencia, Comercial
+  tabs/         Core operativo: Crédito, Cumplimiento, Operación y Gerencia, Comercial
+                Expansión: Cobranza y Voz, Escudo Anti-Estafas, Campo y Comité
   data/         Datos mock de cada solución
   lib/          Formato de montos, cálculo de cuotas y contador animado
 ```

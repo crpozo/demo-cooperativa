@@ -3,7 +3,7 @@ import { AlertTriangle, BarChart3, Check, CornerDownLeft, Search, Table2 } from 
 import AgentHeader from '../components/Pipeline.jsx'
 import CoreWindow from '../components/CoreWindow.jsx'
 import InsightChart, { InsightLegend, InsightTable } from '../components/InsightChart.jsx'
-import { Button, Card, Pill } from '../components/ui.jsx'
+import { Button, Card, Pill, SubTabs } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
 import { useCountUp } from '../lib/useCountUp.js'
 import { ETAPAS_CONC, ETAPAS_TAB, EXCEPCIONES, FUENTES, IMPACTO_CONC, IMPACTO_TAB, LOTE, METRICAS, PERIODOS, PRODUCTOS, REGISTROS } from '../data/operations.js'
@@ -15,21 +15,7 @@ const VISTAS = [
 ]
 
 export default function OperationsTab({ view, onView, visible }) {
-  const selector = (
-    <div role="tablist" aria-label="Vista" className="inline-flex rounded-lg bg-zinc-100 p-0.5">
-      {VISTAS.map((v) => (
-        <button
-          key={v.id}
-          role="tab"
-          aria-selected={v.id === view}
-          onClick={() => onView(v.id)}
-          className={`h-8 rounded-md px-3 text-[13px] font-medium transition-all duration-150 ${v.id === view ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-        >
-          {v.label}
-        </button>
-      ))}
-    </div>
-  )
+  const selector = <SubTabs options={VISTAS} value={view} onChange={onView} />
   return (
     <>
       <div className={view === 'conciliacion' ? 'animate-rise' : 'hidden'}>

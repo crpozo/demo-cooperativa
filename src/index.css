@@ -86,6 +86,15 @@
     transform: translateY(-2px);
   }
 }
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1.15);
+  }
+}
 @keyframes scan {
   from {
     top: 0;
@@ -140,6 +149,9 @@
   border-radius: 9999px;
   background: #71717a;
   animation: typing 1s ease-in-out infinite;
+}
+.wave {
+  animation: wave 0.7s ease-in-out infinite;
 }
 .scan-line {
   position: absolute;

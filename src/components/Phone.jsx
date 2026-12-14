@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { CheckCheck, FileText, Image as ImageIcon, Mic, Paperclip, Phone as PhoneIcon, Video } from 'lucide-react'
+import { CheckCheck, FileText, Image as ImageIcon, Mic, Paperclip, Phone as PhoneIcon, Play, Video } from 'lucide-react'
 
 /**
  * Teléfono con una conversación de WhatsApp.
  * `messages`: [{ id, from: 'in' | 'out', kind?: 'text' | 'image' | 'file' | 'offer' | 'note', ... }]
  * `typing`: 'in' | 'out' | null · `composer`: texto que se está escribiendo.
  */
-export default function Phone({ name, status = 'en línea', initials, messages, typing, composer = '', composerAgentId, scrollKey, className = '', children }) {
+export default function Phone({ name, status = 'en línea', initials, messages, typing, composer = '', composerAgentId, scrollKey, dark = false, className = '', children }) {
   const end = useRef(null)
   useEffect(() => {
     const box = end.current?.parentElement
@@ -17,7 +17,7 @@ export default function Phone({ name, status = 'en línea', initials, messages, 
     <div className={`mx-auto w-full rounded-[34px] border-[7px] border-zinc-900 bg-zinc-900 shadow-[0_18px_40px_-20px_rgba(9,9,11,0.5)] ${className}`}>
       <div className="relative flex h-full flex-col overflow-hidden rounded-[26px] bg-[#EFEAE2]">
         <span className="absolute left-1/2 top-1.5 z-10 h-3.5 w-16 -translate-x-1/2 rounded-full bg-zinc-900" aria-hidden />
-        <div className="flex items-center gap-2 bg-[#0B5D51] px-3 pb-2 pt-6 text-white">
+        <div className={`flex items-center gap-2 px-3 pb-2 pt-6 text-white ${dark ? 'bg-zinc-900' : 'bg-[#0B5D51]'}`}>
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/20 text-[10px] font-semibold">{initials}</span>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block truncate text-[12px] font-semibold">{name}</span>
@@ -77,6 +77,15 @@ function Bubble({ m }) {
             <FileText size={13} className="shrink-0 text-red-600" aria-hidden /> {m.label}
           </span>
         )}
+        {m.kind === 'voice' && <Voice m={m} out={out} />}
+        {m.kind === 'doc' && (
+          <span className="mb-1 block overflow-hidden rounded-md border border-black/10 bg-white">
+            <span className="flex h-12 items-center justify-center border-b border-black/5 bg-zinc-50 font-mono text-[8px] uppercase tracking-wider text-zinc-400">{m.preview}</span>
+            <span className="flex items-center gap-1.5 px-2 py-1.5 font-mono text-[9.5px] text-zinc-700">
+              <FileText size={13} className="shrink-0 text-red-600" aria-hidden /> {m.label}
+            </span>
+          </span>
+        )}
         {m.kind === 'offer' && (
           <span className="mb-1 block overflow-hidden rounded-md border border-black/10 bg-white">
             <span className="block bg-brand px-2 py-1 text-[9.5px] font-semibold uppercase tracking-wider text-white">{m.offer.tag}</span>
@@ -94,5 +103,32 @@ function Bubble({ m }) {
         </span>
       </div>
     </div>
+  )
+}
+
+const ONDA = [5, 9, 14, 8, 12, 16, 7, 11, 15, 9, 6, 13, 16, 10, 7, 12, 15, 8, 11, 6]
+
+/** Nota de voz: onda animada mientras "suena" y transcripción que aparece en vivo. */
+function Voice({ m, out }) {
+  return (
+    <span className="block w-[150px]">
+      <span className="flex items-center gap-2">
+        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-white ${out ? 'bg-emerald-600' : 'bg-zinc-500'}`}>
+          <Play size={10} className="translate-x-px" fill="currentColor" aria-hidden />
+        </span>
+        <span className="flex h-5 flex-1 items-center gap-[2px]" aria-label={`Nota de voz de ${m.dur}`}>
+          {ONDA.map((h, i) => (
+            <i key={i} className={`w-[2.5px] rounded-full ${m.playing ? 'wave bg-emerald-600' : 'bg-zinc-400'}`} style={{ height: h, animationDelay: `${(i % 7) * 90}ms` }} />
+          ))}
+        </span>
+        <span className="num text-[9px] text-zinc-500">{m.dur}</span>
+      </span>
+      {m.transcript !== undefined && (
+        <span className="mt-1.5 block border-t border-black/10 pt-1 text-[10.5px] italic leading-snug text-zinc-700">
+          <span className="not-italic font-mono text-[8px] uppercase tracking-wider text-zinc-500">Transcripción · </span>
+          <span className={m.playing ? 'caret' : ''}>{m.transcript}</span>
+        </span>
+      )}
+    </span>
   )
 }
