@@ -1,288 +1,232 @@
 import { useState } from 'react'
-import { AlertTriangle, Check, CheckCircle2, FileText, Loader2, MessageCircle, MessageSquareText, Sparkles, XCircle } from 'lucide-react'
-import { Button, Card, CardHeader, PageTitle, Pill } from '../components/ui.jsx'
-import { ARCHIVOS, COPILOTO, FICHA, PRODUCTOS, SCORES, SCRIPT_ORIGINACION, SOLICITUD } from '../data/credit.js'
-import { cuotaMensual, fmtPct, fmtUSD } from '../lib/format.js'
+import { AlertTriangle, Check, FileText, Loader2, Play } from 'lucide-react'
+import { AgentTag, Approval, Button, Card, CardHeader, Focus, PageHeader, Pill } from '../components/ui.jsx'
+import { useAgent } from '../agent/AgentContext.jsx'
+import { useCountUp } from '../lib/useCountUp.js'
+import { CALCULADOS, CAMPOS, DOCUMENTOS, SCORES, SOLICITUD } from '../data/credit.js'
+import { fmtUSD } from '../lib/format.js'
 
-const DECISIONES = {
-  aprobar: { pill: 'Aprobado con condición', tone: 'emerald', icon: CheckCircle2, texto: 'Aprobado con condición: respaldo de ventas en efectivo y verificación de domicilio antes del desembolso.' },
-  aclarar: { pill: 'Aclaración solicitada', tone: 'amber', icon: MessageSquareText, texto: 'Se pidió al socio por WhatsApp aclarar el ingreso declarado y la dirección de la planilla.' },
-  rechazar: { pill: 'Rechazado', tone: 'crimson', icon: XCircle, texto: 'Solicitud rechazada por el analista. El socio será notificado con el motivo.' },
-}
+const campo = (id) => CAMPOS.find((c) => c.id === id)
+const DESCRIPCION = 'Preaprobar Micro acumulación simple ($4,500) con solicitud de respaldo de dirección.'
 
-export default function CreditTab({ run, audit, busy }) {
-  const [etapa, setEtapa] = useState('inicio') // inicio | proceso | lista
-  const [pasoHecho, setPasoHecho] = useState(-1)
-  const [pasoActivo, setPasoActivo] = useState(-1)
-  const [producto, setProducto] = useState('simple')
+export default function CreditTab() {
+  const [valores, setValores] = useState({})
+  const [listos, setListos] = useState({})
+  const [docs, setDocs] = useState({})
+  const [scores, setScores] = useState({})
+  const [pidiendo, setPidiendo] = useState(false)
   const [decision, setDecision] = useState(null)
-  const lista = etapa === 'lista'
+  const agent = useAgent('credito', { total: 6, needs: 'forms', play })
+  const trabajando = agent.phase === 'running'
 
-  const simular = async () => {
-    setEtapa('proceso')
-    const ok = await run(SCRIPT_ORIGINACION, {
-      onStep: (i, fase) => (fase === 'start' ? setPasoActivo(i) : setPasoHecho(i)),
+  function play() {
+    setValores({})
+    setListos({})
+    setDocs({})
+    setScores({})
+    setPidiendo(false)
+    setDecision(null)
+    agent.start(async (a) => {
+      const llenar = async (id, etiqueta) => {
+        const c = campo(id)
+        a.say(`Llenando campo: ${c.label}…`)
+        a.focus(`campo-${id}`, etiqueta)
+        await a.type(c.valor, (v) => setValores((s) => ({ ...s, [id]: v })), 340)
+        setListos((s) => ({ ...s, [id]: true }))
+        await a.wait(110)
+      }
+      for (const [i, d] of DOCUMENTOS.entries()) {
+        a.step(i + 1, `Leyendo ${d.archivo}…`)
+        a.focus(`doc-${d.id}`, 'Leyendo…')
+        setDocs((s) => ({ ...s, [d.id]: 'leyendo' }))
+        await a.wait(700)
+        for (const id of d.campos) await llenar(id, 'Agente escribiendo…')
+        setDocs((s) => ({ ...s, [d.id]: 'leido' }))
+      }
+      a.step(4, 'Calculando cuota y capacidad de pago…')
+      for (const id of CALCULADOS) await llenar(id, 'Calculando…')
+
+      a.step(5, 'Actualizando Scoring Dual…')
+      a.focus('scoring', 'Calculando…')
+      await a.wait(350)
+      setScores({ buro: SCORES.buro.valor })
+      await a.wait(750)
+      setScores({ buro: SCORES.buro.valor, ia: SCORES.ia.valor })
+      await a.wait(950)
+
+      a.step(6, 'Preparando solicitud de aprobación…')
+      a.focus(null)
+      await a.wait(350)
+      if (a.perms().auto) {
+        setDecision('auto')
+        a.done('Preaprobación ejecutada sin revisión humana')
+      } else {
+        setPidiendo(true)
+        a.awaiting()
+      }
     })
-    if (ok) setEtapa('lista')
   }
 
-  const decidir = (tipo) => {
-    setDecision(tipo)
-    const p = PRODUCTOS.find((x) => x.id === producto)
-    const base = `${SOLICITUD.id} · ${p.nombre} · ${fmtUSD(SOLICITUD.monto)} a ${SOLICITUD.plazo} meses`
-    const eventos = {
-      aprobar: { action: 'Crédito aprobado con condición', detail: `${base}. Condición: respaldo de ventas en efectivo y verificación de domicilio.`, tone: 'emerald' },
-      aclarar: { action: 'Aclaración solicitada por WhatsApp', detail: `${base}. Se consultan las 2 inconsistencias detectadas.`, tone: 'amber' },
-      rechazar: { action: 'Solicitud rechazada', detail: `${base}. Decisión del analista registrada con motivo.`, tone: 'crimson' },
-    }
-    audit({ ...eventos[tipo], actor: 'Analista de Crédito' })
+  const decidir = (d) => {
+    setDecision(d)
+    agent.finish(d === 'approved' ? 'Preaprobación registrada con tu firma' : 'Preaprobación rechazada')
   }
 
-  const estado = decision
-    ? { tone: DECISIONES[decision].tone, text: DECISIONES[decision].pill }
-    : lista
-      ? { tone: 'brand', text: 'Lista para decisión' }
-      : etapa === 'proceso'
-        ? { tone: 'amber', text: 'Agente procesando' }
-        : { tone: 'neutral', text: 'Esperando documentos' }
-
+  const completos = Object.keys(listos).length
   return (
-    <div className="space-y-5">
-      <PageTitle
-        eyebrow={`Originación · ${SOLICITUD.id}`}
-        title={SOLICITUD.socio}
-        meta={SOLICITUD.perfil}
-        right={<Pill tone={estado.tone}>{estado.text}</Pill>}
+    <div className="space-y-6">
+      <PageHeader
+        title="Solicitud de microcrédito"
+        description={
+          <>
+            <span className="num">{SOLICITUD.id}</span> · {SOLICITUD.producto} · <span className="num">{fmtUSD(SOLICITUD.monto)}</span> a{' '}
+            <span className="num">{SOLICITUD.plazo}</span> meses
+          </>
+        }
+        right={
+          <Button icon={Play} onClick={play} loading={trabajando} disabled={!agent.perms.forms}>
+            {trabajando ? 'Agente trabajando' : completos ? 'Ejecutar de nuevo' : 'Ejecutar agente'}
+          </Button>
+        }
       />
 
-      <Card>
-        <CardHeader
-          eyebrow="Producto"
-          title={`${fmtUSD(SOLICITUD.monto)} a ${SOLICITUD.plazo} meses`}
-          right={<span className="text-[12px] text-graphite">Seleccione para comparar la cuota</span>}
-        />
-        <div className="grid gap-px bg-line sm:grid-cols-3">
-          {PRODUCTOS.map((p) => {
-            const on = p.id === producto
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setProducto(p.id)}
-                aria-pressed={on}
-                className={`relative bg-surface px-5 py-4 text-left transition-colors duration-200 last:rounded-br-lg sm:first:rounded-bl-lg ${on ? '' : 'hover:bg-canvas'}`}
-              >
-                <span className={`absolute inset-x-0 top-0 h-[2px] bg-brand transition-opacity ${on ? 'opacity-100' : 'opacity-0'}`} />
-                <span className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-ink">{p.nombre}</span>
-                  <span className={`grid h-4 w-4 place-items-center rounded-full border ${on ? 'border-brand bg-brand text-white' : 'border-line'}`}>
-                    {on && <Check size={10} strokeWidth={3.5} aria-hidden />}
-                  </span>
-                </span>
-                <span className="mt-3 flex items-baseline gap-4">
-                  <span>
-                    <span className="eyebrow block">Tasa anual</span>
-                    <span className="num text-[20px] font-medium text-ink">{fmtPct(p.tasa)}</span>
-                  </span>
-                  <span>
-                    <span className="eyebrow block">Cuota mensual</span>
-                    <span className="num text-[20px] font-medium text-ink">
-                      {fmtUSD(cuotaMensual(SOLICITUD.monto, p.tasa, SOLICITUD.plazo), true)}
-                    </span>
-                  </span>
-                </span>
-                <span className="mt-2 block text-[12px] text-graphite">{p.nota}</span>
-              </button>
-            )
-          })}
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader
-          eyebrow="Documentos del socio"
-          title="Recepción por WhatsApp"
-          right={
-            <Button icon={MessageCircle} onClick={simular} loading={etapa === 'proceso'} disabled={etapa !== 'inicio' || busy}>
-              {lista ? 'Documentos procesados' : 'Simular recepción de documentos (WhatsApp)'}
-            </Button>
-          }
-        />
-        <ul className="divide-y divide-line">
-          {ARCHIVOS.map((a) => {
-            const hecho = pasoHecho >= a.paso
-            const activo = !hecho && pasoActivo === a.paso
-            const recibido = pasoHecho >= 0
-            return (
-              <li key={a.id} className="flex items-center gap-3 px-5 py-3">
-                <FileText size={16} className={recibido ? 'text-ink' : 'text-graphite/50'} aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className={`num truncate text-[12.5px] ${recibido ? 'text-ink' : 'text-graphite/70'}`}>{a.nombre}</p>
-                  <p className="text-[12px] text-graphite">
-                    {a.tipo}
-                    {recibido && ` · ${a.peso}`}
-                  </p>
-                </div>
-                <span className="flex items-center gap-1.5 text-[12px] font-medium">
-                  {hecho ? (
-                    <span className="flex items-center gap-1.5 text-emerald">
-                      <Check size={13} strokeWidth={2.6} aria-hidden /> {a.resumen}
-                    </span>
-                  ) : activo ? (
-                    <span className="flex items-center gap-1.5 text-amber">
-                      <Loader2 size={13} className="animate-spin" aria-hidden /> Leyendo documento
-                    </span>
-                  ) : (
-                    <span className="text-graphite">{recibido ? 'Recibido' : 'Pendiente'}</span>
-                  )}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
-
-      <Card>
-        <CardHeader
-          eyebrow="Ficha estructurada"
-          title="Datos extraídos y verificados"
-          right={lista && <Pill tone="emerald" icon={Check}>10 campos · confianza media 99.3%</Pill>}
-        />
-        <dl className="grid sm:grid-cols-2">
-          {FICHA.map((f, i) => (
-            <div key={f.campo} className="flex items-start justify-between gap-3 border-b border-line px-5 py-3 sm:odd:border-r">
-              <div className="min-w-0">
-                <dt className="eyebrow">{f.campo}</dt>
-                {lista ? (
-                  <dd
-                    className={`animate-rise mt-1 text-[13.5px] font-medium ${f.mono ? 'num' : ''} ${f.alerta ? 'text-amber' : 'text-ink'}`}
-                    style={{ animationDelay: `${i * 45}ms` }}
-                  >
-                    {f.valor}
-                  </dd>
-                ) : (
-                  <dd className="mt-2 h-3 w-36 rounded-sm bg-canvas" aria-label="Pendiente" />
-                )}
-              </div>
-              {lista && (
-                <span className="animate-rise mt-0.5 shrink-0 text-right" style={{ animationDelay: `${i * 45}ms` }}>
-                  <span className="num block text-[12px] text-ink">{fmtPct(f.conf, 1)}</span>
-                  <span className="block text-[11px] text-graphite">{f.fuente}</span>
-                </span>
-              )}
-            </div>
-          ))}
-        </dl>
-      </Card>
-
-      {!lista && (
-        <p className="rounded-lg border border-dashed border-line px-5 py-6 text-center text-[13px] text-graphite">
-          El scoring dual, el resumen del copiloto y la decisión se habilitan cuando el agente termina de procesar los documentos.
-        </p>
-      )}
-
-      {lista && (
-        <>
-          <Card className="animate-rise">
-            <CardHeader eyebrow="Scoring dual" title="El historial de buró no refleja el comportamiento real del socio" />
-            <div className="grid gap-px bg-line sm:grid-cols-2">
-              <Score titulo="Buró tradicional" data={SCORES.buro} tone="amber" />
-              <Score titulo="Scoring transaccional IA" data={SCORES.ia} tone="emerald" nota="6 meses de depósitos recurrentes y pagos puntuales" />
-            </div>
-          </Card>
-
-          <Card className="animate-rise">
-            <CardHeader
-              eyebrow="Copiloto del analista"
-              title="Resumen del caso"
-              right={<Pill tone="amber" icon={AlertTriangle}>2 inconsistencias</Pill>}
-            />
-            <div className="grid gap-6 px-5 py-4 lg:grid-cols-2">
-              <ol className="space-y-3">
-                {COPILOTO.puntos.map((p, i) => (
-                  <li key={i} className="flex gap-3 text-[13px] leading-relaxed text-ink">
-                    <span className="num mt-px text-[11px] text-graphite">{String(i + 1).padStart(2, '0')}</span>
-                    {p}
+      <div className="grid gap-5 lg:grid-cols-[270px_minmax(0,1fr)]">
+        <div className="space-y-5">
+          <Card>
+            <CardHeader title="Documentos recibidos" description="Enviados por WhatsApp" />
+            <ul className="grid grid-cols-3 gap-3 p-4 lg:grid-cols-1">
+              {DOCUMENTOS.map((d) => {
+                const estado = docs[d.id]
+                return (
+                  <li key={d.id}>
+                    <Focus active={agent.on(`doc-${d.id}`)} label={agent.focus?.label} className="flex flex-col gap-3 border border-zinc-200 p-3 lg:flex-row lg:items-center">
+                      <Miniatura leyendo={estado === 'leyendo'} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium text-ink">{d.nombre}</p>
+                        <p className="num hidden truncate text-[11px] text-muted lg:block">{d.archivo}</p>
+                        <p className="mt-1 flex items-center gap-1 text-[11.5px] font-medium">
+                          {estado === 'leido' ? (
+                            <span className="flex items-center gap-1 text-emerald-700">
+                              <Check size={12} strokeWidth={2.5} aria-hidden /> Leído
+                            </span>
+                          ) : estado === 'leyendo' ? (
+                            <span className="flex items-center gap-1 text-blue-700">
+                              <Loader2 size={12} className="animate-spin" aria-hidden /> Leyendo
+                            </span>
+                          ) : (
+                            <span className="text-muted">Recibido</span>
+                          )}
+                        </p>
+                      </div>
+                    </Focus>
                   </li>
-                ))}
-              </ol>
-              <div className="space-y-3">
-                {COPILOTO.inconsistencias.map((inc) => (
-                  <div key={inc.titulo} className="rounded-md border border-amber-line bg-amber-tint px-4 py-3">
-                    <p className="flex items-center gap-2 text-[13px] font-semibold text-amber">
-                      <AlertTriangle size={14} aria-hidden /> {inc.titulo}
-                    </p>
-                    <p className="mt-1 text-[12.5px] leading-relaxed text-ink">{inc.detalle}</p>
-                    <p className="mt-1.5 flex items-start gap-1.5 text-[12px] text-graphite">
-                      <Sparkles size={12} className="mt-0.5 shrink-0" aria-hidden /> {inc.sugerencia}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 border-t border-line px-5 py-3.5">
-              <Button icon={CheckCircle2} onClick={() => decidir('aprobar')} disabled={!!decision}>
-                Aprobar con condición
-              </Button>
-              <Button variant="secondary" icon={MessageSquareText} onClick={() => decidir('aclarar')} disabled={!!decision}>
-                Solicitar aclaración por WhatsApp
-              </Button>
-              <Button variant="danger" icon={XCircle} onClick={() => decidir('rechazar')} disabled={!!decision}>
-                Rechazar
-              </Button>
-              {decision && (
-                <button type="button" onClick={() => setDecision(null)} className="ml-auto text-[12px] font-medium text-graphite underline underline-offset-4 hover:text-ink">
-                  Cambiar decisión
-                </button>
-              )}
-            </div>
-            {decision && <Resultado d={DECISIONES[decision]} />}
+                )
+              })}
+            </ul>
           </Card>
-        </>
-      )}
+
+          <Focus active={agent.on('scoring')} label={agent.focus?.label} className="rounded-xl">
+            <Card className={agent.on('scoring') ? '!border-blue-600 !bg-transparent' : ''}>
+              <CardHeader title="Scoring dual" description="Buró frente a comportamiento real" />
+              <div className="space-y-5 p-4">
+                <Score data={SCORES.buro} valor={scores.buro} color="bg-amber-500" />
+                <Score data={SCORES.ia} valor={scores.ia} color="bg-emerald-600" />
+              </div>
+            </Card>
+          </Focus>
+        </div>
+
+        <div className="space-y-4">
+          <Card>
+            <CardHeader
+              title="Expediente del socio"
+              description="Formulario de solicitud · el agente lo completa desde los documentos"
+              right={
+                <Pill tone={completos === CAMPOS.length ? 'green' : 'neutral'} icon={completos === CAMPOS.length ? Check : undefined}>
+                  <span className="num">
+                    {completos}/{CAMPOS.length}
+                  </span>{' '}
+                  campos
+                </Pill>
+              }
+            />
+            <div className="grid gap-x-4 gap-y-4 p-5 sm:grid-cols-2">
+              {CAMPOS.map((c) => {
+                const activo = agent.on(`campo-${c.id}`)
+                const listo = listos[c.id]
+                const alerta = listo && c.alerta
+                return (
+                  <div key={c.id} className={c.ancho === 2 ? 'sm:col-span-2' : ''}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <label htmlFor={`in-${c.id}`} className="label">
+                        {c.label}
+                      </label>
+                      {listo && <span className="animate-rise truncate text-[11px] text-muted">{c.fuente}</span>}
+                    </div>
+                    <div className={`relative mt-1.5 rounded-lg ${activo ? 'agent-focus' : ''}`}>
+                      <input
+                        id={`in-${c.id}`}
+                        value={valores[c.id] ?? ''}
+                        onChange={(e) => setValores((s) => ({ ...s, [c.id]: e.target.value }))}
+                        placeholder="Pendiente"
+                        autoComplete="off"
+                        className={`h-9 w-full rounded-lg border px-3 text-[13.5px] text-ink transition-colors duration-200 placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${c.mono ? 'num' : ''} ${
+                          activo ? 'border-blue-600 bg-blue-50/30' : alerta ? 'border-amber-400 bg-amber-50/50' : 'border-zinc-200 bg-white'
+                        }`}
+                      />
+                      {activo && <AgentTag>{agent.focus.label}</AgentTag>}
+                    </div>
+                    {alerta && (
+                      <p className="animate-rise mt-1.5 flex items-start gap-1.5 text-[12px] leading-snug text-amber-800">
+                        <AlertTriangle size={13} className="mt-px shrink-0" aria-hidden /> {c.alerta}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+
+          {(pidiendo || decision) && (
+            <Approval
+              description={DESCRIPCION}
+              decision={decision}
+              onApprove={() => decidir('approved')}
+              onReject={() => decidir('rejected')}
+              done="Preaprobado. Se pidió al socio el respaldo de dirección por WhatsApp."
+            />
+          )}
+        </div>
+      </div>
     </div>
   )
 }
 
-function Resultado({ d }) {
-  const Icon = d.icon
-  const cls = { emerald: 'bg-emerald-tint text-emerald', amber: 'bg-amber-tint text-amber', crimson: 'bg-crimson-tint text-crimson' }[d.tone]
+function Miniatura({ leyendo }) {
   return (
-    <p className={`animate-rise flex items-start gap-2 rounded-b-lg px-5 py-3 text-[13px] font-medium ${cls}`}>
-      <Icon size={15} className="mt-0.5 shrink-0" aria-hidden />
-      <span>{d.texto} Registrado en auditoría con firma del analista.</span>
-    </p>
+    <span className={`relative grid h-14 w-11 shrink-0 content-start gap-1 overflow-hidden rounded-md border bg-white p-1.5 ${leyendo ? 'border-blue-300' : 'border-zinc-200'}`} aria-hidden>
+      <FileText size={12} strokeWidth={1.75} className="text-zinc-400" />
+      <span className="h-[3px] w-full rounded bg-zinc-200" />
+      <span className="h-[3px] w-4/5 rounded bg-zinc-200" />
+      <span className="h-[3px] w-full rounded bg-zinc-200" />
+      <span className="h-[3px] w-3/5 rounded bg-zinc-200" />
+    </span>
   )
 }
 
-function Score({ titulo, data, tone, nota }) {
-  const pct = ((data.valor - SCORES.min) / (SCORES.max - SCORES.min)) * 100
-  const color = tone === 'emerald' ? 'bg-emerald' : 'bg-amber'
+function Score({ data, valor, color }) {
+  const n = useCountUp(valor ?? 0, 650)
+  const pct = valor ? ((valor - SCORES.min) / (SCORES.max - SCORES.min)) * 100 : 0
   return (
-    <div className="bg-surface px-5 py-4 last:rounded-br-lg sm:first:rounded-bl-lg">
-      <div className="flex items-center justify-between gap-3">
-        <p className="eyebrow">{titulo}</p>
-        <Pill tone={tone}>{data.etiqueta}</Pill>
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="label">{data.label}</p>
+        <p className={`num text-[20px] font-semibold leading-none ${valor ? 'text-ink' : 'text-zinc-300'}`}>{valor ? n : '—'}</p>
       </div>
-      <p className="num mt-2 text-[44px] font-medium leading-none text-ink">{data.valor}</p>
-      <div className="mt-4">
-        <div className="relative h-1.5 rounded-full bg-canvas">
-          <div className={`h-full rounded-full ${color} transition-[width] duration-700`} style={{ width: `${pct}%` }} />
-        </div>
-        <div className="num mt-1 flex justify-between text-[11px] text-graphite">
-          <span>{SCORES.min}</span>
-          <span>{SCORES.max}</span>
-        </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+        <div className={`h-full rounded-full ${color} transition-[width] duration-700 ease-out`} style={{ width: `${pct}%` }} />
       </div>
-      {nota && <p className="mt-2 text-[12px] font-medium text-ink">{nota}</p>}
-      <ul className="mt-2 space-y-1">
-        {data.factores.map((f) => (
-          <li key={f} className="flex gap-2 text-[12.5px] text-graphite">
-            <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-graphite/60" />
-            {f}
-          </li>
-        ))}
-      </ul>
+      <p className={`mt-1.5 text-[11.5px] leading-snug ${valor ? 'text-zinc-600' : 'text-zinc-300'}`}>{valor ? data.nota : 'Sin calcular'}</p>
     </div>
   )
 }

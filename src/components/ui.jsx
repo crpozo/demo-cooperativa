@@ -1,89 +1,165 @@
-import { Loader2 } from 'lucide-react'
+import { useEffect, useMemo, useRef } from 'react'
+import { AlertTriangle, Check, Loader2, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { horaActual } from '../lib/format.js'
 
 export function Card({ className = '', children, ...rest }) {
   return (
-    <section className={`rounded-lg border border-line bg-surface ${className}`} {...rest}>
+    <section className={`rounded-xl border border-zinc-200/80 bg-white ${className}`} {...rest}>
       {children}
     </section>
   )
 }
 
-export function CardHeader({ eyebrow, title, right, className = '' }) {
+export function CardHeader({ title, description, right }) {
   return (
-    <header className={`flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-line px-5 py-3.5 ${className}`}>
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zinc-200/80 px-5 py-3.5">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        {title && <h3 className="mt-0.5 text-[15px] font-semibold text-ink">{title}</h3>}
+        <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
+        {description && <p className="mt-0.5 text-[12.5px] text-muted">{description}</p>}
       </div>
-      {right && <div className="max-w-full">{right}</div>}
+      {right}
     </header>
   )
 }
 
-const tones = {
-  neutral: 'border-line bg-canvas text-graphite',
-  brand: 'border-transparent bg-brand-tint text-brand',
-  amber: 'border-amber-line bg-amber-tint text-amber',
-  emerald: 'border-emerald-line bg-emerald-tint text-emerald',
-  crimson: 'border-crimson-line bg-crimson-tint text-crimson',
-}
-
-export function Pill({ tone = 'neutral', icon: Icon, children, className = '' }) {
+export function PageHeader({ title, description, right }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tones[tone]} ${className}`}
-    >
-      {Icon && <Icon size={12} strokeWidth={2.2} aria-hidden />}
-      {children}
-    </span>
-  )
-}
-
-const variants = {
-  primary: 'bg-ink text-white hover:bg-[#2A2D2B] border border-ink',
-  secondary: 'bg-surface text-ink border border-line hover:border-[#C9C6BC] hover:bg-canvas',
-  danger: 'bg-surface text-crimson border border-line hover:border-crimson-line hover:bg-crimson-tint',
-  ghost: 'text-graphite hover:text-ink hover:bg-canvas border border-transparent',
-}
-
-export function Button({ variant = 'primary', icon: Icon, loading, children, className = '', disabled, ...rest }) {
-  return (
-    <button
-      type="button"
-      disabled={disabled || loading}
-      className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-left text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${variants[variant]} ${className}`}
-      {...rest}
-    >
-      {loading ? (
-        <Loader2 size={15} className="animate-spin" aria-hidden />
-      ) : (
-        Icon && <Icon size={15} strokeWidth={2} aria-hidden />
-      )}
-      {children}
-    </button>
-  )
-}
-
-export function PageTitle({ eyebrow, title, meta, right }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-1 font-serif text-[34px] leading-[1.1] text-ink">{title}</h1>
-        {meta && <p className="mt-1.5 text-[13px] text-graphite">{meta}</p>}
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
+        {description && <p className="mt-1 text-[13.5px] text-muted">{description}</p>}
       </div>
       {right}
     </div>
   )
 }
 
-export function Stat({ label, value, note, tone }) {
-  const color = tone === 'crimson' ? 'text-crimson' : tone === 'amber' ? 'text-amber' : tone === 'emerald' ? 'text-emerald' : 'text-ink'
+const pillTones = {
+  neutral: 'border-zinc-200 bg-zinc-50 text-zinc-600',
+  blue: 'border-blue-200 bg-blue-50 text-blue-700',
+  amber: 'border-amber-200 bg-amber-50 text-amber-800',
+  green: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  red: 'border-red-200 bg-red-50 text-red-700',
+}
+
+export function Pill({ tone = 'neutral', icon: Icon, children, className = '' }) {
   return (
-    <div className="min-w-0">
-      <p className="eyebrow">{label}</p>
-      <p className={`num mt-1 text-[22px] font-medium leading-tight ${color}`}>{value}</p>
-      {note && <p className="mt-0.5 text-[12px] text-graphite">{note}</p>}
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11.5px] font-medium ${pillTones[tone]} ${className}`}>
+      {Icon && <Icon size={12} strokeWidth={2} aria-hidden />}
+      {children}
+    </span>
+  )
+}
+
+const variants = {
+  primary: 'bg-ink text-white hover:bg-zinc-800 border border-ink',
+  secondary: 'bg-white text-ink border border-zinc-200 hover:bg-zinc-50',
+}
+
+export function Button({ variant = 'primary', size = 'md', icon: Icon, loading, children, className = '', disabled, ...rest }) {
+  const sizes = size === 'sm' ? 'min-h-8 px-2.5 text-[12.5px]' : 'min-h-9 px-3.5 text-[13px]'
+  return (
+    <button
+      type="button"
+      disabled={disabled || loading}
+      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${sizes} ${variants[variant]} ${className}`}
+      {...rest}
+    >
+      {loading ? <Loader2 size={14} className="animate-spin" aria-hidden /> : Icon && <Icon size={14} strokeWidth={1.75} aria-hidden />}
+      {children}
+    </button>
+  )
+}
+
+export function Switch({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+      className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-ink' : 'bg-zinc-300'}`}
+    >
+      <span className={`absolute left-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? 'translate-x-[14px]' : ''}`} />
+    </button>
+  )
+}
+
+/** Etiqueta flotante "el agente está operando aquí". */
+export function AgentTag({ children, className = '' }) {
+  const ref = useRef(null)
+  // Mantiene a la vista el componente sobre el que opera el agente.
+  useEffect(() => {
+    ref.current?.parentElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [])
+  return (
+    <span ref={ref} className={`pointer-events-none absolute -top-2.5 right-2 z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-blue-600 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-white shadow-sm ${className}`}>
+      <Sparkles size={10} aria-hidden />
+      {children}
+    </span>
+  )
+}
+
+/** Envuelve cualquier componente y lo resalta mientras el agente opera sobre él. */
+export function Focus({ active, label, className = '', children }) {
+  return (
+    <div className={`relative rounded-lg transition-colors duration-200 ${active ? 'agent-focus bg-blue-50/30' : ''} ${className}`}>
+      {children}
+      {active && <AgentTag>{label}</AgentTag>}
+    </div>
+  )
+}
+
+/**
+ * Tarjeta de aprobación inline. `decision`: null (pendiente) | 'approved' | 'rejected' | 'auto'.
+ */
+export function Approval({ description, decision, onApprove, onReject, approveLabel = 'Aprobar', done, className = '' }) {
+  const hora = useMemo(() => horaActual(), [decision])
+  const card = useRef(null)
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [])
+  if (decision) {
+    const ok = decision !== 'rejected'
+    return (
+      <div className={`animate-rise flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] ${ok ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-zinc-200 bg-zinc-50 text-zinc-700'} ${className}`} role="status">
+        {ok ? <Check size={15} className="mt-0.5 shrink-0" aria-hidden /> : <X size={15} className="mt-0.5 shrink-0" aria-hidden />}
+        <div>
+          <p className="font-medium">
+            {decision === 'approved' && (done ?? 'Aprobado por ti.')}
+            {decision === 'rejected' && 'Rechazado. El agente no ejecutó ninguna acción.'}
+            {decision === 'auto' && (done ?? 'Ejecutado por el agente.')}
+          </p>
+          {decision === 'auto' && (
+            <p className="mt-0.5 flex items-center gap-1 text-[12px] text-amber-800">
+              <AlertTriangle size={12} aria-hidden /> Sin revisión humana: el permiso «Ejecutar sin pedir aprobación» está activo.
+            </p>
+          )}
+          <p className="num mt-0.5 text-[11px] opacity-70">{hora} · registrado en auditoría</p>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div ref={card} className={`animate-rise scroll-mb-28 scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_8px_30px_-12px_rgba(9,9,11,0.18)] ${className}`} role="alertdialog" aria-label="El agente solicita aprobación">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-ink">
+            <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13.5px] font-semibold text-ink">El agente solicita aprobación</p>
+            <p className="mt-0.5 text-[13px] text-muted">{description}</p>
+          </div>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button variant="secondary" onClick={onReject}>
+            Rechazar
+          </Button>
+          <Button onClick={onApprove}>{approveLabel}</Button>
+        </div>
+      </div>
     </div>
   )
 }

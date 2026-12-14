@@ -5,7 +5,7 @@
 :root {
   /* Color institucional COAC Politécnica: ajustar al hex exacto del manual de marca. */
   --brand-primary: #0b3d91;
-  --brand-tint: color-mix(in srgb, var(--brand-primary) 7%, #ffffff);
+  --brand-tint: color-mix(in srgb, var(--brand-primary) 6%, #ffffff);
 }
 
 @layer base {
@@ -14,29 +14,23 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    @apply bg-canvas font-sans text-ink;
+    @apply bg-[#F4F4F5] font-sans text-ink;
     font-size: 14px;
     line-height: 1.5;
+    font-feature-settings: 'cv11', 'ss01';
   }
   :focus-visible {
     outline: 2px solid var(--brand-primary);
     outline-offset: 2px;
   }
-  ::selection {
-    background: color-mix(in srgb, var(--brand-primary) 18%, transparent);
-  }
 }
 
 @layer components {
-  .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-wider text-graphite;
-  }
   .num {
     @apply font-mono tabular-nums;
   }
-  .agent-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: #2f3331 transparent;
+  .label {
+    @apply text-[12px] font-medium text-muted;
   }
 }
 
@@ -50,28 +44,50 @@
     transform: none;
   }
 }
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+}
+@keyframes agent-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgb(37 99 235 / 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(37 99 235 / 0.14);
+  }
+}
 @keyframes blink {
   50% {
     opacity: 0;
   }
 }
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
 .animate-rise {
-  animation: rise 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.animate-blink {
-  animation: blink 1.1s steps(1) infinite;
+  animation: rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .animate-pulse-dot {
-  animation: pulse-dot 1.4s ease-in-out infinite;
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+.agent-focus {
+  scroll-margin: 5rem 0 7rem;
+  animation: agent-ring 1.3s ease-in-out infinite;
+}
+.caret::after {
+  content: '';
+  display: inline-block;
+  width: 1.5px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: #2563eb;
+  animation: blink 0.9s steps(1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

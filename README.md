@@ -1,7 +1,8 @@
 # COAC Politécnica · Prototipo AI OS
 
 Demo web interactiva para la **Cooperativa de Ahorro y Crédito Politécnica Ltda.** (Segmento 2 SEPS, Quito).
-Muestra cómo agentes de IA ejecutan flujos reales con trazabilidad completa y control humano (*Human-in-the-Loop*).
+El agente de IA trabaja dentro de la misma pantalla: llena formularios, revisa tablas y cambia filtros en vivo,
+y pide aprobación humana antes de ejecutar (*Human-in-the-Loop*).
 
 > Prototipo conceptual con datos ficticios · Uso exclusivo para demostración.
 > 100% frontend estático: sin backend, sin API keys. La ejecución de los agentes es simulada en el navegador.
@@ -23,11 +24,11 @@ npm run build    # genera dist/
 
 ```
 src/
-  components/   Header, panel del agente, gráfico y primitivas de UI
+  agent/        AgentContext: coreografía del agente, permisos y estado del dock
+  components/   Sidebar, dock flotante, gráfico y primitivas de UI (Focus, Approval…)
   tabs/         Las 4 soluciones: Crédito, Cumplimiento, Operación y Gerencia, Comercial
-  data/         Datos mock y guiones paso a paso de cada agente
-  hooks/        useAgentEngine: ejecución secuencial, historial por pestaña y auditoría
-  lib/          Formato de montos y cálculo de cuotas
+  data/         Datos mock de cada solución
+  lib/          Formato de montos, cálculo de cuotas y contador animado
 ```
 
 ## Despliegue en GitHub Pages

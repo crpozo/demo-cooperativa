@@ -1,233 +1,269 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, BookOpen, FileSearch, PenLine, Save, ShieldAlert, X } from 'lucide-react'
-import { Button, Card, CardHeader, PageTitle, Pill, Stat } from '../components/ui.jsx'
-import { ALERTA, HALLAZGOS, NOTA_CITA, PREGUNTAS, ROII_BORRADOR, SCRIPT_ROII, scriptNormativo } from '../data/compliance.js'
+import { BookOpen, Check, Flag, Play, Search } from 'lucide-react'
+import { AgentTag, Approval, Button, Card, CardHeader, Focus, PageHeader, Pill } from '../components/ui.jsx'
+import { useAgent } from '../agent/AgentContext.jsx'
+import { ALERTA, MOVIMIENTOS, NOTA_CITA, PREGUNTAS, ROII_BORRADOR } from '../data/compliance.js'
 import { fmtUSD } from '../lib/format.js'
 
-export default function ComplianceTab({ run, audit, busy }) {
-  const [etapa, setEtapa] = useState('inicio') // inicio | proceso | borrador
-  const [texto, setTexto] = useState(ROII_BORRADOR)
-  const [estadoRoii, setEstadoRoii] = useState(null) // null | guardado | firmado | descartado
+const COLS = 'grid grid-cols-[72px_56px_minmax(150px,1.2fr)_minmax(140px,1fr)_104px_190px] items-center gap-x-3 px-5'
 
-  const investigar = async () => {
-    setEtapa('proceso')
-    const ok = await run(SCRIPT_ROII)
-    if (ok) setEtapa('borrador')
+export default function ComplianceTab() {
+  const [estados, setEstados] = useState({}) // id → 'ok' | 'alerta'
+  const [roii, setRoii] = useState(null)
+  const [pidiendo, setPidiendo] = useState(false)
+  const [decision, setDecision] = useState(null)
+  const agent = useAgent('cumplimiento', { total: 5, needs: 'tables', play })
+  const trabajando = agent.phase === 'running'
+  const detectados = Object.values(estados).filter((e) => e === 'alerta').length
+
+  function play() {
+    setEstados({})
+    setRoii(null)
+    setPidiendo(false)
+    setDecision(null)
+    agent.start(async (a) => {
+      a.step(1, `Cargando movimientos de la cuenta ••4471…`)
+      a.focus('tabla', 'Cargando…')
+      await a.wait(700)
+
+      a.step(2, 'Escaneando movimientos uno por uno…')
+      for (const m of MOVIMIENTOS) {
+        a.focus(`fila-${m.id}`, 'Verificando…')
+        a.say(`Verificando ${m.detalle.toLowerCase()} · ${m.fecha} ${m.hora}…`)
+        await a.wait(m.sospechoso ? 430 : 260)
+        setEstados((s) => ({ ...s, [m.id]: m.sospechoso ? 'alerta' : 'ok' }))
+      }
+
+      a.step(3, 'Comparando con el perfil transaccional de 12 meses…')
+      a.focus('resumen', 'Calculando…')
+      await a.wait(1100)
+
+      a.step(4, 'Redactando borrador ROII para la UAFE…')
+      setRoii('')
+      a.focus('roii', 'Agente escribiendo…')
+      await a.wait(250)
+      await a.type(ROII_BORRADOR, setRoii, 2800)
+
+      a.step(5, 'Preparando solicitud de aprobación…')
+      a.focus(null)
+      await a.wait(300)
+      if (a.perms().auto) {
+        setDecision('auto')
+        a.done('Borrador enviado al Oficial sin revisión previa')
+      } else {
+        setPidiendo(true)
+        a.awaiting()
+      }
+    })
   }
 
-  const cerrar = (tipo) => {
-    setEstadoRoii(tipo)
-    const eventos = {
-      guardado: { action: 'Borrador ROII guardado', detail: `${ALERTA.id} · ${texto.length} caracteres. Pendiente de firma.`, tone: 'neutral' },
-      firmado: { action: 'ROII firmado para remisión a la UAFE', detail: `${ALERTA.id} · versión revisada por el Oficial de Cumplimiento. Envío simulado.`, tone: 'emerald' },
-      descartado: { action: 'Alerta cerrada como falso positivo', detail: `${ALERTA.id} · el Oficial de Cumplimiento desestimó el reporte con justificación.`, tone: 'amber' },
-    }
-    audit({ ...eventos[tipo], actor: 'Oficial de Cumplimiento' })
+  const decidir = (d) => {
+    setDecision(d)
+    agent.finish(d === 'approved' ? 'Borrador ROII enviado al Oficial de Cumplimiento' : 'Envío rechazado · borrador conservado')
   }
-
-  const pill = estadoRoii === 'firmado'
-    ? { tone: 'emerald', text: 'ROII firmado' }
-    : estadoRoii === 'descartado'
-      ? { tone: 'neutral', text: 'Cerrada sin reporte' }
-      : etapa === 'borrador'
-        ? { tone: 'amber', text: 'Borrador en revisión' }
-        : { tone: 'crimson', text: 'Alerta abierta' }
 
   return (
-    <div className="space-y-5">
-      <PageTitle
-        eyebrow={`Riesgo y cumplimiento · ${ALERTA.id}`}
-        title={ALERTA.tipologia}
-        meta={`${ALERTA.socio} · ${ALERTA.cuenta} · ${ALERTA.actividad}`}
-        right={<Pill tone={pill.tone} icon={ShieldAlert}>{pill.text}</Pill>}
+    <div className="space-y-6">
+      <PageHeader
+        title="Monitoreo transaccional"
+        description={`${ALERTA.socio} · ${ALERTA.cuenta} · Alerta ${ALERTA.id}`}
+        right={
+          <Button icon={Play} onClick={play} loading={trabajando} disabled={!agent.perms.tables}>
+            {trabajando ? 'Agente trabajando' : detectados ? 'Ejecutar de nuevo' : 'Ejecutar agente'}
+          </Button>
+        }
       />
 
-      <Card>
-        <CardHeader
-          eyebrow="Alerta de transacción inusual"
-          title="6 depósitos en efectivo de $1,850 en 48 horas"
-          right={
-            <Button icon={FileSearch} onClick={investigar} loading={etapa === 'proceso'} disabled={etapa !== 'inicio' || busy}>
-              {etapa === 'borrador' ? 'Investigación completa' : 'Investigar y redactar borrador ROII (UAFE)'}
-            </Button>
-          }
-        />
-        <div className="grid grid-cols-2 gap-5 border-b border-line px-5 py-4 sm:grid-cols-4">
-          <Stat label="Total depositado" value={fmtUSD(ALERTA.total)} tone="crimson" note="En 48 horas" />
-          <Stat label="Perfil mensual" value={fmtUSD(ALERTA.perfilMensual)} note="Promedio 12 meses" />
-          <Stat label="Desviación" value="7.9×" tone="crimson" note="Sobre el perfil" />
-          <Stat label="Umbral de reporte" value="$10,000" note="Superado en conjunto" />
-        </div>
-
-        <div className="px-5 py-4">
-          <p className="eyebrow">{etapa === 'borrador' ? 'Línea de tiempo reconstruida' : 'Depósitos detectados'}</p>
-          <ol className="mt-3 grid gap-x-5 sm:grid-cols-2">
-            {ALERTA.depositos.map((d) => (
-              <li key={d.n} className="flex items-center gap-3 border-b border-line py-2 text-[12.5px]">
-                <span className="num w-5 text-graphite">{String(d.n).padStart(2, '0')}</span>
-                <span className="num whitespace-nowrap text-ink">
-                  {d.fecha} · {d.hora}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-graphite">{d.canal}</span>
-                <span className="num font-medium text-ink">{fmtUSD(d.monto, true)}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {etapa === 'borrador' && (
-          <div className="animate-rise border-t border-line">
-            <div className="px-5 py-4">
-              <p className="eyebrow">Por qué no es un falso positivo</p>
-              <div className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                {HALLAZGOS.map((h, i) => (
-                  <div key={h.titulo} className="flex gap-3">
-                    <span className="num mt-px text-[11px] text-crimson">{String(i + 1).padStart(2, '0')}</span>
-                    <div>
-                      <p className="text-[13px] font-semibold text-ink">{h.titulo}</p>
-                      <p className="mt-0.5 text-[12.5px] leading-relaxed text-graphite">{h.detalle}</p>
-                    </div>
+      <Focus active={agent.on('tabla')} label={agent.focus?.label} className="rounded-xl">
+        <Card className={agent.on('tabla') ? '!border-blue-600' : ''}>
+          <CardHeader
+            title="Movimientos recientes"
+            description="Del 8 al 12 de diciembre de 2026"
+            right={
+              detectados > 0 && (
+                <Focus active={agent.on('resumen')} label={agent.focus?.label} className="px-1 py-0.5">
+                  <p className="animate-rise flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-zinc-600">
+                    <span>
+                      <span className="num font-semibold text-ink">{detectados}</span> depósitos señalados
+                    </span>
+                    <span>
+                      <span className="num font-semibold text-ink">{fmtUSD(detectados * 1850)}</span> en 48 h
+                    </span>
+                    {detectados === 6 && (
+                      <span>
+                        <span className="num font-semibold text-red-700">7.9×</span> su perfil mensual ({fmtUSD(ALERTA.perfilMensual)})
+                      </span>
+                    )}
+                  </p>
+                </Focus>
+              )
+            }
+          />
+          <div className="overflow-x-auto">
+            <div className="min-w-[780px]" role="table" aria-label="Movimientos recientes">
+              <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
+                <span>Fecha</span>
+                <span>Hora</span>
+                <span>Detalle</span>
+                <span>Canal</span>
+                <span className="text-right">Monto</span>
+                <span>Revisión del agente</span>
+              </div>
+              {MOVIMIENTOS.map((m) => {
+                const activo = agent.on(`fila-${m.id}`)
+                const e = estados[m.id]
+                return (
+                  <div
+                    key={m.id}
+                    role="row"
+                    className={`${COLS} relative border-b border-zinc-100 py-2.5 text-[13px] transition-colors duration-200 last:border-0 ${
+                      activo ? 'agent-focus z-10 rounded-lg bg-blue-50/40' : e === 'alerta' ? 'bg-red-50/50' : ''
+                    }`}
+                  >
+                    <span className="num text-zinc-600">{m.fecha}</span>
+                    <span className="num text-zinc-600">{m.hora}</span>
+                    <span className="truncate font-medium text-ink">{m.detalle}</span>
+                    <span className="truncate text-zinc-600">{m.canal}</span>
+                    <span className={`num text-right ${m.monto < 0 ? 'text-zinc-600' : 'text-ink'}`}>
+                      {m.monto < 0 ? '−' : '+'}
+                      {fmtUSD(Math.abs(m.monto), true)}
+                    </span>
+                    <span>
+                      {e === 'alerta' ? (
+                        <Pill tone="red" icon={Flag} className="animate-rise">
+                          Fraccionamiento detectado
+                        </Pill>
+                      ) : e === 'ok' ? (
+                        <span className="animate-rise flex items-center gap-1 text-[12px] text-muted">
+                          <Check size={12} strokeWidth={2.5} className="text-emerald-600" aria-hidden /> Acorde al perfil
+                        </span>
+                      ) : (
+                        <span className="text-[12px] text-zinc-300">Sin revisar</span>
+                      )}
+                    </span>
+                    {activo && <AgentTag>{agent.focus.label}</AgentTag>}
                   </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="border-t border-line px-5 py-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="roii" className="eyebrow">
-                  Borrador ROII · editable
-                </label>
-                <span className="text-[12px] text-graphite">Redactado por el agente. Revise y edite antes de firmar.</span>
-              </div>
-              <textarea
-                id="roii"
-                value={texto}
-                onChange={(e) => {
-                  setTexto(e.target.value)
-                  if (estadoRoii === 'guardado') setEstadoRoii(null)
-                }}
-                readOnly={estadoRoii === 'firmado' || estadoRoii === 'descartado'}
-                rows={16}
-                spellCheck={false}
-                className="mt-2 w-full resize-y rounded-md border border-line bg-canvas px-4 py-3 font-mono text-[12px] leading-relaxed text-ink focus:border-brand focus:outline-none read-only:text-graphite"
-              />
-              <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                <Button icon={PenLine} onClick={() => cerrar('firmado')} disabled={estadoRoii === 'firmado' || estadoRoii === 'descartado'}>
-                  Firmar y remitir a UAFE
-                </Button>
-                <Button variant="secondary" icon={Save} onClick={() => cerrar('guardado')} disabled={!!estadoRoii}>
-                  Guardar borrador
-                </Button>
-                <Button variant="ghost" icon={X} onClick={() => cerrar('descartado')} disabled={estadoRoii === 'firmado' || estadoRoii === 'descartado'}>
-                  Cerrar como falso positivo
-                </Button>
-                {estadoRoii && (
-                  <span className="animate-rise ml-auto text-[12.5px] font-medium text-graphite" role="status">
-                    {estadoRoii === 'firmado' && 'Firmado. Envío simulado: no sale de este prototipo.'}
-                    {estadoRoii === 'guardado' && 'Borrador guardado. Pendiente de firma.'}
-                    {estadoRoii === 'descartado' && 'Alerta cerrada sin reporte.'}
-                  </span>
-                )}
-              </div>
+                )
+              })}
             </div>
           </div>
-        )}
-      </Card>
+        </Card>
+      </Focus>
 
-      <Asistente run={run} busy={busy} />
+      {roii !== null && (
+        <div className="animate-rise space-y-4">
+          <Focus active={agent.on('roii')} label={agent.focus?.label} className="rounded-xl">
+            <Card className={agent.on('roii') ? '!border-blue-600' : ''}>
+              <CardHeader
+                title="Borrador ROII · UAFE"
+                description="Reporte de Operación Inusual e Injustificada. Editable antes de enviarlo al Oficial de Cumplimiento."
+                right={<Pill tone={trabajando ? 'blue' : 'neutral'}>{trabajando ? 'Redactando' : 'Borrador'}</Pill>}
+              />
+              <div className="p-4">
+                <textarea
+                  value={roii}
+                  onChange={(e) => setRoii(e.target.value)}
+                  readOnly={trabajando || (decision && decision !== 'rejected')}
+                  rows={15}
+                  spellCheck={false}
+                  aria-label="Borrador ROII"
+                  className="w-full resize-y rounded-lg border border-zinc-200 bg-subtle px-4 py-3 font-mono text-[12px] leading-relaxed text-ink focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+            </Card>
+          </Focus>
+          {(pidiendo || decision) && (
+            <Approval
+              description={`Enviar el borrador ROII de ${ALERTA.id} al Oficial de Cumplimiento para su revisión y firma.`}
+              approveLabel="Aprobar envío a Oficial"
+              decision={decision}
+              onApprove={() => decidir('approved')}
+              onReject={() => decidir('rejected')}
+              done="Borrador enviado al Oficial de Cumplimiento. La remisión a la UAFE requiere su firma."
+            />
+          )}
+        </div>
+      )}
+
+      <Normativa />
     </div>
   )
 }
 
-function Asistente({ run, busy }) {
-  const [mensajes, setMensajes] = useState([])
-  const [pensando, setPensando] = useState(false)
+function Normativa() {
+  const [activa, setActiva] = useState(null)
+  const [texto, setTexto] = useState('')
   const [cita, setCita] = useState(null)
-  const fin = useRef(null)
+  const timer = useRef(null)
+  const escribiendo = activa && texto.length < activa.respuesta.length
 
-  useEffect(() => {
-    if (mensajes.length) fin.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [mensajes, pensando, cita])
+  useEffect(() => () => clearInterval(timer.current), [])
 
-  const preguntar = async (q) => {
-    setMensajes((m) => [...m, { rol: 'user', texto: q.pregunta, key: `u-${m.length}` }])
-    setPensando(true)
-    const ok = await run(scriptNormativo(q))
-    if (!ok) return
-    setPensando(false)
-    setMensajes((m) => [...m, { rol: 'agent', q, key: `a-${m.length}` }])
+  const preguntar = (q) => {
+    clearInterval(timer.current)
+    setActiva(q)
+    setCita(null)
+    setTexto('')
+    let i = 0
+    timer.current = setInterval(() => {
+      i += 4
+      setTexto(q.respuesta.slice(0, i))
+      if (i >= q.respuesta.length) clearInterval(timer.current)
+    }, 16)
   }
 
   return (
     <Card>
-      <CardHeader
-        eyebrow="Asistente normativo"
-        title="SEPS Segmento 2 · respuestas con citas"
-        right={<Pill icon={BookOpen}>Normativa y manuales internos</Pill>}
-      />
-      <div className="max-h-[420px] space-y-4 overflow-y-auto px-5 py-4">
-        {mensajes.length === 0 && (
-          <p className="text-[13px] text-graphite">
-            Elija una pregunta. Cada respuesta cita el documento y el artículo de donde sale, y puede abrir el fragmento exacto.
-          </p>
-        )}
-        {mensajes.map((m) =>
-          m.rol === 'user' ? (
-            <p key={m.key} className="animate-rise ml-auto w-fit max-w-[80%] rounded-lg bg-ink px-3.5 py-2 text-[13px] text-white">
-              {m.texto}
+      <CardHeader title="Normativa SEPS · Segmento 2" description="Consulte la norma y los manuales internos. Cada respuesta cita su fuente." />
+      <div className="p-5">
+        <div className="flex h-10 items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3">
+          <Search size={15} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
+          <span className={`truncate text-[13.5px] ${activa ? 'text-ink' : 'text-zinc-400'}`}>{activa ? activa.pregunta : 'Elija una pregunta frecuente…'}</span>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {PREGUNTAS.map((q) => (
+            <button
+              key={q.id}
+              type="button"
+              onClick={() => preguntar(q)}
+              className={`rounded-full border px-3 py-1.5 text-left text-[12.5px] font-medium transition-colors ${
+                activa?.id === q.id ? 'border-ink bg-ink text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+              }`}
+            >
+              {q.pregunta}
+            </button>
+          ))}
+        </div>
+
+        {activa && (
+          <div className="mt-5 border-t border-zinc-200/80 pt-4">
+            <p className={`max-w-[75ch] text-[13.5px] leading-relaxed text-ink ${escribiendo ? 'caret' : ''}`}>
+              {texto}
+              {!escribiendo &&
+                activa.citas.map((c, i) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-expanded={cita?.id === c.id}
+                    onClick={() => setCita(cita?.id === c.id ? null : c)}
+                    className={`animate-rise ml-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 align-baseline text-[11.5px] font-medium transition-colors ${
+                      cita?.id === c.id ? 'border-brand bg-brand text-white' : 'border-zinc-200 bg-brand-tint text-brand hover:border-brand'
+                    }`}
+                  >
+                    <BookOpen size={11} aria-hidden />
+                    <span className="num">{i + 1}</span> {c.etiqueta}
+                  </button>
+                ))}
             </p>
-          ) : (
-            <div key={m.key} className="animate-rise max-w-[92%]">
-              <p className="text-[13.5px] leading-relaxed text-ink">{m.q.respuesta}</p>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {m.q.citas.map((c) => {
-                  const on = cita?.id === c.id
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-expanded={on}
-                      onClick={() => setCita(on ? null : c)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
-                        on ? 'border-brand bg-brand text-white' : 'border-line bg-brand-tint text-brand hover:border-brand'
-                      }`}
-                    >
-                      <BookOpen size={11} aria-hidden /> {c.etiqueta}
-                    </button>
-                  )
-                })}
-              </div>
-              {cita && m.q.citas.some((c) => c.id === cita.id) && (
-                <figure className="animate-rise mt-2.5 border-l-2 border-brand bg-canvas px-4 py-3">
-                  <figcaption className="eyebrow">{cita.doc}</figcaption>
-                  <blockquote className="mt-1.5 font-serif text-[17px] leading-snug text-ink">«{cita.fragmento}»</blockquote>
-                  <p className="mt-2 text-[11px] text-graphite">{NOTA_CITA}</p>
-                </figure>
-              )}
-            </div>
-          ),
+            {cita && (
+              <figure className="animate-rise mt-3 max-w-[75ch] rounded-lg border border-zinc-200 bg-subtle px-4 py-3">
+                <figcaption className="text-[11.5px] font-medium text-muted">{cita.doc}</figcaption>
+                <blockquote className="mt-1 text-[13px] leading-relaxed text-ink">«{cita.fragmento}»</blockquote>
+                <p className="mt-2 text-[11px] text-muted">{NOTA_CITA}</p>
+              </figure>
+            )}
+          </div>
         )}
-        {pensando && (
-          <p className="flex items-center gap-2 text-[12.5px] text-graphite" role="status">
-            <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-brand" />
-            Buscando en la base normativa…
-          </p>
-        )}
-        <div ref={fin} />
-      </div>
-      <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3.5">
-        {PREGUNTAS.map((q) => (
-          <button
-            key={q.id}
-            type="button"
-            disabled={busy}
-            onClick={() => preguntar(q)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:border-[#C9C6BC] hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            {q.pregunta}
-            <ArrowUp size={12} className="text-graphite" aria-hidden />
-          </button>
-        ))}
       </div>
     </Card>
   )

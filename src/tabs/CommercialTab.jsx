@@ -1,147 +1,144 @@
 import { useState } from 'react'
-import { Check, Inbox, Lock, MessageCircle, Phone, Sparkles } from 'lucide-react'
-import { Button, Card, CardHeader, PageTitle, Pill } from '../components/ui.jsx'
-import { SOCIOS, scriptComercial } from '../data/commercial.js'
+import { Lock, MessageCircle, Play } from 'lucide-react'
+import { AgentTag, Approval, Button, Card, CardHeader, Focus, PageHeader, Pill } from '../components/ui.jsx'
+import { useAgent } from '../agent/AgentContext.jsx'
+import { SOCIOS } from '../data/commercial.js'
+import { fmtUSD } from '../lib/format.js'
 
-const acento = { crimson: 'bg-crimson', brand: 'bg-brand', emerald: 'bg-emerald' }
+const COLS = 'grid grid-cols-[minmax(190px,1.1fr)_96px_minmax(220px,1.6fr)_minmax(190px,1fr)_132px] items-center gap-x-4 px-5'
+const CON_SENAL = SOCIOS.filter((s) => s.producto)
 
-export default function CommercialTab({ run, audit, busy }) {
-  const [sel, setSel] = useState(SOCIOS[0].id)
-  const [acciones, setAcciones] = useState({}) // id → { estado: generando | borrador | enviado, texto }
-  const socio = SOCIOS.find((s) => s.id === sel)
-  const accion = acciones[sel]
-  const patch = (id, data) => setAcciones((a) => ({ ...a, [id]: { ...a[id], ...data } }))
+export default function CommercialTab() {
+  const [casos, setCasos] = useState({}) // id → { oferta, texto, pidiendo, decision }
+  const [actual, setActual] = useState(null)
+  const agent = useAgent('comercial', { total: 5, needs: 'forms', play: () => ejecutar(CON_SENAL.find((s) => !casos[s.id]) ?? CON_SENAL[0]) })
+  const trabajando = agent.phase === 'running'
+  const patch = (id, data) => setCasos((c) => ({ ...c, [id]: { ...c[id], ...data } }))
 
-  const generar = async () => {
-    const s = socio
-    patch(s.id, { estado: 'generando', texto: s.mensaje })
-    const ok = await run(scriptComercial(s))
-    if (ok) patch(s.id, { estado: 'borrador' })
-  }
+  function ejecutar(s) {
+    setActual(s.id)
+    setCasos((c) => ({ ...c, [s.id]: {} }))
+    agent.start(async (a) => {
+      a.step(1, `Revisando posición de ${s.nombre}…`)
+      a.focus(`fila-${s.id}`, 'Verificando…')
+      await a.wait(900)
 
-  const enviar = () => {
-    patch(socio.id, { estado: 'enviado' })
-    audit({
-      action: 'Acción comercial enviada a bandeja del asesor',
-      detail: `${socio.nombre} · ${socio.tipo} · ${socio.canal}. El asesor decide si contacta al socio.`,
-      actor: 'Jefe Comercial',
-      tone: 'emerald',
+      a.step(2, 'Calculando la oferta con el tarifario vigente…')
+      a.focus(`oferta-${s.id}`, 'Calculando…')
+      await a.wait(700)
+      patch(s.id, { oferta: true })
+      await a.wait(600)
+
+      a.step(3, 'Verificando consentimiento de contacto…')
+      a.focus(`fila-${s.id}`, 'Verificando…')
+      await a.wait(700)
+
+      a.step(4, 'Redactando mensaje de WhatsApp…')
+      patch(s.id, { texto: '' })
+      a.focus(`msg-${s.id}`, 'Agente escribiendo…')
+      await a.wait(250)
+      await a.type(s.mensaje, (t) => patch(s.id, { texto: t }), 2000)
+
+      a.step(5, 'Preparando solicitud de aprobación…')
+      a.focus(null)
+      await a.wait(300)
+      if (a.perms().auto) {
+        patch(s.id, { decision: 'auto' })
+        a.done(`Mensaje enviado a ${s.nombre} sin revisión humana`)
+      } else {
+        patch(s.id, { pidiendo: true })
+        a.awaiting()
+      }
     })
   }
 
-  const CanalIcon = socio.canal === 'WhatsApp' ? MessageCircle : Phone
+  const decidir = (s, d) => {
+    patch(s.id, { decision: d })
+    agent.finish(d === 'approved' ? `Mensaje enviado a ${s.nombre}` : 'Envío rechazado · borrador descartado')
+  }
 
   return (
-    <div className="space-y-5">
-      <PageTitle
-        eyebrow="Comercial y retención de socios"
-        title="Radar de socios"
-        meta="3 socios priorizados hoy según señales detectadas en su comportamiento transaccional"
-      />
+    <div className="space-y-6">
+      <PageHeader title="Radar de socios" description="Señales detectadas por IA en el comportamiento transaccional · 3 socios priorizados hoy" />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Card className="self-start">
-          <CardHeader eyebrow="Priorizado por IA" title="Señales de hoy" />
-          <ul role="listbox" aria-label="Socios priorizados">
-            {SOCIOS.map((s, i) => {
-              const on = s.id === sel
-              const est = acciones[s.id]?.estado
+      <Card>
+        <CardHeader title="Socios priorizados" description="Ejecute el agente sobre un socio para calcular la oferta y redactar el mensaje" />
+        <div className="overflow-x-auto">
+          <div className="min-w-[920px]" role="table" aria-label="Socios priorizados">
+            <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
+              <span>Socio</span>
+              <span className="text-right">Saldo</span>
+              <span>Señal detectada</span>
+              <span>Producto sugerido</span>
+              <span />
+            </div>
+            {SOCIOS.map((s) => {
+              const caso = casos[s.id]
+              const activo = agent.on(`fila-${s.id}`)
+              const enCurso = trabajando && actual === s.id
               return (
-                <li key={s.id} className="border-b border-line last:border-0">
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={on}
-                    onClick={() => setSel(s.id)}
-                    className={`relative w-full px-5 py-4 text-left transition-colors duration-200 ${on ? 'bg-canvas' : 'hover:bg-canvas/60'} ${i === SOCIOS.length - 1 ? 'rounded-b-lg' : ''}`}
-                  >
-                    <span className={`absolute inset-y-0 left-0 w-[2px] ${acento[s.tone]} transition-opacity ${on ? 'opacity-100' : 'opacity-0'}`} />
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="eyebrow">
-                        <span className="num mr-2">{String(i + 1).padStart(2, '0')}</span>
-                        {s.tipo}
-                      </span>
-                      {est === 'enviado' ? <Pill tone="emerald" icon={Check}>En bandeja</Pill> : <Pill tone={s.tone}>{s.prioridad}</Pill>}
+                <div key={s.id} className="border-b border-zinc-100 last:border-0">
+                  <div role="row" className={`${COLS} relative py-3 text-[13px] transition-colors duration-200 ${activo ? 'agent-focus z-10 rounded-lg bg-blue-50/40' : ''}`}>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-ink">{s.nombre}</span>
+                      <span className="block truncate text-[12px] text-muted">{s.perfil}</span>
                     </span>
-                    <span className="mt-1.5 block text-[15px] font-semibold text-ink">{s.nombre}</span>
-                    <span className="mt-1 block text-[12.5px] leading-relaxed text-graphite">{s.senal}</span>
-                  </button>
-                </li>
+                    <span className="num text-right text-ink">{fmtUSD(s.saldo)}</span>
+                    <span className={`leading-snug ${s.producto ? 'text-zinc-700' : 'text-zinc-400'}`}>{s.senal}</span>
+                    <Focus active={agent.on(`oferta-${s.id}`)} label={agent.focus?.label} className="-m-1 p-1">
+                      {s.producto ? <Pill tone={s.tone}>{s.producto}</Pill> : <span className="text-zinc-300">—</span>}
+                      {caso?.oferta && <span className="animate-rise mt-1 block text-[12px] leading-snug text-zinc-600">{s.oferta}</span>}
+                    </Focus>
+                    <span className="text-right">
+                      {s.producto && (
+                        <Button variant="secondary" size="sm" icon={Play} loading={enCurso} disabled={trabajando || !agent.perms.forms} onClick={() => ejecutar(s)}>
+                          {caso && !enCurso ? 'Repetir' : 'Ejecutar agente'}
+                        </Button>
+                      )}
+                    </span>
+                    {activo && <AgentTag>{agent.focus.label}</AgentTag>}
+                  </div>
+
+                  {caso?.texto !== undefined && (
+                    <div className="animate-rise space-y-3 border-t border-dashed border-zinc-200 bg-subtle px-5 py-4">
+                      <Focus active={agent.on(`msg-${s.id}`)} label={agent.focus?.label} className="max-w-[720px] !rounded-xl">
+                        <div className={`rounded-xl border bg-white ${agent.on(`msg-${s.id}`) ? 'border-blue-600' : 'border-zinc-200'}`}>
+                          <p className="flex items-center gap-2 border-b border-zinc-200/80 px-4 py-2.5 text-[12.5px] font-medium text-ink">
+                            <MessageCircle size={14} strokeWidth={1.75} className="text-emerald-600" aria-hidden />
+                            Borrador de WhatsApp para {s.nombre}
+                          </p>
+                          <textarea
+                            value={caso.texto}
+                            onChange={(e) => patch(s.id, { texto: e.target.value })}
+                            readOnly={enCurso || (caso.decision && caso.decision !== 'rejected')}
+                            rows={11}
+                            aria-label={`Borrador de WhatsApp para ${s.nombre}`}
+                            className="block w-full resize-y rounded-b-xl bg-transparent px-4 py-3 text-[13.5px] leading-relaxed text-ink focus:outline-none"
+                          />
+                        </div>
+                      </Focus>
+                      <p className="flex items-start gap-1.5 text-[12px] text-muted">
+                        <Lock size={12} className="mt-0.5 shrink-0" aria-hidden /> {s.nota}
+                      </p>
+                      {(caso.pidiendo || caso.decision) && (
+                        <Approval
+                          className="max-w-[720px]"
+                          description={`Enviar este WhatsApp a ${s.nombre} desde la línea oficial de la cooperativa.`}
+                          approveLabel="Aprobar y enviar"
+                          decision={caso.decision}
+                          onApprove={() => decidir(s, 'approved')}
+                          onReject={() => decidir(s, 'rejected')}
+                          done={`Mensaje enviado a ${s.nombre} (envío simulado).`}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
               )
             })}
-          </ul>
-        </Card>
-
-        <div key={socio.id} className="animate-rise space-y-5">
-          <Card>
-            <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
-              <div>
-                <p className="eyebrow">{socio.tipo}</p>
-                <h2 className="mt-1 font-serif text-[28px] leading-tight text-ink">{socio.nombre}</h2>
-                <p className="mt-0.5 text-[12.5px] text-graphite">{socio.perfil}</p>
-              </div>
-              <div className="text-right">
-                <p className="eyebrow">{socio.indicador.label}</p>
-                <p className="num mt-1 text-[26px] font-medium leading-none text-ink">{socio.indicador.value}</p>
-              </div>
-            </div>
-            <dl className="grid grid-cols-2 border-t border-line">
-              {socio.evidencias.map((e) => (
-                <div key={e.dato} className="border-b border-line px-5 py-2.5 odd:border-r [&:nth-last-child(-n+2)]:border-b-0">
-                  <dt className="text-[12px] text-graphite">{e.dato}</dt>
-                  <dd className="num mt-0.5 text-[13px] font-medium text-ink">{e.valor}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="border-t border-line px-5 py-3.5">
-              <p className="eyebrow">Oferta sugerida</p>
-              <p className="mt-1 text-[13px] font-medium text-ink">{socio.oferta}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3.5">
-              <span className="flex items-center gap-1.5 text-[12.5px] text-graphite">
-                <CanalIcon size={13} aria-hidden /> Canal recomendado: <span className="font-semibold text-ink">{socio.canal}</span>
-              </span>
-              <Button icon={Sparkles} onClick={generar} loading={accion?.estado === 'generando'} disabled={!!accion || busy}>
-                {accion && accion.estado !== 'generando' ? 'Acción generada' : 'Generar acción comercial'}
-              </Button>
-            </div>
-          </Card>
-
-          {accion && accion.estado !== 'generando' && (
-            <Card className="animate-rise">
-              <CardHeader
-                eyebrow={socio.canal === 'WhatsApp' ? 'Borrador de mensaje · WhatsApp' : 'Borrador · Guion de llamada'}
-                title="Redactado por el agente, editable por el asesor"
-                right={accion.estado === 'enviado' && <Pill tone="emerald" icon={Check}>En bandeja del asesor</Pill>}
-              />
-              <div className="px-5 py-4">
-                <textarea
-                  value={accion.texto}
-                  onChange={(e) => patch(socio.id, { texto: e.target.value })}
-                  readOnly={accion.estado === 'enviado'}
-                  rows={socio.canal === 'WhatsApp' ? 12 : 16}
-                  aria-label="Borrador de la acción comercial"
-                  className="w-full resize-y rounded-md border border-line bg-canvas px-4 py-3 text-[13.5px] leading-relaxed text-ink focus:border-brand focus:outline-none read-only:text-graphite"
-                />
-                <p className="mt-2.5 flex items-start gap-1.5 text-[12px] text-graphite">
-                  <Lock size={12} className="mt-0.5 shrink-0" aria-hidden />
-                  <span>
-                    <span className="font-semibold text-ink">Nota interna:</span> {socio.notaInterna}
-                  </span>
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3.5">
-                <span className="text-[12px] text-graphite">
-                  {accion.estado === 'enviado' ? 'Nada se ha enviado al socio. El asesor decide el contacto.' : 'El agente no contacta al socio directamente.'}
-                </span>
-                <Button icon={accion.estado === 'enviado' ? Check : Inbox} onClick={enviar} disabled={accion.estado === 'enviado'}>
-                  {accion.estado === 'enviado' ? 'Enviado a bandeja' : 'Enviar a bandeja del asesor'}
-                </Button>
-              </div>
-            </Card>
-          )}
+          </div>
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

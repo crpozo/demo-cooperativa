@@ -1,28 +1,26 @@
-import { DEMO_NOTE } from './agents.js'
+export const NOTA_CITA = 'Fragmento ilustrativo del prototipo; validar contra el documento vigente.'
 
 export const ALERTA = {
   id: 'ALR-2026-0312',
-  tipologia: 'Fraccionamiento inusual',
   socio: 'Rosa Amelia Guamán',
   cuenta: 'Ahorros a la vista ••4471',
-  actividad: 'Comerciante minorista · socia desde 2021',
   perfilMensual: 1400,
   total: 11100,
-  depositos: [
-    { n: 1, fecha: 'Jue 10 dic', hora: '09:12', canal: 'Matriz · Ventanilla 2', monto: 1850 },
-    { n: 2, fecha: 'Jue 10 dic', hora: '11:47', canal: 'Matriz · Ventanilla 4', monto: 1850 },
-    { n: 3, fecha: 'Jue 10 dic', hora: '15:30', canal: 'Matriz · Ventanilla 1', monto: 1850 },
-    { n: 4, fecha: 'Vie 11 dic', hora: '09:05', canal: 'Matriz · Ventanilla 3', monto: 1850 },
-    { n: 5, fecha: 'Vie 11 dic', hora: '12:22', canal: 'Matriz · Ventanilla 2', monto: 1850 },
-    { n: 6, fecha: 'Vie 11 dic', hora: '16:40', canal: 'Matriz · Ventanilla 4', monto: 1850 },
-  ],
 }
 
-export const HALLAZGOS = [
-  { titulo: 'Supera 7.9 veces su perfil', detalle: 'En 48 horas ingresaron $11,100 a una cuenta que promedia $1,400 al mes durante los últimos 12 meses.' },
-  { titulo: 'Montos idénticos bajo el umbral', detalle: 'Seis depósitos de exactamente $1,850; ninguno alcanza $10,000 por separado, pero juntos superan el umbral de reporte.' },
-  { titulo: 'Rotación deliberada de ventanillas', detalle: 'Los depósitos se repartieron entre 4 cajeros distintos y nunca dos seguidos en la misma ventanilla.' },
-  { titulo: 'Sin respaldo económico conocido', detalle: 'No hay facturación, crédito desembolsado ni venta de activos registrada que explique el efectivo. Formulario de origen de fondos: «ahorros».' },
+const dep = (id, fecha, hora, ventanilla) => ({ id, fecha, hora, detalle: 'Depósito en efectivo', canal: `Matriz · Ventanilla ${ventanilla}`, monto: 1850, sospechoso: true })
+
+export const MOVIMIENTOS = [
+  { id: 'm1', fecha: '08 dic', hora: '10:14', detalle: 'Transferencia recibida', canal: 'Banca Móvil', monto: 320 },
+  { id: 'm2', fecha: '09 dic', hora: '17:02', detalle: 'Pago planilla de luz', canal: 'Banca Móvil', monto: -38.2 },
+  dep('m3', '10 dic', '09:12', 2),
+  dep('m4', '10 dic', '11:47', 4),
+  { id: 'm5', fecha: '10 dic', hora: '13:20', detalle: 'Retiro en cajero automático', canal: 'ATM Matriz', monto: -100 },
+  dep('m6', '10 dic', '15:30', 1),
+  dep('m7', '11 dic', '09:05', 3),
+  dep('m8', '11 dic', '12:22', 2),
+  dep('m9', '11 dic', '16:40', 4),
+  { id: 'm10', fecha: '12 dic', hora: '10:31', detalle: 'Compra con tarjeta de débito', canal: 'POS', monto: -64.85 },
 ]
 
 export const ROII_BORRADOR = `REPORTE DE OPERACIÓN INUSUAL E INJUSTIFICADA (ROII) — BORRADOR
@@ -47,24 +45,6 @@ Se revisó el perfil transaccional de 12 meses, el formulario de licitud de fond
 
 5. CONCLUSIÓN
 La operación se considera inusual e injustificada frente al perfil de la socia. Se somete a revisión del Oficial de Cumplimiento para su firma y remisión a la UAFE.`
-
-export const SCRIPT_ROII = {
-  agent: 'Agente de Cumplimiento',
-  title: 'Investigar ALR-2026-0312 y redactar ROII',
-  hitl: {
-    text: 'El borrador no se envía a la UAFE. El Oficial de Cumplimiento debe revisarlo, editarlo si corresponde y firmarlo.',
-    signer: 'Oficial de Cumplimiento',
-  },
-  steps: [
-    { label: 'Recuperar movimientos de la cuenta ••4471', tool: 'Core Bancario', ms: 600, result: '6 depósitos · 48 h', cite: { source: 'Core · tabla movimientos_ahorros', excerpt: '10/12 09:12 DEP EFE 1,850.00 CAJ-02 · 10/12 11:47 DEP EFE 1,850.00 CAJ-04 · 10/12 15:30 DEP EFE 1,850.00 CAJ-01 · 11/12 09:05 · 11/12 12:22 · 11/12 16:40' } },
-    { label: 'Comparar contra el perfil transaccional de 12 meses', tool: 'Monitor Transaccional', ms: 900, result: '7.9× el perfil', cite: { source: 'Perfil del socio · dic 2025 – nov 2026', excerpt: 'Promedio mensual de créditos: $1,400 · Máximo histórico en un mes: $2,150 · Depósitos en efectivo > $1,000: 0' } },
-    { label: 'Reconstruir línea de tiempo por ventanilla y cajero', tool: 'Monitor Transaccional', ms: 800, result: '4 cajeros distintos' },
-    { label: 'Descartar justificantes: créditos, ventas, facturación', tool: 'Core Bancario', ms: 900, result: 'Sin respaldo' },
-    { label: 'Verificar listas de control y PEP', tool: 'Listas de Control', ms: 700, result: 'Sin coincidencias' },
-    { label: 'Evaluar tipología contra la norma', tool: 'Base Normativa SEPS', ms: 800, result: 'Fraccionamiento', cite: { source: 'Manual de Prevención LA/FT · Sec. 5.3 (ilustrativo)', excerpt: 'Se considera señal de alerta el fraccionamiento de depósitos en efectivo que, individualmente, no alcanzan el umbral de reporte pero en conjunto lo igualan o superan.' } },
-    { label: 'Redactar borrador del ROII', tool: 'Redactor ROII', ms: 1200, result: '5 secciones' },
-  ],
-}
 
 export const PREGUNTAS = [
   {
@@ -98,20 +78,3 @@ export const PREGUNTAS = [
     ],
   },
 ]
-
-export const NOTA_CITA = DEMO_NOTE
-
-export const scriptNormativo = (q) => ({
-  agent: 'Agente de Cumplimiento',
-  title: `Consulta normativa: ${q.pregunta}`,
-  hitl: {
-    text: 'La respuesta es orientativa y cita sus fuentes. La interpretación vinculante corresponde al Oficial de Cumplimiento.',
-    signer: 'Oficial de Cumplimiento',
-  },
-  steps: [
-    { label: 'Interpretar la consulta', tool: 'Base Normativa SEPS', ms: 400, result: 'Tema identificado' },
-    { label: 'Buscar en normativa y manuales internos', tool: 'Base Normativa SEPS', ms: 900, result: `${q.citas.length} fragmentos`, cite: { source: q.citas[0].etiqueta, excerpt: q.citas[0].fragmento } },
-    { label: 'Verificar vigencia de los documentos', tool: 'Base Normativa SEPS', ms: 500, result: 'Versiones vigentes' },
-    { label: 'Redactar respuesta con citas', tool: 'Base Normativa SEPS', ms: 700, result: `${q.citas.length} citas`, cite: { source: q.citas[1].etiqueta, excerpt: q.citas[1].fragmento } },
-  ],
-})

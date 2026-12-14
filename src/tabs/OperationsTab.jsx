@@ -1,318 +1,375 @@
-import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, BarChart3, Check, CornerDownLeft, FileWarning, Lightbulb, Play, Scale, Search, Table2 } from 'lucide-react'
-import { Button, Card, CardHeader, PageTitle, Pill, Stat } from '../components/ui.jsx'
+import { useMemo, useState } from 'react'
+import { AlertTriangle, BarChart3, Check, CornerDownLeft, Play, Search, Table2 } from 'lucide-react'
+import { AgentTag, Button, Card, CardHeader, Focus, PageHeader, Pill } from '../components/ui.jsx'
 import InsightChart, { InsightTable } from '../components/InsightChart.jsx'
-import { CONCILIACION, CONSULTAS, SCRIPT_CONCILIACION, scriptConsulta } from '../data/operations.js'
+import { useAgent } from '../agent/AgentContext.jsx'
+import { useCountUp } from '../lib/useCountUp.js'
+import { AGENCIAS, LOTE, METRICAS, PERIODOS, REGISTROS } from '../data/operations.js'
 import { fmtInt, fmtUSD } from '../lib/format.js'
 
 const VISTAS = [
-  { id: 'conciliacion', label: 'Conciliación y revisión documental', icon: Scale },
-  { id: 'tablero', label: 'Tablero gerencial', icon: BarChart3 },
+  { id: 'conciliacion', label: 'Conciliación' },
+  { id: 'tablero', label: 'Tablero gerencial' },
 ]
 
-export default function OperationsTab(props) {
-  const [vista, setVista] = useState('conciliacion')
+export default function OperationsTab({ view, onView }) {
   return (
-    <div className="space-y-5">
-      <PageTitle
-        eyebrow="Operación interna y gerencia"
-        title={vista === 'conciliacion' ? 'Conciliación diaria' : 'Pregunte a sus datos'}
-        meta={
-          vista === 'conciliacion'
-            ? `${CONCILIACION.fecha} · Banca Móvil y SPI contra el core contable`
-            : 'Consultas en lenguaje natural sobre cartera, captaciones y colocación'
-        }
+    <div className="space-y-6">
+      <PageHeader
+        title="Operación y Gerencia"
+        description={view === 'conciliacion' ? `Conciliación diaria · Banca Móvil, SPI y pagarés contra el core · ${LOTE.fecha}` : 'Pregunte a los datos de la cooperativa en lenguaje natural'}
         right={
-          <div role="tablist" aria-label="Vista" className="inline-flex rounded-md border border-line bg-surface p-0.5">
-            {VISTAS.map((v) => {
-              const on = v.id === vista
-              return (
-                <button
-                  key={v.id}
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => setVista(v.id)}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-3 text-[12.5px] font-semibold transition-colors duration-200 ${
-                    on ? 'bg-ink text-white' : 'text-graphite hover:text-ink'
-                  }`}
-                >
-                  <v.icon size={13} aria-hidden /> {v.label}
-                </button>
-              )
-            })}
+          <div role="tablist" aria-label="Vista" className="inline-flex rounded-lg bg-zinc-100 p-0.5">
+            {VISTAS.map((v) => (
+              <button
+                key={v.id}
+                role="tab"
+                aria-selected={v.id === view}
+                onClick={() => onView(v.id)}
+                className={`h-8 rounded-md px-3 text-[13px] font-medium transition-all duration-150 ${v.id === view ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+              >
+                {v.label}
+              </button>
+            ))}
           </div>
         }
       />
-      <div className={vista === 'conciliacion' ? 'animate-rise' : 'hidden'}>
-        <Conciliacion {...props} />
+      <div className={view === 'conciliacion' ? 'animate-rise' : 'hidden'}>
+        <Conciliacion />
       </div>
-      <div className={vista === 'tablero' ? 'animate-rise' : 'hidden'}>
-        <Tablero {...props} />
+      <div className={view === 'tablero' ? 'animate-rise' : 'hidden'}>
+        <Tablero />
       </div>
     </div>
   )
 }
 
-/** Anima un contador entero hacia el valor objetivo. */
-function useConteo(objetivo, ms = 700) {
-  const [valor, setValor] = useState(objetivo)
-  const actual = useRef(objetivo)
-  useEffect(() => {
-    const desde = actual.current
-    const t0 = performance.now()
-    let raf
-    const tick = (t) => {
-      const p = Math.min(1, (t - t0) / ms)
-      actual.current = Math.round(desde + (objetivo - desde) * p)
-      setValor(actual.current)
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [objetivo, ms])
-  return valor
-}
+const COLS = 'grid grid-cols-[96px_104px_minmax(200px,1fr)_104px_150px_130px] items-center gap-x-3 px-5'
+const EXCEPCIONES = REGISTROS.filter((r) => r.excepcion)
 
-function Conciliacion({ run, audit, busy }) {
-  const [etapa, setEtapa] = useState('inicio')
-  const [paso, setPaso] = useState(-1)
-  const [resueltas, setResueltas] = useState({})
-  const lista = etapa === 'lista'
-  const cargados = paso < 0 ? 0 : CONCILIACION.avance[Math.min(paso + 1, CONCILIACION.avance.length - 1)]
-  const procesados = useConteo(cargados)
-  const cuadrados = useConteo(paso >= 3 ? CONCILIACION.cuadrados : 0, 1100)
-  const excepciones = paso >= 5 ? 2 : paso >= 4 ? 1 : 0
+function Conciliacion() {
+  const [estados, setEstados] = useState({}) // id → 'ok' | 'exc'
+  const [abiertas, setAbiertas] = useState({})
+  const [resueltas, setResueltas] = useState({}) // id → 'manual' | 'auto'
+  const [cuadrados, setCuadrados] = useState(0)
+  const agent = useAgent('operacion-conciliacion', { total: 5, needs: 'tables', play })
+  const trabajando = agent.phase === 'running'
+  const conteo = useCountUp(cuadrados, 500)
+  const nExc = Object.values(estados).filter((e) => e === 'exc').length
 
-  const ejecutar = async () => {
-    setEtapa('proceso')
-    const ok = await run(SCRIPT_CONCILIACION, { onStep: (i, fase) => fase === 'done' && setPaso(i) })
-    if (ok) setEtapa('lista')
-  }
+  function play() {
+    setEstados({})
+    setAbiertas({})
+    setResueltas({})
+    setCuadrados(0)
+    agent.start(async (a) => {
+      a.step(1, `Cargando ${fmtInt(LOTE.total)} registros de Banca Móvil, SPI y pagarés…`)
+      a.focus('tabla', 'Cargando…')
+      await a.wait(800)
 
-  const resolver = (e) => {
-    setResueltas((r) => ({ ...r, [e.id]: true }))
-    audit({
-      action: `${e.accion}: ${e.titulo}`,
-      detail: `${e.id} · ${fmtUSD(e.monto, true)} · ${e.hecho}.`,
-      actor: e.actor,
-      tone: 'emerald',
+      a.step(2, 'Cruzando cada registro contra el core…')
+      let ok = 0
+      const normales = REGISTROS.length - EXCEPCIONES.length
+      for (const r of REGISTROS) {
+        a.focus(`fila-${r.id}`, 'Verificando…')
+        await a.wait(r.excepcion ? 420 : 190)
+        if (!r.excepcion) setCuadrados(Math.round((LOTE.cuadrados * ++ok) / normales))
+        setEstados((s) => ({ ...s, [r.id]: r.excepcion ? 'exc' : 'ok' }))
+      }
+
+      for (const [i, r] of EXCEPCIONES.entries()) {
+        a.step(3 + i, `Analizando excepción: ${r.excepcion.titulo.toLowerCase()}…`)
+        a.focus(`fila-${r.id}`, 'Analizando…')
+        await a.wait(1000)
+        setAbiertas((s) => ({ ...s, [r.id]: true }))
+        await a.wait(500)
+      }
+
+      a.step(5, 'Preparando acciones correctivas…')
+      a.focus(null)
+      await a.wait(300)
+      if (a.perms().auto) {
+        setResueltas(Object.fromEntries(EXCEPCIONES.map((r) => [r.id, 'auto'])))
+        a.done('2 excepciones corregidas sin revisión humana')
+      } else {
+        a.awaiting()
+      }
     })
   }
 
+  const resolver = (id) => {
+    const next = { ...resueltas, [id]: 'manual' }
+    setResueltas(next)
+    if (EXCEPCIONES.every((r) => next[r.id])) agent.finish('Conciliación cerrada · 2 excepciones gestionadas')
+  }
+
   return (
     <div className="space-y-5">
-      <Card>
-        <CardHeader
-          eyebrow="Cierre operativo"
-          title="Canales electrónicos contra libro diario"
-          right={
-            <Button icon={Play} onClick={ejecutar} loading={etapa === 'proceso'} disabled={etapa !== 'inicio' || busy}>
-              {lista ? 'Conciliación ejecutada' : 'Ejecutar conciliación diaria (Banca Móvil / SPI)'}
-            </Button>
-          }
-        />
-        <div className="grid grid-cols-3 gap-5 px-5 py-4">
-          <Stat label="Registros procesados" value={fmtInt(procesados)} note={`de ${fmtInt(CONCILIACION.total)}`} />
-          <Stat label="Cuadrados automáticamente" value={fmtInt(cuadrados)} note={lista ? '99.84% sin intervención' : 'Cruce contra el core'} tone={lista ? 'emerald' : undefined} />
-          <Stat label="Excepciones aisladas" value={excepciones} note={lista ? 'Requieren decisión' : 'Pendiente de análisis'} tone={excepciones ? 'amber' : undefined} />
-        </div>
-        <div className="px-5">
-          <div className="h-1 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-valuemin={0} aria-valuemax={CONCILIACION.total} aria-valuenow={procesados}>
-            <div className="h-full rounded-full bg-brand transition-[width] duration-700 ease-out" style={{ width: `${(cargados / CONCILIACION.total) * 100}%` }} />
+      <Focus active={agent.on('tabla')} label={agent.focus?.label} className="rounded-xl">
+        <Card className={agent.on('tabla') ? '!border-blue-600' : ''}>
+          <CardHeader
+            title="Registros del día"
+            description={`Muestra de ${REGISTROS.length} registros · el agente procesa el lote completo de ${fmtInt(LOTE.total)}`}
+            right={
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="text-[12.5px] text-zinc-600">
+                  <span className="num font-semibold text-ink">{fmtInt(conteo)}</span> de <span className="num">{fmtInt(LOTE.total)}</span> cuadrados
+                  {nExc > 0 && (
+                    <>
+                      {' · '}
+                      <span className="num font-semibold text-amber-700">{nExc}</span> {nExc === 1 ? 'excepción' : 'excepciones'}
+                    </>
+                  )}
+                </p>
+                <Button size="sm" icon={Play} onClick={play} loading={trabajando} disabled={!agent.perms.tables}>
+                  {trabajando ? 'Conciliando' : cuadrados ? 'Ejecutar de nuevo' : 'Ejecutar agente'}
+                </Button>
+              </div>
+            }
+          />
+          <div className="h-0.5 bg-zinc-100">
+            <div className="h-full bg-emerald-600 transition-[width] duration-500 ease-out" style={{ width: `${(cuadrados / LOTE.total) * 100}%` }} />
           </div>
-        </div>
-        <ul className="mt-4 grid border-t border-line sm:grid-cols-3">
-          {CONCILIACION.fuentes.map((f, i) => {
-            const ok = paso >= i
-            return (
-              <li key={f.nombre} className="flex items-center justify-between gap-3 border-line px-5 py-3 sm:border-r sm:last:border-r-0">
-                <span className="text-[12.5px] text-ink">{f.nombre}</span>
-                <span className={`num flex items-center gap-1.5 text-[12.5px] ${ok ? 'text-ink' : 'text-graphite/60'}`}>
-                  {ok && <Check size={12} strokeWidth={3} className="text-emerald" aria-hidden />}
-                  {fmtInt(f.registros)}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
+          <div className="overflow-x-auto">
+            <div className="min-w-[860px]" role="table" aria-label="Registros a conciliar">
+              <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
+                <span>Referencia</span>
+                <span>Origen</span>
+                <span>Detalle</span>
+                <span className="text-right">Monto</span>
+                <span>Core contable</span>
+                <span>Estado</span>
+              </div>
+              {REGISTROS.map((r) => {
+                const activo = agent.on(`fila-${r.id}`)
+                const e = estados[r.id]
+                const hecho = resueltas[r.id]
+                return (
+                  <div key={r.id} className="border-b border-zinc-100 last:border-0">
+                    <div
+                      role="row"
+                      className={`${COLS} relative py-2.5 text-[13px] transition-colors duration-200 ${
+                        activo ? 'agent-focus z-10 rounded-lg bg-blue-50/40' : e === 'exc' && !hecho ? 'bg-amber-50/60' : ''
+                      }`}
+                    >
+                      <span className="num text-[12px] text-zinc-600">{r.id}</span>
+                      <span className="text-zinc-600">{r.origen}</span>
+                      <span className="truncate font-medium text-ink">{r.detalle}</span>
+                      <span className="num text-right text-ink">{fmtUSD(r.monto, true)}</span>
+                      <span className={`num text-[12px] ${e === 'exc' && r.core === 'Sin asiento' ? 'font-medium text-amber-700' : 'text-zinc-600'}`}>{e ? r.core : '—'}</span>
+                      <span>
+                        {hecho ? (
+                          <Pill tone="green" icon={Check} className="animate-rise">
+                            Gestionada
+                          </Pill>
+                        ) : e === 'exc' ? (
+                          <Pill tone="amber" icon={AlertTriangle} className="animate-rise">
+                            Excepción
+                          </Pill>
+                        ) : e === 'ok' ? (
+                          <span className="animate-rise flex items-center gap-1 text-[12px] text-emerald-700">
+                            <Check size={13} strokeWidth={2.5} aria-hidden /> Cuadrado
+                          </span>
+                        ) : (
+                          <span className="text-[12px] text-zinc-300">Pendiente</span>
+                        )}
+                      </span>
+                      {activo && <AgentTag>{agent.focus.label}</AgentTag>}
+                    </div>
 
-      {lista ? (
-        <div className="grid gap-5 xl:grid-cols-2">
-          {CONCILIACION.excepciones.map((e, i) => {
-            const hecho = resueltas[e.id]
-            return (
-              <Card key={e.id} className="animate-rise flex flex-col" style={{ animationDelay: `${i * 90}ms` }}>
-                <div className="flex-1 px-5 py-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <Pill tone={hecho ? 'emerald' : 'amber'} icon={hecho ? Check : i === 0 ? AlertTriangle : FileWarning}>
-                      {hecho ? 'Gestionada' : e.tipo}
-                    </Pill>
-                    <span className="num text-[11px] text-graphite">{e.id}</span>
+                    {abiertas[r.id] && (
+                      <div className="animate-rise flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-dashed border-zinc-200 bg-subtle px-5 py-3.5">
+                        <div className="min-w-0 max-w-[68ch]">
+                          <p className="text-[13px] font-semibold text-ink">{r.excepcion.titulo}</p>
+                          <p className="mt-0.5 text-[12.5px] leading-relaxed text-zinc-600">{r.excepcion.texto}</p>
+                          <p className="num mt-1.5 text-[11.5px] text-muted">{r.excepcion.propuesta}</p>
+                        </div>
+                        {hecho ? (
+                          <p className="text-right text-[12.5px] font-medium text-emerald-700" role="status">
+                            {r.excepcion.hecho}
+                            <span className="num block text-[11px] font-normal text-muted">
+                              {hecho === 'auto' ? 'Sin revisión humana' : 'Autorizado por ti'} · registrado en auditoría
+                            </span>
+                          </p>
+                        ) : (
+                          <Button onClick={() => resolver(r.id)} disabled={trabajando}>
+                            {r.excepcion.accion}
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <h3 className="mt-3 text-[15px] font-semibold text-ink">{e.titulo}</h3>
-                  <p className="num mt-1 text-[22px] font-medium text-ink">{fmtUSD(e.monto, true)}</p>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-graphite">{e.detalle}</p>
-                  <p className="num mt-3 border-l-2 border-line pl-3 text-[11.5px] text-graphite">{e.evidencia}</p>
-                </div>
-                <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-                  <span className="text-[12px] text-graphite">{hecho ? e.hecho : `Autoriza: ${e.actor}`}</span>
-                  <Button variant={hecho ? 'secondary' : 'primary'} icon={hecho ? Check : undefined} disabled={hecho} onClick={() => resolver(e)}>
-                    {hecho ? 'Registrado' : e.accion}
-                  </Button>
-                </div>
-              </Card>
-            )
-          })}
-        </div>
-      ) : (
-        <p className="rounded-lg border border-dashed border-line px-5 py-6 text-center text-[13px] text-graphite">
-          Al ejecutar, el agente cruza cada registro contra el libro diario y deja aquí solo las excepciones que necesitan una decisión.
-        </p>
-      )}
+                )
+              })}
+            </div>
+          </div>
+        </Card>
+      </Focus>
     </div>
   )
 }
 
-function Tablero({ run, audit, busy }) {
-  const [texto, setTexto] = useState('')
-  const [resultado, setResultado] = useState(null)
-  const [cargando, setCargando] = useState(false)
-  const [aviso, setAviso] = useState(false)
+function Tablero() {
+  const [metrica, setMetrica] = useState('colocacion')
+  const [periodo, setPeriodo] = useState('6M')
+  const [consulta, setConsulta] = useState('')
+  const [resumen, setResumen] = useState(null)
   const [verTabla, setVerTabla] = useState(false)
-  const [asignada, setAsignada] = useState({})
+  const [siguiente, setSiguiente] = useState(0)
+  const agent = useAgent('operacion-tablero', { total: 6, needs: 'tables', play: () => preguntar(METRICAS[siguiente]) })
+  const trabajando = agent.phase === 'running'
+  const m = METRICAS.find((x) => x.id === metrica)
+  const datos = useMemo(() => (m.periodo ? m.chart.datos.slice(-m.puntos[periodo]) : m.chart.datos), [m, periodo])
 
-  const consultar = async (c) => {
-    setAviso(false)
-    setTexto(c.pregunta)
-    setCargando(true)
-    setResultado(null)
+  function preguntar(q) {
+    setSiguiente((METRICAS.indexOf(q) + 1) % METRICAS.length)
+    setResumen(null)
     setVerTabla(false)
-    const ok = await run(scriptConsulta(c))
-    if (!ok) return
-    setCargando(false)
-    setResultado(c)
+    agent.start(async (a) => {
+      a.step(1, 'Interpretando la pregunta…')
+      a.focus('consulta', 'Leyendo…')
+      await a.type(q.pregunta, setConsulta, 420)
+      await a.wait(350)
+
+      a.step(2, `Cambiando filtro: Métrica → ${q.nombre}`)
+      a.focus('f-metrica', 'Agente filtrando…')
+      await a.wait(550)
+      setMetrica(q.id)
+      await a.wait(450)
+
+      a.step(3, q.periodo ? `Cambiando filtro: Periodo → ${q.periodo}` : 'Filtro Periodo: corte al 11 dic')
+      a.focus('f-periodo', 'Agente filtrando…')
+      await a.wait(550)
+      if (q.periodo) setPeriodo(q.periodo)
+      await a.wait(450)
+
+      a.step(4, `Cambiando filtros: Producto → ${q.producto} · ${AGENCIAS}`)
+      a.focus('f-producto', 'Agente filtrando…')
+      await a.wait(800)
+
+      a.step(5, 'Validando totales contra el balance del core…')
+      a.focus('grafico', 'Verificando…')
+      await a.wait(1000)
+
+      a.step(6, 'Redactando resumen ejecutivo…')
+      a.focus('resumen', 'Agente escribiendo…')
+      setResumen('')
+      await a.type(q.resumen, setResumen, 1100)
+      a.done('Tablero actualizado · 3 filtros aplicados por el agente')
+    })
   }
 
-  const enviar = (e) => {
-    e.preventDefault()
-    const q = texto.toLowerCase()
-    const c = CONSULTAS.find((x) => x.claves.some((k) => q.includes(k)))
-    if (c) consultar(c)
-    else setAviso(true)
-  }
-
-  const asignar = (c) => {
-    setAsignada((a) => ({ ...a, [c.id]: true }))
-    audit({ action: 'Recomendación aceptada por Gerencia', detail: `${c.recomendacion.titulo}. Asignada al área responsable para seguimiento.`, actor: 'Gerencia General', tone: 'emerald' })
+  const manual = (fn) => () => {
+    if (trabajando) return
+    fn()
+    setResumen(null)
+    setConsulta('')
   }
 
   return (
     <div className="space-y-5">
-      <Card>
-        <form onSubmit={enviar} className="flex items-center gap-3 px-5 py-3.5">
-          <Search size={18} className="shrink-0 text-graphite" aria-hidden />
-          <input
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            placeholder="Pregunte sobre mora, captaciones o colocación…"
-            aria-label="Consulta en lenguaje natural"
-            className="min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-graphite/60 focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={busy || !texto.trim()}
-            className="inline-flex h-7 items-center gap-1.5 rounded border border-line px-2 font-mono text-[11px] text-graphite transition-colors hover:text-ink disabled:opacity-40"
-          >
-            Enter <CornerDownLeft size={11} aria-hidden />
-          </button>
-        </form>
-        <div className="border-t border-line px-5 py-3">
-          <p className="eyebrow">Preguntas sugeridas</p>
-          <ul className="mt-1">
-            {CONSULTAS.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => consultar(c)}
-                  className={`group flex w-full items-center justify-between gap-3 rounded px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50 ${
-                    resultado?.id === c.id ? 'font-semibold text-ink' : 'text-ink'
-                  }`}
-                >
-                  <span>{c.pregunta}</span>
-                  <CornerDownLeft size={12} className="shrink-0 text-graphite opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {aviso && (
-            <p className="mt-2 text-[12.5px] text-amber" role="status">
-              Este prototipo responde las 3 consultas sugeridas. Elija una de la lista.
+      <Focus active={agent.on('consulta')} label={agent.focus?.label} className="rounded-xl">
+        <Card className={agent.on('consulta') ? '!border-blue-600 !bg-transparent' : ''}>
+          <div className="flex items-center gap-3 px-4 py-3">
+            <Search size={17} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
+            <p className={`min-w-0 flex-1 truncate text-[15px] ${consulta ? 'text-ink' : 'text-zinc-400'} ${agent.on('consulta') ? 'caret' : ''}`}>
+              {consulta || 'Pregunte sobre mora, captaciones o colocación…'}
             </p>
-          )}
-        </div>
-      </Card>
-
-      {cargando && (
-        <Card className="px-5 py-10 text-center">
-          <p className="flex items-center justify-center gap-2 text-[13px] text-graphite" role="status">
-            <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-brand" />
-            El agente está consultando el Data Warehouse. Siga las tablas consultadas en el panel derecho.
-          </p>
+            <kbd className="hidden items-center gap-1 rounded-md border border-zinc-200 px-1.5 py-0.5 font-mono text-[11px] text-muted sm:flex">
+              Enter <CornerDownLeft size={10} aria-hidden />
+            </kbd>
+          </div>
+          <div className="flex flex-wrap gap-2 border-t border-zinc-200/80 px-4 py-3">
+            {METRICAS.map((q) => (
+              <button
+                key={q.id}
+                type="button"
+                disabled={trabajando || !agent.perms.tables}
+                onClick={() => preguntar(q)}
+                className="rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-left text-[12.5px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {q.pregunta}
+              </button>
+            ))}
+          </div>
         </Card>
-      )}
+      </Focus>
 
-      {resultado && (
-        <div key={resultado.id} className="animate-rise space-y-5">
-          <Card>
-            <div className="grid grid-cols-1 gap-5 px-5 py-4 sm:grid-cols-3">
-              {resultado.kpis.map((k) => (
-                <Stat key={k.label} {...k} />
-              ))}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader
-              eyebrow={resultado.subtitulo}
-              title={resultado.titulo}
-              right={
-                <Button variant="secondary" icon={verTabla ? BarChart3 : Table2} onClick={() => setVerTabla((v) => !v)}>
-                  {verTabla ? 'Ver gráfico' : 'Ver tabla'}
-                </Button>
-              }
-            />
-            <div className="px-5 py-4">
-              {verTabla ? <InsightTable chart={resultado.chart} /> : <InsightChart chart={resultado.chart} />}
-              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-graphite">
-                Tablas consultadas:
-                {resultado.tablas.map((t) => (
-                  <code key={t} className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink">
-                    {t}
-                  </code>
-                ))}
-                <span>· Datos simulados</span>
-              </p>
-            </div>
-          </Card>
-
-          <Card className="border-l-2 border-l-brand">
-            <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
-              <div className="min-w-0 max-w-[62ch]">
-                <p className="eyebrow flex items-center gap-1.5">
-                  <Lightbulb size={12} aria-hidden /> Recomendación ejecutiva
-                </p>
-                <h3 className="mt-1.5 font-serif text-[24px] leading-tight text-ink">{resultado.recomendacion.titulo}</h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-graphite">{resultado.recomendacion.texto}</p>
-              </div>
-              <Button icon={asignada[resultado.id] ? Check : undefined} disabled={asignada[resultado.id]} onClick={() => asignar(resultado)}>
-                {asignada[resultado.id] ? 'Asignada' : 'Aceptar y asignar'}
-              </Button>
-            </div>
-          </Card>
+      <Card>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3 border-b border-zinc-200/80 px-5 py-3.5">
+          <Focus active={agent.on('f-metrica')} label={agent.focus?.label}>
+            <Segmented label="Métrica" options={METRICAS.map((x) => ({ id: x.id, label: x.nombre }))} value={metrica} onChange={(id) => manual(() => setMetrica(id))()} />
+          </Focus>
+          <Focus active={agent.on('f-periodo')} label={agent.focus?.label}>
+            {m.periodo ? (
+              <Segmented label="Periodo" options={PERIODOS.map((p) => ({ id: p, label: p }))} value={periodo} onChange={(p) => manual(() => setPeriodo(p))()} mono />
+            ) : (
+              <FiltroFijo label="Periodo" value="Corte 11 dic" />
+            )}
+          </Focus>
+          <Focus active={agent.on('f-producto')} label={agent.focus?.label} className="flex flex-wrap gap-2">
+            <FiltroFijo label="Producto" value={m.producto} />
+            <FiltroFijo label="Agencia" value={AGENCIAS} />
+          </Focus>
+          <Button variant="secondary" size="sm" icon={verTabla ? BarChart3 : Table2} onClick={() => setVerTabla((v) => !v)} className="ml-auto">
+            {verTabla ? 'Ver gráfico' : 'Ver tabla'}
+          </Button>
         </div>
-      )}
+
+        <div className="grid grid-cols-1 gap-4 border-b border-zinc-200/80 px-5 py-4 sm:grid-cols-3">
+          {m.kpis.map((k) => (
+            <div key={k.label} className="animate-rise">
+              <p className="label">{k.label}</p>
+              <p className={`num mt-1 text-[20px] font-semibold leading-tight ${k.tone === 'red' ? 'text-red-700' : k.tone === 'green' ? 'text-emerald-700' : 'text-ink'}`}>{k.value}</p>
+              <p className="mt-0.5 text-[12px] text-muted">{k.note}</p>
+            </div>
+          ))}
+        </div>
+
+        {resumen !== null && (
+          <Focus active={agent.on('resumen')} label={agent.focus?.label} className="mx-5 mt-4 !rounded-lg border border-zinc-200 bg-subtle px-4 py-3">
+            <p className="text-[11.5px] font-medium text-muted">Resumen del agente</p>
+            <p className={`mt-1 max-w-[95ch] text-[13.5px] leading-relaxed text-ink ${agent.on('resumen') ? 'caret' : ''}`}>{resumen}</p>
+          </Focus>
+        )}
+
+        <Focus active={agent.on('grafico')} label={agent.focus?.label} className="m-2 px-3 py-3">
+          <p className="mb-1 text-[12.5px] text-muted">
+            <span className="font-medium text-ink">{m.chart.serie}</span> · {m.producto} · {m.periodo ? `últimos ${periodo}` : 'corte al 11 dic 2026'} · datos simulados
+          </p>
+          {verTabla ? <InsightTable chart={m.chart} datos={datos} /> : <InsightChart key={`${metrica}-${periodo}`} chart={m.chart} datos={datos} />}
+        </Focus>
+      </Card>
     </div>
+  )
+}
+
+function Segmented({ label, options, value, onChange, mono }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[12px] font-medium text-muted">{label}</span>
+      <div className="inline-flex flex-wrap rounded-lg bg-zinc-100 p-0.5" role="group" aria-label={label}>
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={o.id === value}
+            onClick={() => onChange(o.id)}
+            className={`h-7 rounded-md px-2.5 text-[12.5px] font-medium transition-all duration-150 ${mono ? 'num' : ''} ${o.id === value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function FiltroFijo({ label, value }) {
+  return (
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[12.5px]">
+      <span className="text-muted">{label}</span>
+      <span className="font-medium text-ink">{value}</span>
+    </span>
   )
 }
