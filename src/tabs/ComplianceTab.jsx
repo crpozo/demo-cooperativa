@@ -1,55 +1,68 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Check, Flag, Play, Search } from 'lucide-react'
-import { AgentTag, Approval, Button, Card, CardHeader, Focus, PageHeader, Pill } from '../components/ui.jsx'
+import { BookOpen, Check, Flag, Search } from 'lucide-react'
+import AgentHeader from '../components/Pipeline.jsx'
+import CoreWindow from '../components/CoreWindow.jsx'
+import { Approval, Card, CardHeader, Modal, Pill } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
-import { ALERTA, MOVIMIENTOS, NOTA_CITA, PREGUNTAS, ROII_BORRADOR } from '../data/compliance.js'
+import { ALERTA, ETAPAS, IMPACTO, MOVIMIENTOS, NOTA_CITA, PREGUNTAS, ROII } from '../data/compliance.js'
 import { fmtUSD } from '../lib/format.js'
 
-const COLS = 'grid grid-cols-[72px_56px_minmax(150px,1.2fr)_minmax(140px,1fr)_104px_190px] items-center gap-x-3 px-5'
+const COLS = 'grid grid-cols-[98px_minmax(0,1fr)_92px_128px] items-center gap-x-3 px-3.5'
+const CORE_TABS = [{ id: 'mov', label: 'Movimientos' }, { id: 'per', label: 'Perfil del socio' }, { id: 'ale', label: 'Alertas', count: 1 }]
+const SOSPECHOSOS = MOVIMIENTOS.filter((m) => m.sospechoso)
 
 export default function ComplianceTab() {
   const [estados, setEstados] = useState({}) // id → 'ok' | 'alerta'
-  const [roii, setRoii] = useState(null)
+  const [perfil, setPerfil] = useState(false)
+  const [roii, setRoii] = useState(null) // { campos, resumen, senales, sello }
   const [pidiendo, setPidiendo] = useState(false)
   const [decision, setDecision] = useState(null)
-  const agent = useAgent('cumplimiento', { total: 5, needs: 'tables', play })
-  const trabajando = agent.phase === 'running'
-  const detectados = Object.values(estados).filter((e) => e === 'alerta').length
+  const agent = useAgent('cumplimiento', { needs: 'tables' })
+  const marcados = SOSPECHOSOS.filter((m) => estados[m.id] === 'alerta')
 
-  function play() {
+  const play = () => {
     setEstados({})
+    setPerfil(false)
     setRoii(null)
     setPidiendo(false)
     setDecision(null)
     agent.start(async (a) => {
-      a.step(1, `Cargando movimientos de la cuenta ••4471…`)
-      a.focus('tabla', 'Cargando…')
-      await a.wait(700)
+      a.stage(1, 'Monitoreando los movimientos de la cuenta ••4471…')
+      await a.go('tabla', 'abriendo movimientos')
+      await a.wait(500)
 
-      a.step(2, 'Escaneando movimientos uno por uno…')
+      a.stage(2, 'Buscando patrones de fraccionamiento fila por fila…')
       for (const m of MOVIMIENTOS) {
-        a.focus(`fila-${m.id}`, 'Verificando…')
-        a.say(`Verificando ${m.detalle.toLowerCase()} · ${m.fecha} ${m.hora}…`)
-        await a.wait(m.sospechoso ? 430 : 260)
+        await a.go(`fila-${m.id}`, 'verificando')
+        if (m.sospechoso) await a.click()
         setEstados((s) => ({ ...s, [m.id]: m.sospechoso ? 'alerta' : 'ok' }))
       }
 
-      a.step(3, 'Comparando con el perfil transaccional de 12 meses…')
-      a.focus('resumen', 'Calculando…')
-      await a.wait(1100)
+      a.stage(3, 'Comparando con el perfil del socio y conectando agencias y horarios…')
+      await a.go('mapa', 'conectando depósitos')
+      await a.wait(500)
+      setPerfil(true)
+      await a.wait(1200)
 
-      a.step(4, 'Redactando borrador ROII para la UAFE…')
-      setRoii('')
-      a.focus('roii', 'Agente escribiendo…')
-      await a.wait(250)
-      await a.type(ROII_BORRADOR, setRoii, 2800)
-
-      a.step(5, 'Preparando solicitud de aprobación…')
-      a.focus(null)
-      await a.wait(300)
+      a.stage(4, 'Redactando el borrador del ROII para la UAFE…')
+      setRoii({ campos: 0, resumen: '', senales: 0 })
+      await a.go('roii-datos', 'llenando reporte')
+      for (let i = 1; i <= ROII.campos.length; i++) {
+        setRoii((r) => ({ ...r, campos: i }))
+        await a.wait(150)
+      }
+      await a.go('roii-resumen', 'escribiendo')
+      await a.type(ROII.resumen, (t) => setRoii((r) => ({ ...r, resumen: t })), 2200)
+      for (let i = 1; i <= ROII.senales.length; i++) {
+        setRoii((r) => ({ ...r, senales: i }))
+        await a.wait(200)
+      }
+      setRoii((r) => ({ ...r, sello: true }))
+      a.hide()
+      await a.wait(500)
       if (a.perms().auto) {
         setDecision('auto')
-        a.done('Borrador enviado al Oficial sin revisión previa')
+        a.done('ROII archivado sin revisión humana')
       } else {
         setPidiendo(true)
         a.awaiting()
@@ -59,71 +72,38 @@ export default function ComplianceTab() {
 
   const decidir = (d) => {
     setDecision(d)
-    agent.finish(d === 'approved' ? 'Borrador ROII enviado al Oficial de Cumplimiento' : 'Envío rechazado · borrador conservado')
+    agent.finish(d === 'approved' ? 'ROII aprobado y archivado · pendiente de firma del Oficial' : 'Borrador rechazado · la alerta sigue abierta')
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Monitoreo transaccional"
-        description={`${ALERTA.socio} · ${ALERTA.cuenta} · Alerta ${ALERTA.id}`}
-        right={
-          <Button icon={Play} onClick={play} loading={trabajando} disabled={!agent.perms.tables}>
-            {trabajando ? 'Agente trabajando' : detectados ? 'Ejecutar de nuevo' : 'Ejecutar agente'}
-          </Button>
-        }
-      />
+    <div className="space-y-4">
+      <AgentHeader agent={agent} onPlay={play} title="Monitoreo transaccional" description={`${ALERTA.socio} · ${ALERTA.cuenta} · Alerta ${ALERTA.id}`} stages={ETAPAS} impact={IMPACTO} />
 
-      <Focus active={agent.on('tabla')} label={agent.focus?.label} className="rounded-xl">
-        <Card className={agent.on('tabla') ? '!border-blue-600' : ''}>
-          <CardHeader
-            title="Movimientos recientes"
-            description="Del 8 al 12 de diciembre de 2026"
-            right={
-              detectados > 0 && (
-                <Focus active={agent.on('resumen')} label={agent.focus?.label} className="px-1 py-0.5">
-                  <p className="animate-rise flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-zinc-600">
-                    <span>
-                      <span className="num font-semibold text-ink">{detectados}</span> depósitos señalados
-                    </span>
-                    <span>
-                      <span className="num font-semibold text-ink">{fmtUSD(detectados * 1850)}</span> en 48 h
-                    </span>
-                    {detectados === 6 && (
-                      <span>
-                        <span className="num font-semibold text-red-700">7.9×</span> su perfil mensual ({fmtUSD(ALERTA.perfilMensual)})
-                      </span>
-                    )}
-                  </p>
-                </Focus>
-              )
-            }
-          />
-          <div className="overflow-x-auto">
-            <div className="min-w-[780px]" role="table" aria-label="Movimientos recientes">
-              <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+        <CoreWindow url={`core.coacpolitecnica.fin.ec/cumplimiento/${ALERTA.id}`} tabs={CORE_TABS} active="mov">
+          <div data-agent="tabla" className="overflow-x-auto">
+            <div className="min-w-[500px]" role="table" aria-label="Movimientos recientes">
+              <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
                 <span>Fecha</span>
-                <span>Hora</span>
-                <span>Detalle</span>
-                <span>Canal</span>
+                <span>Movimiento</span>
                 <span className="text-right">Monto</span>
-                <span>Revisión del agente</span>
+                <span>Revisión</span>
               </div>
               {MOVIMIENTOS.map((m) => {
-                const activo = agent.on(`fila-${m.id}`)
                 const e = estados[m.id]
                 return (
                   <div
                     key={m.id}
                     role="row"
-                    className={`${COLS} relative border-b border-zinc-100 py-2.5 text-[13px] transition-colors duration-200 last:border-0 ${
-                      activo ? 'agent-focus z-10 rounded-lg bg-blue-50/40' : e === 'alerta' ? 'bg-red-50/50' : ''
-                    }`}
+                    data-agent={`fila-${m.id}`}
+                    className={`${COLS} border-b border-zinc-100 py-[7px] text-[12.5px] transition-colors duration-200 last:border-0 ${agent.on(`fila-${m.id}`) ? 'agent-focus' : e === 'alerta' ? 'bg-red-50/60' : ''}`}
                   >
-                    <span className="num text-zinc-600">{m.fecha}</span>
-                    <span className="num text-zinc-600">{m.hora}</span>
-                    <span className="truncate font-medium text-ink">{m.detalle}</span>
-                    <span className="truncate text-zinc-600">{m.canal}</span>
+                    <span className="num text-[11.5px] text-zinc-600">
+                      {m.dia} {m.hora}
+                    </span>
+                    <span className="min-w-0 truncate">
+                      <span className="font-medium text-ink">{m.detalle}</span> <span className="text-muted">· {m.canal}</span>
+                    </span>
                     <span className={`num text-right ${m.monto < 0 ? 'text-zinc-600' : 'text-ink'}`}>
                       {m.monto < 0 ? '−' : '+'}
                       {fmtUSD(Math.abs(m.monto), true)}
@@ -131,62 +111,160 @@ export default function ComplianceTab() {
                     <span>
                       {e === 'alerta' ? (
                         <Pill tone="red" icon={Flag} className="animate-rise">
-                          Fraccionamiento detectado
+                          Fraccionamiento
                         </Pill>
                       ) : e === 'ok' ? (
-                        <span className="animate-rise flex items-center gap-1 text-[12px] text-muted">
+                        <span className="animate-rise flex items-center gap-1 text-[11.5px] text-muted">
                           <Check size={12} strokeWidth={2.5} className="text-emerald-600" aria-hidden /> Acorde al perfil
                         </span>
                       ) : (
-                        <span className="text-[12px] text-zinc-300">Sin revisar</span>
+                        <span className="text-[11.5px] text-zinc-300">Sin revisar</span>
                       )}
                     </span>
-                    {activo && <AgentTag>{agent.focus.label}</AgentTag>}
                   </div>
                 )
               })}
             </div>
           </div>
-        </Card>
-      </Focus>
+          <Mapa marcados={marcados} perfil={perfil} activo={agent.on('mapa')} />
+        </CoreWindow>
 
-      {roii !== null && (
-        <div className="animate-rise space-y-4">
-          <Focus active={agent.on('roii')} label={agent.focus?.label} className="rounded-xl">
-            <Card className={agent.on('roii') ? '!border-blue-600' : ''}>
-              <CardHeader
-                title="Borrador ROII · UAFE"
-                description="Reporte de Operación Inusual e Injustificada. Editable antes de enviarlo al Oficial de Cumplimiento."
-                right={<Pill tone={trabajando ? 'blue' : 'neutral'}>{trabajando ? 'Redactando' : 'Borrador'}</Pill>}
-              />
-              <div className="p-4">
-                <textarea
-                  value={roii}
-                  onChange={(e) => setRoii(e.target.value)}
-                  readOnly={trabajando || (decision && decision !== 'rejected')}
-                  rows={15}
-                  spellCheck={false}
-                  aria-label="Borrador ROII"
-                  className="w-full resize-y rounded-lg border border-zinc-200 bg-subtle px-4 py-3 font-mono text-[12px] leading-relaxed text-ink focus:border-zinc-400 focus:outline-none"
-                />
-              </div>
-            </Card>
-          </Focus>
+        <div className="space-y-3">
+          <Reporte roii={roii} decision={decision} agent={agent} />
           {(pidiendo || decision) && (
             <Approval
-              description={`Enviar el borrador ROII de ${ALERTA.id} al Oficial de Cumplimiento para su revisión y firma.`}
-              approveLabel="Aprobar envío a Oficial"
+              description={`Aprobar el borrador ROII de ${ALERTA.id} y archivarlo para firma del Oficial de Cumplimiento.`}
+              approveLabel="Aprobar y archivar"
               decision={decision}
               onApprove={() => decidir('approved')}
               onReject={() => decidir('rejected')}
-              done="Borrador enviado al Oficial de Cumplimiento. La remisión a la UAFE requiere su firma."
+              done="ROII archivado. La remisión a la UAFE requiere la firma del Oficial."
             />
           )}
         </div>
-      )}
+      </div>
 
       <Normativa />
     </div>
+  )
+}
+
+/** Línea de tiempo por día y ventanilla: conecta los depósitos señalados. */
+function Mapa({ marcados, perfil, activo }) {
+  const W = 520
+  const x = (hora) => {
+    const [h, min] = hora.split(':').map(Number)
+    return 78 + ((h + min / 60 - 8) / 10) * (W - 100)
+  }
+  const y = (dia) => (dia === '10 dic' ? 34 : 70)
+  const puntos = marcados.map((m) => ({ ...m, x: x(m.hora), y: y(m.dia) }))
+  return (
+    <div data-agent="mapa" className={`border-t border-zinc-200 px-3.5 py-2.5 ${activo ? 'agent-focus' : ''}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-[12px] font-semibold text-ink">Agencias y horarios · Matriz</p>
+        <p className="text-[11.5px] text-zinc-600">
+          <span className="num font-semibold text-ink">{marcados.length}</span> depósitos · <span className="num font-semibold text-ink">{fmtUSD(marcados.length * 1850)}</span>
+          {perfil && (
+            <span className="animate-rise">
+              {' '}
+              · <span className="num font-semibold text-red-700">7.9×</span> su perfil mensual de {fmtUSD(ALERTA.perfilMensual)}
+            </span>
+          )}
+        </p>
+      </div>
+      <svg viewBox={`0 0 ${W} 92`} className="mt-1 w-full" role="img" aria-label="Línea de tiempo de los depósitos por día y ventanilla">
+        {[8, 10, 12, 14, 16, 18].map((h) => (
+          <g key={h}>
+            <line x1={x(`${h}:00`)} x2={x(`${h}:00`)} y1="16" y2="80" stroke="#F1F1F3" />
+            <text x={x(`${h}:00`)} y="90" textAnchor="middle" fontSize="8.5" fill="#A1A1AA" fontFamily="JetBrains Mono, monospace">
+              {h}:00
+            </text>
+          </g>
+        ))}
+        {[
+          ['Jue 10 dic', 34],
+          ['Vie 11 dic', 70],
+        ].map(([d, yy]) => (
+          <g key={d}>
+            <text x="0" y={yy + 3} fontSize="9.5" fill="#71717A">
+              {d}
+            </text>
+            <line x1="70" x2={W - 14} y1={yy} y2={yy} stroke="#E4E4E7" />
+          </g>
+        ))}
+        {perfil && puntos.length > 1 && <polyline className="animate-rise" points={puntos.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#B91C1C" strokeWidth="1.5" strokeDasharray="4 3" />}
+        {puntos.map((p) => (
+          <g key={p.id} className="animate-rise">
+            <circle cx={p.x} cy={p.y} r="6.5" fill="#B91C1C" stroke="#fff" strokeWidth="2" />
+            <text x={p.x} y={p.y - 10} textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#09090B" fontFamily="JetBrains Mono, monospace">
+              V{p.v}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  )
+}
+
+/** Documento visual del ROII que el agente llena en vivo. */
+function Reporte({ roii, decision, agent }) {
+  const aprobado = decision === 'approved' || decision === 'auto'
+  return (
+    <article className="overflow-hidden rounded-xl border border-zinc-300/80 bg-white shadow-[0_12px_32px_-18px_rgba(9,9,11,0.3)]">
+      <header className="flex items-start justify-between gap-3 border-b-2 border-ink px-4 py-3">
+        <div>
+          <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.12em] text-muted">UAFE · Formato simulado</p>
+          <h2 className="mt-0.5 text-[14px] font-semibold leading-tight text-ink">Reporte de Operación Inusual e Injustificada</h2>
+          <p className="text-[11.5px] text-muted">Cooperativa de Ahorro y Crédito Politécnica Ltda. · Segmento 2</p>
+        </div>
+        <p className="shrink-0 whitespace-nowrap text-right">
+          <span className="block font-mono text-[9.5px] uppercase tracking-wider text-muted">Caso</span>
+          <span className="num text-[12.5px] font-semibold text-ink">{ALERTA.id}</span>
+        </p>
+      </header>
+
+      <dl data-agent="roii-datos" className={`grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 ${agent.on('roii-datos') ? 'agent-focus' : ''}`}>
+        {ROII.campos.map((c, i) => (
+          <div key={c.k} className={i === 2 ? 'col-span-2' : ''}>
+            <dt className="font-mono text-[9.5px] uppercase tracking-wider text-muted">{c.k}</dt>
+            <dd className={`text-[12.5px] font-medium ${i === 2 || i === 4 ? 'num' : ''}`}>
+              {roii && roii.campos > i ? <span className="animate-rise block text-ink">{c.v}</span> : <span className="block h-[18px] w-24 rounded bg-zinc-100" />}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div data-agent="roii-resumen" className={`border-t border-zinc-200 px-4 py-3 ${agent.on('roii-resumen') ? 'agent-focus' : ''}`}>
+        <p className="font-mono text-[9.5px] uppercase tracking-wider text-muted">Resumen del análisis</p>
+        {roii ? (
+          <p className={`mt-1 min-h-[112px] text-[12.5px] leading-relaxed text-ink ${agent.on('roii-resumen') ? 'caret' : ''}`}>{roii.resumen}</p>
+        ) : (
+          <div className="mt-2 min-h-[112px] space-y-2" aria-label="Pendiente">
+            {[100, 92, 96, 70].map((w) => (
+              <span key={w} className="block h-2.5 rounded bg-zinc-100" style={{ width: `${w}%` }} />
+            ))}
+          </div>
+        )}
+        <ul className="mt-2 space-y-1">
+          {ROII.senales.slice(0, roii?.senales ?? 0).map((s) => (
+            <li key={s} className="animate-rise flex items-start gap-1.5 text-[12px] text-zinc-700">
+              <Check size={12} strokeWidth={2.5} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden /> {s}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <footer className="flex min-h-[46px] items-center justify-between gap-3 border-t border-zinc-200 bg-subtle px-4 py-2">
+        <p className="truncate text-[11px] text-muted">Firma: Oficial</p>
+        {roii?.sello ? (
+          <span className={`stamp shrink-0 whitespace-nowrap rounded-md border-2 bg-white px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${aprobado ? 'border-emerald-600 text-emerald-700' : 'border-amber-500 text-amber-700'}`}>
+            {aprobado ? 'Archivado · para firma' : 'Listo para firma del oficial'}
+          </span>
+        ) : (
+          <p className="font-mono text-[10px] uppercase tracking-wider text-muted">Sin generar</p>
+        )}
+      </footer>
+    </article>
   )
 }
 
@@ -202,7 +280,6 @@ function Normativa() {
   const preguntar = (q) => {
     clearInterval(timer.current)
     setActiva(q)
-    setCita(null)
     setTexto('')
     let i = 0
     timer.current = setInterval(() => {
@@ -214,21 +291,19 @@ function Normativa() {
 
   return (
     <Card>
-      <CardHeader title="Normativa SEPS · Segmento 2" description="Consulte la norma y los manuales internos. Cada respuesta cita su fuente." />
-      <div className="p-5">
-        <div className="flex h-10 items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3">
+      <CardHeader title="Normativa SEPS · Segmento 2" description="Cada respuesta cita su fuente. Abra una cita para ver el artículo resaltado." />
+      <div className="p-4">
+        <div className="flex h-9 items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3">
           <Search size={15} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
           <span className={`truncate text-[13.5px] ${activa ? 'text-ink' : 'text-zinc-400'}`}>{activa ? activa.pregunta : 'Elija una pregunta frecuente…'}</span>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {PREGUNTAS.map((q) => (
             <button
               key={q.id}
               type="button"
               onClick={() => preguntar(q)}
-              className={`rounded-full border px-3 py-1.5 text-left text-[12.5px] font-medium transition-colors ${
-                activa?.id === q.id ? 'border-ink bg-ink text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
-              }`}
+              className={`rounded-full border px-3 py-1.5 text-left text-[12.5px] font-medium transition-colors ${activa?.id === q.id ? 'border-ink bg-ink text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'}`}
             >
               {q.pregunta}
             </button>
@@ -236,35 +311,35 @@ function Normativa() {
         </div>
 
         {activa && (
-          <div className="mt-5 border-t border-zinc-200/80 pt-4">
-            <p className={`max-w-[75ch] text-[13.5px] leading-relaxed text-ink ${escribiendo ? 'caret' : ''}`}>
-              {texto}
-              {!escribiendo &&
-                activa.citas.map((c, i) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    aria-expanded={cita?.id === c.id}
-                    onClick={() => setCita(cita?.id === c.id ? null : c)}
-                    className={`animate-rise ml-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 align-baseline text-[11.5px] font-medium transition-colors ${
-                      cita?.id === c.id ? 'border-brand bg-brand text-white' : 'border-zinc-200 bg-brand-tint text-brand hover:border-brand'
-                    }`}
-                  >
-                    <BookOpen size={11} aria-hidden />
-                    <span className="num">{i + 1}</span> {c.etiqueta}
-                  </button>
-                ))}
-            </p>
-            {cita && (
-              <figure className="animate-rise mt-3 max-w-[75ch] rounded-lg border border-zinc-200 bg-subtle px-4 py-3">
-                <figcaption className="text-[11.5px] font-medium text-muted">{cita.doc}</figcaption>
-                <blockquote className="mt-1 text-[13px] leading-relaxed text-ink">«{cita.fragmento}»</blockquote>
-                <p className="mt-2 text-[11px] text-muted">{NOTA_CITA}</p>
-              </figure>
-            )}
-          </div>
+          <p className={`mt-4 max-w-[90ch] border-t border-zinc-200/80 pt-3.5 text-[13.5px] leading-relaxed text-ink ${escribiendo ? 'caret' : ''}`}>
+            {texto}
+            {!escribiendo &&
+              activa.citas.map((c, i) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCita(c)}
+                  className="animate-rise ml-1.5 inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-brand-tint px-1.5 py-0.5 align-baseline text-[11.5px] font-medium text-brand transition-colors hover:border-brand"
+                >
+                  <BookOpen size={11} aria-hidden />
+                  <span className="num">{i + 1}</span> {c.etiqueta}
+                </button>
+              ))}
+          </p>
         )}
       </div>
+
+      {cita && (
+        <Modal title={cita.etiqueta} onClose={() => setCita(null)}>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-muted">{cita.doc}</p>
+          <blockquote className="mt-2 text-[14px] leading-relaxed text-ink">
+            {cita.fragmento.split(cita.marca)[0]}
+            <mark className="rounded-sm bg-yellow-200 px-0.5 text-ink">{cita.marca}</mark>
+            {cita.fragmento.split(cita.marca)[1]}
+          </blockquote>
+          <p className="mt-3 border-t border-zinc-200 pt-2.5 text-[11.5px] text-muted">{NOTA_CITA}</p>
+        </Modal>
+      )}
     </Card>
   )
 }

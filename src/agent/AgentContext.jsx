@@ -10,86 +10,91 @@ export const PERMISOS = [
 ]
 
 /**
- * Estado compartido del agente: lo que muestra el dock de cada demo,
- * los permisos del sidebar y el disparador "Ver al agente trabajar".
+ * Estado compartido del agente: etapa del pipeline de cada demo,
+ * posición del cursor del agente y permisos del sidebar.
  */
 export function AgentProvider({ children }) {
   const [states, setStates] = useState({})
+  const [cursor, setCursor] = useState(null) // { demo, target, label, clicks }
   const [perms, setPerms] = useState({ forms: true, tables: true, auto: false })
-  const handlers = useRef({})
 
   const report = useCallback((id, patch) => setStates((s) => ({ ...s, [id]: { ...s[id], ...patch } })), [])
-  const register = useCallback((id, meta) => {
-    handlers.current[id] = meta
-  }, [])
-  const play = useCallback((id) => handlers.current[id]?.play(), [])
   const toggle = useCallback((id) => setPerms((p) => ({ ...p, [id]: !p[id] })), [])
 
-  const value = useMemo(() => ({ states, perms, report, register, play, toggle }), [states, perms, report, register, play, toggle])
+  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle }), [states, perms, cursor, report, toggle])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
 export const useAgentShell = () => useContext(Ctx)
 
 /**
- * Controlador de una demo. `start(script)` ejecuta una coreografía asíncrona;
- * el script recibe utilidades para narrar pasos, resaltar el componente
- * sobre el que opera el agente y escribir valores en vivo.
+ * Controlador de una demo. `start(script)` ejecuta una coreografía asíncrona:
+ * el script mueve el cursor del agente entre elementos marcados con
+ * `data-agent`, simula clics y escribe carácter por carácter.
  */
-export function useAgent(id, { total, needs, play }) {
-  const { states, perms, report, register } = useContext(Ctx)
-  const [focus, setFocus] = useState(null)
+export function useAgent(id, { needs } = {}) {
+  const { states, perms, cursor, setCursor, report } = useContext(Ctx)
   const token = useRef(0)
   const permsRef = useRef(perms)
   permsRef.current = perms
-  const playRef = useRef(play)
-  playRef.current = play
 
   useEffect(() => {
-    register(id, { play: () => playRef.current(), needs })
-    report(id, { phase: 'idle', step: 0, total, needs })
+    report(id, { phase: 'idle', stage: 0, status: '' })
     return () => {
       token.current += 1
     }
-  }, [id, total, needs, register, report])
+  }, [id, report])
 
   const start = useCallback(
     (script) => {
       const mine = ++token.current
       const wait = (ms) =>
         new Promise((resolve, reject) => setTimeout(() => (token.current === mine ? resolve() : reject(CANCEL)), ms))
+      const point = (target, label) => setCursor(target ? { demo: id, target, label, clicks: 0 } : null)
       const api = {
         wait,
         perms: () => permsRef.current,
-        step: (n, status) => report(id, { phase: 'running', step: n, status }),
+        stage: (n, status) => report(id, { phase: 'running', stage: n, status }),
         say: (status) => report(id, { status }),
-        focus: (target, label = 'Agente escribiendo…') => setFocus(target ? { id: target, label } : null),
-        /** Escribe `text` progresivamente llamando a `set` (~`ms` en total). */
-        type: async (text, set, ms = 380) => {
-          const chunks = Math.min(text.length, Math.max(6, Math.round(ms / 26)))
-          for (let i = 1; i <= chunks; i++) {
-            set(text.slice(0, Math.ceil((text.length * i) / chunks)))
-            await wait(ms / chunks)
+        /** Mueve el cursor del agente hasta `target` y espera a que llegue. */
+        go: async (target, label) => {
+          point(target, label)
+          await wait(430)
+        },
+        click: async () => {
+          setCursor((c) => (c ? { ...c, clicks: c.clicks + 1 } : c))
+          await wait(240)
+        },
+        hide: () => setCursor(null),
+        /** Escribe `text` carácter por carácter llamando a `set`. */
+        type: async (text, set, ms = 420) => {
+          const delay = Math.min(34, Math.max(9, ms / text.length))
+          const jump = Math.max(1, Math.ceil(text.length / (ms / delay)))
+          for (let i = jump; i < text.length + jump; i += jump) {
+            set(text.slice(0, i))
+            await wait(delay)
           }
         },
         awaiting: () => {
-          setFocus(null)
-          report(id, { phase: 'awaiting', status: 'Esperando tu aprobación' })
+          setCursor(null)
+          report(id, { phase: 'awaiting', stage: 4, status: 'Esperando tu aprobación' })
         },
         done: (status) => {
-          setFocus(null)
+          setCursor(null)
           report(id, { phase: 'done', status })
         },
       }
-      setFocus(null)
+      setCursor(null)
       script(api).catch((e) => {
         if (e !== CANCEL) throw e
       })
     },
-    [id, report],
+    [id, report, setCursor],
   )
 
   const finish = useCallback((status) => report(id, { phase: 'done', status }), [id, report])
-  const on = (target) => focus?.id === target
-  return { start, finish, focus, on, phase: states[id]?.phase ?? 'idle', perms }
+  const on = (target) => cursor?.demo === id && cursor.target === target
+  const state = states[id] ?? { phase: 'idle', stage: 0 }
+  const blocked = needs && !perms[needs] ? PERMISOS.find((p) => p.id === needs).label : null
+  return { id, start, finish, on, state, phase: state.phase, running: state.phase === 'running', perms, blocked }
 }

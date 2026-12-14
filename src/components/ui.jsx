@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { AlertTriangle, Check, Loader2, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { AlertTriangle, Check, Loader2, ShieldCheck, X } from 'lucide-react'
 import { horaActual } from '../lib/format.js'
 
 export function Card({ className = '', children, ...rest }) {
@@ -26,8 +26,8 @@ export function PageHeader({ title, description, right }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-1 text-[13.5px] text-muted">{description}</p>}
+        <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
+        {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
       </div>
       {right}
     </div>
@@ -86,27 +86,24 @@ export function Switch({ checked, onChange, label }) {
   )
 }
 
-/** Etiqueta flotante "el agente está operando aquí". */
-export function AgentTag({ children, className = '' }) {
-  const ref = useRef(null)
-  // Mantiene a la vista el componente sobre el que opera el agente.
+/** Diálogo modal sencillo (cierra con Escape, clic fuera o el botón). */
+export function Modal({ title, onClose, children }) {
   useEffect(() => {
-    ref.current?.parentElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [])
+    const key = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [onClose])
   return (
-    <span ref={ref} className={`pointer-events-none absolute -top-2.5 right-2 z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-blue-600 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-white shadow-sm ${className}`}>
-      <Sparkles size={10} aria-hidden />
-      {children}
-    </span>
-  )
-}
-
-/** Envuelve cualquier componente y lo resalta mientras el agente opera sobre él. */
-export function Focus({ active, label, className = '', children }) {
-  return (
-    <div className={`relative rounded-lg transition-colors duration-200 ${active ? 'agent-focus bg-blue-50/30' : ''} ${className}`}>
-      {children}
-      {active && <AgentTag>{label}</AgentTag>}
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-ink/30 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="animate-rise w-full max-w-[560px] rounded-2xl border border-zinc-200 bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-3.5">
+          <p className="text-[14px] font-semibold text-ink">{title}</p>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted hover:bg-zinc-100 hover:text-ink">
+            <X size={15} aria-hidden />
+          </button>
+        </div>
+        <div className="px-5 py-4">{children}</div>
+      </div>
     </div>
   )
 }
@@ -142,7 +139,7 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
     )
   }
   return (
-    <div ref={card} className={`animate-rise scroll-mb-28 scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_8px_30px_-12px_rgba(9,9,11,0.18)] ${className}`} role="alertdialog" aria-label="El agente solicita aprobación">
+    <div ref={card} className={`animate-rise scroll-mb-10 scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-[0_8px_30px_-12px_rgba(9,9,11,0.18)] ${className}`} role="alertdialog" aria-label="El agente solicita aprobación">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-ink">
@@ -153,7 +150,7 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
             <p className="mt-0.5 text-[13px] text-muted">{description}</p>
           </div>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onReject}>
             Rechazar
           </Button>

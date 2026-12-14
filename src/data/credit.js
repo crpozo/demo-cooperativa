@@ -7,43 +7,52 @@ export const SOLICITUD = {
   socio: 'Carlos Andrés Mendoza',
 }
 
+export const ETAPAS = ['WhatsApp', 'OCR documentos', 'Scoring IA', 'Core Bancario']
+export const IMPACTO = { hoy: '3 días hábiles, digitación y revisión manual', agentes: '45 segundos y trazabilidad del 100%' }
+
 export const DOCUMENTOS = [
-  { id: 'cedula', nombre: 'Cédula', archivo: 'Cedula_1718.pdf', campos: ['nombre', 'cedula', 'nacimiento'] },
-  { id: 'planilla', nombre: 'Planilla de luz', archivo: 'Planilla_Luz_Quito.pdf', campos: ['direccion', 'titular'] },
-  { id: 'estado', nombre: 'Estado de cuenta 6m', archivo: 'Estado_Cuenta_6m.pdf', campos: ['ingresos', 'saldo'] },
+  { id: 'cedula', nombre: 'Cédula', campos: ['nombre', 'cedula', 'nacimiento', 'direccion'] },
+  { id: 'planilla', nombre: 'Planilla de luz', campos: ['servicio'] },
+  { id: 'estado', nombre: 'Estado de cuenta 6m', campos: ['ingresos'] },
 ]
 
+/** `n` es el número de la caja delimitadora que el OCR dibuja sobre el documento origen. */
 export const CAMPOS = [
-  { id: 'nombre', label: 'Nombres completos', valor: 'Carlos Andrés Mendoza Chiluisa', fuente: 'Cédula · 99.4%', ancho: 2 },
-  { id: 'cedula', label: 'Cédula', valor: '1718•••••4', fuente: 'Cédula · 99.8%', mono: true },
-  { id: 'nacimiento', label: 'Fecha de nacimiento', valor: '14/03/1988', fuente: 'Cédula · 99.6%', mono: true },
-  {
-    id: 'direccion',
-    label: 'Dirección',
-    valor: 'Av. 12 de Octubre N24-359, La Mariscal',
-    fuente: 'Planilla · 97.2%',
-    ancho: 2,
-    alerta: 'No coincide con la dirección de la solicitud (Ladrón de Guevara E11-253, La Floresta).',
-  },
-  { id: 'titular', label: 'Titular del servicio', valor: 'Tercero (no es el socio)', fuente: 'Planilla · 98.1%', ancho: 2 },
-  {
-    id: 'ingresos',
-    label: 'Ingresos mensuales',
-    valor: '$1,085.00',
-    fuente: 'Estado de cuenta · 99.4%',
-    mono: true,
-    alerta: 'El socio declaró $1,200.00; el promedio depositado en 6 meses es $1,085.00 (9.6% menos).',
-  },
-  { id: 'saldo', label: 'Saldo promedio (6 m)', valor: '$640.00', fuente: 'Estado de cuenta · 99.4%', mono: true },
-  { id: 'cuota', label: 'Cuota estimada', valor: '$292.52', fuente: 'Calculado · 20.50% a 18 meses', mono: true },
-  { id: 'relacion', label: 'Cuota / ingreso', valor: '27.0%', fuente: 'Calculado · política hasta 40%', mono: true },
+  { id: 'nombre', n: 1, doc: 'cedula', label: 'Nombres completos', valor: 'Carlos Andrés Mendoza Chiluisa', conf: 99.4, ancho: 2 },
+  { id: 'cedula', n: 2, doc: 'cedula', label: 'Cédula', valor: '1718492031', conf: 99.8, mono: true },
+  { id: 'nacimiento', n: 3, doc: 'cedula', label: 'Fecha de nacimiento', valor: '14/03/1988', conf: 99.6, mono: true },
+  { id: 'direccion', n: 4, doc: 'cedula', label: 'Domicilio declarado', valor: 'Ladrón de Guevara E11-253, La Floresta', conf: 98.7, ancho: 2 },
+  { id: 'servicio', n: 5, doc: 'planilla', label: 'Dirección en planilla', valor: 'Av. 12 de Octubre y Veintimilla', conf: 97.2, ancho: 2, alerta: 'No coincide con el domicilio de la cédula.' },
+  { id: 'ingresos', fila3: true, n: 6, doc: 'estado', label: 'Ingresos', valor: '$1,085.00', conf: 99.4, mono: true, alerta: 'Declaró $1,200; deposita $1,085.' },
+  { id: 'cuota', fila3: true, label: 'Cuota', valor: '$292.52', mono: true, nota: '18 meses' },
+  { id: 'relacion', fila3: true, label: 'Cuota / ingreso', valor: '27.0%', mono: true, nota: 'máx. 40%' },
 ]
 
 export const CALCULADOS = ['cuota', 'relacion']
+
+export const DEPOSITOS = [
+  { mes: 'Jun 2026', monto: 1020 },
+  { mes: 'Jul 2026', monto: 980 },
+  { mes: 'Ago 2026', monto: 1105 },
+  { mes: 'Sep 2026', monto: 1190 },
+  { mes: 'Oct 2026', monto: 1060 },
+  { mes: 'Nov 2026', monto: 1155 },
+]
 
 export const SCORES = {
   min: 300,
   max: 950,
   buro: { label: 'Buró tradicional', valor: 585, nota: 'Historial limitado' },
-  ia: { label: 'Transaccional IA', valor: 792, nota: 'Bajo riesgo · 6 meses de depósitos recurrentes y pagos puntuales' },
+  ia: { label: 'Scoring Transaccional IA', valor: 792, nota: 'Bajo riesgo' },
+}
+
+export const CHAT = {
+  inicial: [{ id: 'c1', from: 'out', text: 'Buenos días. Quiero solicitar el microcrédito de $4,500 a 18 meses para mi papelería.', time: '09:40' }],
+  adjuntos: [
+    { id: 'c2', from: 'out', kind: 'image', label: 'Cédula', time: '09:41' },
+    { id: 'c3', from: 'out', kind: 'image', label: 'Planilla de luz', time: '09:41' },
+    { id: 'c4', from: 'out', kind: 'file', label: 'Estado_Cuenta_6m.pdf', time: '09:42' },
+  ],
+  recibido: { id: 'c5', from: 'in', text: '¡Hola, Carlos! Recibimos tus 3 documentos. Tu solicitud SOL-2026-004817 ya está en revisión.', time: '09:42' },
+  aprobado: { id: 'c6', from: 'in', text: 'Buenas noticias: tu microcrédito fue preaprobado. Solo necesitamos confirmar tu dirección. Un asesor te escribirá hoy.', time: '09:43' },
 }

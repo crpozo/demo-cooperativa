@@ -24,8 +24,9 @@ npm run build    # genera dist/
 
 ```
 src/
-  agent/        AgentContext: coreografía del agente, permisos y estado del dock
-  components/   Sidebar, dock flotante, gráfico y primitivas de UI (Focus, Approval…)
+  agent/        AgentContext: coreografía del agente, cursor, permisos y etapas del pipeline
+  components/   Sidebar, cursor del agente, ventana del Core, pipeline, teléfono WhatsApp,
+                documentos con OCR, gráfico y primitivas de UI
   tabs/         Las 4 soluciones: Crédito, Cumplimiento, Operación y Gerencia, Comercial
   data/         Datos mock de cada solución
   lib/          Formato de montos, cálculo de cuotas y contador animado

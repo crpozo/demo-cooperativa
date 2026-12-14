@@ -1,0 +1,98 @@
+import { ArrowRight, Check, Loader2, Play, RotateCcw } from 'lucide-react'
+import { PageHeader } from './ui.jsx'
+
+/**
+ * Cabecera de cada demo: título + botón, pipeline persistente de 4 cápsulas
+ * y la comparativa HOY vs CON LOS AGENTES.
+ */
+export default function AgentHeader({ agent, title, description, stages, impact, onPlay, extra }) {
+  const { phase, stage, status } = agent.state
+  const running = phase === 'running'
+  const again = phase === 'awaiting' || phase === 'done'
+  const estado = (i) => {
+    if (phase === 'done') return 'done'
+    if (phase === 'idle') return 'todo'
+    if (i < stage) return 'done'
+    if (i === stage) return phase === 'awaiting' ? 'wait' : 'active'
+    return 'todo'
+  }
+  const line = agent.blocked ? `Permiso desactivado: ${agent.blocked}` : phase === 'idle' ? 'El agente está listo. Pulsa el botón para verlo trabajar.' : status
+
+  return (
+    <div className="space-y-3">
+      <PageHeader
+        title={title}
+        description={description}
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            {extra}
+            <button
+              type="button"
+              onClick={onPlay}
+              disabled={running || !!agent.blocked}
+              className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {running ? <Loader2 size={14} className="animate-spin" aria-hidden /> : again ? <RotateCcw size={14} aria-hidden /> : <Play size={14} aria-hidden />}
+              {running ? 'Agente trabajando' : again ? 'Repetir' : 'Ver al agente trabajar'}
+            </button>
+          </div>
+        }
+      />
+
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,430px)]">
+        <div className="min-w-0 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5">
+          <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-2" aria-label="Pasos del agente">
+            {stages.map((label, idx) => {
+              const e = estado(idx + 1)
+              return (
+                <li key={label} className="flex items-center gap-1.5">
+                  {idx > 0 && <span className={`h-px w-3 sm:w-5 ${e === 'todo' ? 'bg-zinc-200' : 'bg-emerald-500'}`} aria-hidden />}
+                  <span
+                    className={`flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border pl-1 pr-2.5 text-[12px] font-medium transition-colors duration-300 ${
+                      e === 'done'
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : e === 'active'
+                          ? 'border-brand bg-brand-tint text-brand'
+                          : e === 'wait'
+                            ? 'border-amber-300 bg-amber-50 text-amber-800'
+                            : 'border-zinc-200 bg-white text-muted'
+                    }`}
+                  >
+                    <span
+                      className={`num grid h-5 w-5 place-items-center rounded-full text-[10.5px] font-semibold ${
+                        e === 'done' ? 'bg-white/20' : e === 'active' ? 'bg-brand text-white' : e === 'wait' ? 'bg-amber-500 text-white' : 'bg-zinc-100 text-muted'
+                      }`}
+                    >
+                      {e === 'done' ? <Check size={11} strokeWidth={3} aria-hidden /> : e === 'active' ? <Loader2 size={11} className="animate-spin" aria-hidden /> : idx + 1}
+                    </span>
+                    {label}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+          <p className="mt-2 flex min-w-0 items-center gap-2 px-1 text-[12.5px] text-zinc-600" role="status" aria-live="polite">
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                agent.blocked ? 'bg-zinc-300' : running ? 'animate-pulse-dot bg-brand' : phase === 'awaiting' ? 'animate-pulse-dot bg-amber-500' : phase === 'done' ? 'bg-emerald-500' : 'bg-zinc-300'
+              }`}
+            />
+            <span className="truncate">{line}</span>
+          </p>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted">Hoy</p>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-zinc-600">{impact.hoy}</p>
+          </div>
+          <ArrowRight size={14} className="text-zinc-400" aria-hidden />
+          <div className="min-w-0 rounded-lg bg-brand-tint px-2.5 py-1.5">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-brand">Con los agentes</p>
+            <p className="mt-0.5 text-[12.5px] font-medium leading-snug text-ink">{impact.agentes}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -47,7 +47,7 @@ function InsightChart({ chart, datos }) {
   const ultimo = datos.length - 1
 
   return (
-    <div className="h-[280px] w-full">
+    <div className="h-[250px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         {chart.tipo === 'linea' ? (
           <LineChart data={datos} margin={{ top: 24, right: 52, left: 0, bottom: 0 }}>
@@ -108,7 +108,7 @@ export default memo(InsightChart)
 export function InsightTable({ chart, datos }) {
   const fmt = formatters[chart.unidad]
   return (
-    <div className="h-[280px] overflow-y-auto">
+    <div className="h-[250px] overflow-y-auto">
       <table className="w-full text-left text-[12.5px]">
         <thead>
           <tr className="border-b border-zinc-200 text-[11.5px] text-muted">
@@ -132,5 +132,20 @@ export function InsightTable({ chart, datos }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+export function InsightLegend({ chart }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-zinc-600">
+      <span className="flex items-center gap-1.5">
+        <i className="h-2.5 w-2.5 rounded-sm bg-brand" /> {chart.serie}
+      </span>
+      {chart.ref && (
+        <span className="flex items-center gap-1.5">
+          <i className="w-4 border-t-[1.5px] border-dashed border-zinc-500" /> {chart.ref.etiqueta}
+        </span>
+      )}
+    </span>
   )
 }

@@ -1,50 +1,53 @@
 import { useState } from 'react'
-import { Lock, MessageCircle, Play } from 'lucide-react'
-import { AgentTag, Approval, Button, Card, CardHeader, Focus, PageHeader, Pill } from '../components/ui.jsx'
+import { Lock } from 'lucide-react'
+import AgentHeader from '../components/Pipeline.jsx'
+import Phone from '../components/Phone.jsx'
+import { Approval, Card, CardHeader, Pill } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
-import { SOCIOS } from '../data/commercial.js'
+import { ETAPAS, IMPACTO, SOCIOS } from '../data/commercial.js'
 import { fmtUSD } from '../lib/format.js'
 
-const COLS = 'grid grid-cols-[minmax(190px,1.1fr)_96px_minmax(220px,1.6fr)_minmax(190px,1fr)_132px] items-center gap-x-4 px-5'
+const COLS = 'grid grid-cols-[minmax(150px,1.2fr)_76px_minmax(150px,1.3fr)_minmax(150px,1fr)] items-center gap-x-3 px-4'
 const CON_SENAL = SOCIOS.filter((s) => s.producto)
 
 export default function CommercialTab() {
-  const [casos, setCasos] = useState({}) // id → { oferta, texto, pidiendo, decision }
-  const [actual, setActual] = useState(null)
-  const agent = useAgent('comercial', { total: 5, needs: 'forms', play: () => ejecutar(CON_SENAL.find((s) => !casos[s.id]) ?? CON_SENAL[0]) })
-  const trabajando = agent.phase === 'running'
+  const [sel, setSel] = useState(CON_SENAL[0].id)
+  const [casos, setCasos] = useState({}) // id → { oferta, composer, borrador, pidiendo, decision, respuesta }
+  const agent = useAgent('comercial', { needs: 'forms' })
+  const socio = SOCIOS.find((s) => s.id === sel)
+  const caso = casos[sel] ?? {}
   const patch = (id, data) => setCasos((c) => ({ ...c, [id]: { ...c[id], ...data } }))
 
-  function ejecutar(s) {
-    setActual(s.id)
+  const play = () => {
+    const s = socio
     setCasos((c) => ({ ...c, [s.id]: {} }))
     agent.start(async (a) => {
-      a.step(1, `Revisando posición de ${s.nombre}…`)
-      a.focus(`fila-${s.id}`, 'Verificando…')
-      await a.wait(900)
-
-      a.step(2, 'Calculando la oferta con el tarifario vigente…')
-      a.focus(`oferta-${s.id}`, 'Calculando…')
+      a.stage(1, `Analizando la señal de ${s.nombre}…`)
+      await a.go(`fila-${s.id}`, 'analizando señal')
+      await a.click()
       await a.wait(700)
+
+      a.stage(2, 'Calculando la oferta con el tarifario vigente…')
+      await a.go(`prod-${s.id}`, 'calculando oferta')
+      await a.wait(600)
       patch(s.id, { oferta: true })
       await a.wait(600)
 
-      a.step(3, 'Verificando consentimiento de contacto…')
-      a.focus(`fila-${s.id}`, 'Verificando…')
-      await a.wait(700)
+      a.stage(3, 'Escribiendo el mensaje personalizado de WhatsApp…')
+      await a.go('redactor', 'escribiendo')
+      await a.click()
+      await a.type(s.mensaje, (t) => patch(s.id, { composer: t }), 1900)
+      await a.wait(350)
+      patch(s.id, { composer: '', borrador: 1 })
+      await a.wait(500)
+      patch(s.id, { borrador: 2 })
+      await a.wait(600)
 
-      a.step(4, 'Redactando mensaje de WhatsApp…')
-      patch(s.id, { texto: '' })
-      a.focus(`msg-${s.id}`, 'Agente escribiendo…')
-      await a.wait(250)
-      await a.type(s.mensaje, (t) => patch(s.id, { texto: t }), 2000)
-
-      a.step(5, 'Preparando solicitud de aprobación…')
-      a.focus(null)
-      await a.wait(300)
+      a.stage(4, 'Preparando el envío…')
+      a.hide()
       if (a.perms().auto) {
         patch(s.id, { decision: 'auto' })
-        a.done(`Mensaje enviado a ${s.nombre} sin revisión humana`)
+        a.done(`Mensaje enviado al asesor de ${s.nombre} sin revisión humana`)
       } else {
         patch(s.id, { pidiendo: true })
         a.awaiting()
@@ -52,93 +55,117 @@ export default function CommercialTab() {
     })
   }
 
-  const decidir = (s, d) => {
-    patch(s.id, { decision: d })
-    agent.finish(d === 'approved' ? `Mensaje enviado a ${s.nombre}` : 'Envío rechazado · borrador descartado')
+  const decidir = (d) => {
+    patch(sel, { decision: d })
+    agent.finish(d === 'approved' ? `Mensaje en la bandeja del asesor de ${socio.nombre}` : 'Envío rechazado · borrador descartado')
+  }
+
+  const enviado = caso.decision === 'approved' || caso.decision === 'auto'
+  const mensajes = []
+  if (caso.borrador >= 1 && caso.decision !== 'rejected') mensajes.push({ id: 'm1', from: 'out', text: socio.mensaje, draft: !enviado, time: '10:02' })
+  if (caso.borrador >= 2 && caso.decision !== 'rejected') mensajes.push({ id: 'm2', from: 'out', kind: 'offer', offer: socio.oferta, draft: !enviado, time: '10:02' })
+  if (caso.respuesta) {
+    mensajes.push({ id: 'm3', from: 'in', text: caso.respuesta, time: '10:05' })
+    mensajes.push({ id: 'm4', kind: 'note', text: 'Respuesta simulada del socio para la demostración' })
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Radar de socios" description="Señales detectadas por IA en el comportamiento transaccional · 3 socios priorizados hoy" />
+    <div className="space-y-4">
+      <AgentHeader agent={agent} onPlay={play} title="Radar de socios" description="Señales detectadas por IA en el comportamiento transaccional · 3 socios priorizados hoy" stages={ETAPAS} impact={IMPACTO} />
 
-      <Card>
-        <CardHeader title="Socios priorizados" description="Ejecute el agente sobre un socio para calcular la oferta y redactar el mensaje" />
-        <div className="overflow-x-auto">
-          <div className="min-w-[920px]" role="table" aria-label="Socios priorizados">
-            <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
-              <span>Socio</span>
-              <span className="text-right">Saldo</span>
-              <span>Señal detectada</span>
-              <span>Producto sugerido</span>
-              <span />
-            </div>
-            {SOCIOS.map((s) => {
-              const caso = casos[s.id]
-              const activo = agent.on(`fila-${s.id}`)
-              const enCurso = trabajando && actual === s.id
-              return (
-                <div key={s.id} className="border-b border-zinc-100 last:border-0">
-                  <div role="row" className={`${COLS} relative py-3 text-[13px] transition-colors duration-200 ${activo ? 'agent-focus z-10 rounded-lg bg-blue-50/40' : ''}`}>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_292px]">
+        <Card className="min-w-0">
+          <CardHeader title="Socios priorizados" description="Elija un socio y pulse «Ver al agente trabajar»" />
+          <div className="overflow-x-auto">
+            <div className="min-w-[600px]" role="table" aria-label="Radar de socios">
+              <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
+                <span>Socio</span>
+                <span className="text-right">Saldo</span>
+                <span>Señal detectada</span>
+                <span>Producto sugerido</span>
+              </div>
+              {SOCIOS.map((s) => {
+                const on = s.id === sel
+                const c = casos[s.id]
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="row"
+                    aria-selected={on}
+                    disabled={!s.producto || agent.running}
+                    onClick={() => setSel(s.id)}
+                    data-agent={`fila-${s.id}`}
+                    className={`${COLS} relative w-full border-b border-zinc-100 py-3 text-left text-[12.5px] transition-colors duration-200 last:border-0 ${
+                      agent.on(`fila-${s.id}`) ? 'agent-focus' : on ? 'bg-brand-tint' : s.producto ? 'hover:bg-zinc-50' : ''
+                    } ${s.producto ? '' : 'cursor-default'}`}
+                  >
+                    {on && <span className="absolute inset-y-0 left-0 w-[3px] bg-brand" />}
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-ink">{s.nombre}</span>
-                      <span className="block truncate text-[12px] text-muted">{s.perfil}</span>
+                      <span className="block truncate text-[13px] font-medium text-ink">{s.nombre}</span>
+                      <span className="block truncate text-[11.5px] text-muted">{s.perfil}</span>
                     </span>
                     <span className="num text-right text-ink">{fmtUSD(s.saldo)}</span>
-                    <span className={`leading-snug ${s.producto ? 'text-zinc-700' : 'text-zinc-400'}`}>{s.senal}</span>
-                    <Focus active={agent.on(`oferta-${s.id}`)} label={agent.focus?.label} className="-m-1 p-1">
-                      {s.producto ? <Pill tone={s.tone}>{s.producto}</Pill> : <span className="text-zinc-300">—</span>}
-                      {caso?.oferta && <span className="animate-rise mt-1 block text-[12px] leading-snug text-zinc-600">{s.oferta}</span>}
-                    </Focus>
-                    <span className="text-right">
-                      {s.producto && (
-                        <Button variant="secondary" size="sm" icon={Play} loading={enCurso} disabled={trabajando || !agent.perms.forms} onClick={() => ejecutar(s)}>
-                          {caso && !enCurso ? 'Repetir' : 'Ejecutar agente'}
-                        </Button>
-                      )}
+                    <span className="min-w-0">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className={s.producto ? 'font-medium text-ink' : 'text-zinc-400'}>{s.senal.label}</span>
+                        <span className={`num text-[11.5px] ${s.producto ? 'text-zinc-700' : 'text-zinc-300'}`}>{s.senal.valor}</span>
+                      </span>
+                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-zinc-100">
+                        <span className={`block h-full rounded-full ${s.senal.color}`} style={{ width: `${s.senal.pct}%` }} />
+                      </span>
+                      {s.detalle && <span className="mt-1 block truncate text-[11px] text-muted">{s.detalle}</span>}
                     </span>
-                    {activo && <AgentTag>{agent.focus.label}</AgentTag>}
-                  </div>
-
-                  {caso?.texto !== undefined && (
-                    <div className="animate-rise space-y-3 border-t border-dashed border-zinc-200 bg-subtle px-5 py-4">
-                      <Focus active={agent.on(`msg-${s.id}`)} label={agent.focus?.label} className="max-w-[720px] !rounded-xl">
-                        <div className={`rounded-xl border bg-white ${agent.on(`msg-${s.id}`) ? 'border-blue-600' : 'border-zinc-200'}`}>
-                          <p className="flex items-center gap-2 border-b border-zinc-200/80 px-4 py-2.5 text-[12.5px] font-medium text-ink">
-                            <MessageCircle size={14} strokeWidth={1.75} className="text-emerald-600" aria-hidden />
-                            Borrador de WhatsApp para {s.nombre}
-                          </p>
-                          <textarea
-                            value={caso.texto}
-                            onChange={(e) => patch(s.id, { texto: e.target.value })}
-                            readOnly={enCurso || (caso.decision && caso.decision !== 'rejected')}
-                            rows={11}
-                            aria-label={`Borrador de WhatsApp para ${s.nombre}`}
-                            className="block w-full resize-y rounded-b-xl bg-transparent px-4 py-3 text-[13.5px] leading-relaxed text-ink focus:outline-none"
-                          />
-                        </div>
-                      </Focus>
-                      <p className="flex items-start gap-1.5 text-[12px] text-muted">
-                        <Lock size={12} className="mt-0.5 shrink-0" aria-hidden /> {s.nota}
-                      </p>
-                      {(caso.pidiendo || caso.decision) && (
-                        <Approval
-                          className="max-w-[720px]"
-                          description={`Enviar este WhatsApp a ${s.nombre} desde la línea oficial de la cooperativa.`}
-                          approveLabel="Aprobar y enviar"
-                          decision={caso.decision}
-                          onApprove={() => decidir(s, 'approved')}
-                          onReject={() => decidir(s, 'rejected')}
-                          done={`Mensaje enviado a ${s.nombre} (envío simulado).`}
-                        />
-                      )}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
+                    <span data-agent={`prod-${s.id}`} className={`min-w-0 rounded-md ${agent.on(`prod-${s.id}`) ? 'agent-focus' : ''}`}>
+                      {s.producto ? <Pill tone={s.tone}>{s.producto}</Pill> : <span className="text-zinc-300">—</span>}
+                      {c?.oferta && <span className="animate-rise mt-1 block text-[11px] leading-snug text-zinc-600">{s.oferta.detalle}</span>}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
+        </Card>
+
+        <div className="space-y-3">
+          <div data-agent="telefono-asesor">
+            <Phone name={socio.nombre} initials={socio.iniciales} status="socio · WhatsApp Business" messages={mensajes} composer={caso.composer ?? ''} composerAgentId="redactor" className="h-[470px] max-w-[292px]">
+              {caso.borrador >= 2 && caso.decision !== 'rejected' && !caso.respuesta && (
+                <div className="animate-rise space-y-1 pt-0.5">
+                  {socio.respuestas.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      disabled={!enviado}
+                      onClick={() => patch(sel, { respuesta: r })}
+                      className="block w-full rounded-lg bg-white px-2 py-1.5 text-center text-[11px] font-medium text-sky-700 shadow-sm transition-colors enabled:hover:bg-sky-50 disabled:text-zinc-400"
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!mensajes.length && !caso.composer && <p className="mx-auto mt-6 max-w-[80%] text-center text-[10.5px] leading-snug text-zinc-500">El agente escribirá aquí el mensaje para {socio.nombre}.</p>}
+            </Phone>
+          </div>
+
+          {caso.borrador >= 2 && (
+            <p className="flex items-start gap-1.5 text-[11.5px] leading-snug text-muted">
+              <Lock size={12} className="mt-0.5 shrink-0" aria-hidden /> {socio.nota}
+            </p>
+          )}
+          {(caso.pidiendo || caso.decision) && (
+            <Approval
+              description={`Enviar este WhatsApp al asesor de ${socio.nombre} para que lo despache.`}
+              approveLabel="Aprobar y enviar al asesor"
+              decision={caso.decision}
+              onApprove={() => decidir('approved')}
+              onReject={() => decidir('rejected')}
+              done="En la bandeja del asesor (envío simulado). Pulse una respuesta rápida para simular al socio."
+            />
+          )}
         </div>
-      </Card>
+      </div>
     </div>
   )
 }

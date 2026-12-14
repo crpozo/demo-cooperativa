@@ -2,64 +2,55 @@ import { cuotaMensual, fmtUSD } from '../lib/format.js'
 
 const cuotaVehicular = fmtUSD(cuotaMensual(18000, 11.5, 48), true)
 
+export const ETAPAS = ['Señal', 'Oferta', 'Mensaje WhatsApp', 'Aprobación']
+export const IMPACTO = { hoy: 'Campañas masivas iguales para todos', agentes: 'Oferta personal en 20 segundos por socio' }
+
 export const SOCIOS = [
   {
     id: 'paredes',
     nombre: 'María Elena Paredes',
+    iniciales: 'MP',
     perfil: 'Docente · socia desde 2016',
     saldo: 410,
-    senal: 'Dejó de acreditar su rol hace 2 meses y transfirió $3,200 a otra entidad',
+    senal: { label: 'Riesgo de fuga', valor: '84%', pct: 84, color: 'bg-red-600' },
+    detalle: 'Sin acreditar su rol hace 2 meses · transfirió $3,200 a otra entidad',
     producto: 'Alerta de fuga',
     tone: 'red',
-    oferta: 'Retención: Ahorro Ideal hasta 8% o Plazo Fijo hasta 7.2%',
+    mensaje: 'Hola, María Elena. Le saluda la Cooperativa Politécnica. Lleva 10 años con nosotros y queremos ofrecerle una opción preferente para que su ahorro crezca:',
+    oferta: { tag: 'Beneficio por trayectoria', titulo: 'Ahorro Ideal', tasa: 'hasta 8% anual', detalle: 'Aportes mensuales desde su cuenta. También Plazo Fijo desde $100, hasta 7.2%.' },
+    respuestas: ['Quiero saber más', 'Prefiero que me llamen', 'Ahora no'],
     nota: 'El mensaje no menciona la transferencia ni el rol: son datos de uso interno.',
-    mensaje: `Hola, María Elena. Le saluda [nombre del asesor] de la Cooperativa Politécnica.
-
-Lleva diez años con nosotros y queremos asegurarnos de que le estamos sirviendo bien. Por su trayectoria como socia tiene disponibles dos opciones preferentes:
-
-• Ahorro Ideal: aportes mensuales con tasa de hasta 8% anual.
-• Inversión a Plazo Fijo: desde $100, con tasa de hasta 7.2% anual.
-
-¿Le gustaría que le llame para contarle los detalles, o prefiere pasar por la Matriz en la Av. Toledo y Madrid?`,
   },
   {
     id: 'tipan',
     nombre: 'Luis Fernando Tipán',
+    iniciales: 'LT',
     perfil: 'Ingeniero independiente · socio desde 2019',
     saldo: 9400,
-    senal: 'Saldo ocioso de $9,400 en ahorro a la vista desde hace 45 días',
+    senal: { label: 'Saldo ocioso', valor: '45 días', pct: 72, color: 'bg-brand' },
+    detalle: '$9,400 en ahorro a la vista sin movimiento relevante',
     producto: 'Inversión a Plazo Fijo 7.2%',
     tone: 'blue',
-    oferta: '$7,000 a 12 meses → hasta $504 de interés · conserva $2,400 de liquidez',
+    mensaje: 'Hola, Luis Fernando. Le saluda la Cooperativa Politécnica. Tiene fondos disponibles en su cuenta y queremos que le rindan más:',
+    oferta: { tag: 'Oferta para usted', titulo: 'Inversión a Plazo Fijo', tasa: 'hasta 7.2% anual', detalle: 'Ejemplo: $7,000 a 12 meses generan hasta $504 de interés. Desde $100.' },
+    respuestas: ['Enviar simulación', 'Ver Ahorro Ideal 8%', 'Ahora no'],
     nota: 'Se sugiere invertir $7,000 y dejar 2 meses de gasto disponible.',
-    mensaje: `Hola, Luis Fernando. Le saluda [nombre del asesor] de la Cooperativa Politécnica.
-
-Vimos que tiene fondos disponibles en su cuenta de ahorros y queremos que le rindan más. Dos opciones que puede abrir hoy mismo:
-
-• Inversión a Plazo Fijo: desde $100, con tasa de hasta 7.2% anual. Por ejemplo, $7,000 a 12 meses generarían hasta $504 de interés.
-• Ahorro Ideal: aportes mensuales con tasa de hasta 8% anual.
-
-Su dinero sigue en su cooperativa y usted elige el plazo. ¿Le envío una simulación con el monto que prefiera?`,
   },
   {
     id: 'villacis',
     nombre: 'Ing. Andrés Villacís',
+    iniciales: 'AV',
     perfil: 'Microempresario · socio desde 2020',
     saldo: 1320,
-    senal: '24 cuotas pagadas puntualmente y capacidad de pago libre',
+    senal: { label: 'Cuotas puntuales', valor: '24 / 24', pct: 100, color: 'bg-emerald-600' },
+    detalle: 'Capacidad de pago libre de $520 al mes',
     producto: 'Crédito Vehicular 11.50%',
     tone: 'green',
-    oferta: `$18,000 a 48 meses → cuota aproximada de ${cuotaVehicular}`,
+    mensaje: 'Hola, Ing. Villacís. Le saluda la Cooperativa Politécnica. Gracias por sus 24 cuotas pagadas a tiempo. Por su buen historial tiene preaprobado:',
+    oferta: { tag: 'Preaprobado', titulo: 'Crédito Vehicular', tasa: '11.50% anual', detalle: `Ejemplo: $18,000 a 48 meses, cuota aproximada de ${cuotaVehicular}. Sujeto a verificación final.` },
+    respuestas: ['Ver requisitos', 'Ampliar mi microcrédito', 'Ahora no'],
     nota: 'Preaprobación sujeta a verificación final y avalúo del vehículo.',
-    mensaje: `Hola, Ing. Villacís. Le saluda [nombre del asesor] de la Cooperativa Politécnica.
-
-Gracias por sus 24 cuotas pagadas a tiempo. Por su buen historial tiene dos opciones preaprobadas:
-
-• Crédito Vehicular al 11.50% anual. Por ejemplo, $18,000 a 48 meses con cuota aproximada de ${cuotaVehicular}.
-• Ampliación de su microcrédito actual, con el mismo proceso ágil que ya conoce.
-
-La preaprobación está sujeta a verificación final. ¿Prefiere que le llame o le envío los requisitos por este medio?`,
   },
-  { id: 'cando', nombre: 'Gabriela Cando', perfil: 'Empleada pública · socia desde 2018', saldo: 2180, senal: 'Sin señales relevantes', producto: null },
-  { id: 'quishpe', nombre: 'Marco Quishpe', perfil: 'Comerciante · socio desde 2022', saldo: 760, senal: 'Sin señales relevantes', producto: null },
+  { id: 'cando', nombre: 'Gabriela Cando', iniciales: 'GC', perfil: 'Empleada pública · socia desde 2018', saldo: 2180, senal: { label: 'Sin señales', valor: '—', pct: 6, color: 'bg-zinc-300' }, producto: null },
+  { id: 'quishpe', nombre: 'Marco Quishpe', iniciales: 'MQ', perfil: 'Comerciante · socio desde 2022', saldo: 760, senal: { label: 'Sin señales', valor: '—', pct: 4, color: 'bg-zinc-300' }, producto: null },
 ]

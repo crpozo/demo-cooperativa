@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, PanelLeft } from 'lucide-react'
 import Sidebar from './components/Sidebar.jsx'
-import Dock from './components/Dock.jsx'
+import AgentCursor from './components/AgentCursor.jsx'
 import { AgentProvider } from './agent/AgentContext.jsx'
 import { NAV } from './data/nav.js'
 import CreditTab from './tabs/CreditTab.jsx'
@@ -9,6 +9,7 @@ import ComplianceTab from './tabs/ComplianceTab.jsx'
 import OperationsTab from './tabs/OperationsTab.jsx'
 import CommercialTab from './tabs/CommercialTab.jsx'
 
+const ROLES = { credito: 'agente · crédito', cumplimiento: 'agente · uafe', operacion: 'agente · operaciones', comercial: 'agente · comercial' }
 const VIEWS = { credito: CreditTab, cumplimiento: ComplianceTab, operacion: OperationsTab, comercial: CommercialTab }
 
 export default function App() {
@@ -48,22 +49,22 @@ export default function App() {
             </span>
           </header>
 
-          <main className="mx-auto max-w-[1180px] px-4 pb-28 pt-6 sm:px-8 sm:pt-7">
+          <main className="mx-auto max-w-[1360px] px-4 pb-8 pt-5 sm:px-6">
             {/* Las pestañas permanecen montadas: cada una conserva su estado al navegar. */}
             {NAV.map((n) => {
               const View = VIEWS[n.id]
               return (
                 <div key={n.id} role="tabpanel" className={n.id === active ? 'animate-rise' : 'hidden'}>
-                  {n.id === 'operacion' ? <View view={opsView} onView={setOpsView} /> : <View />}
+                  {n.id === 'operacion' ? <View view={opsView} onView={setOpsView} visible={n.id === active} /> : <View />}
                 </div>
               )
             })}
-            <p className="mt-10 text-[11.5px] text-muted">Prototipo conceptual con datos ficticios · Uso exclusivo para demostración</p>
+            <p className="mt-8 text-[11.5px] text-muted">Prototipo conceptual con datos ficticios · Uso exclusivo para demostración</p>
           </main>
         </div>
       </div>
 
-      <Dock demoId={demoId} collapsed={collapsed} />
+      <AgentCursor demoId={demoId} role={ROLES[active]} />
     </AgentProvider>
   )
 }

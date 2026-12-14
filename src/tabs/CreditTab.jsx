@@ -1,64 +1,100 @@
 import { useState } from 'react'
-import { AlertTriangle, Check, FileText, Loader2, Play } from 'lucide-react'
-import { AgentTag, Approval, Button, Card, CardHeader, Focus, PageHeader, Pill } from '../components/ui.jsx'
+import { AlertTriangle, ScanLine } from 'lucide-react'
+import AgentHeader from '../components/Pipeline.jsx'
+import CoreWindow from '../components/CoreWindow.jsx'
+import Phone from '../components/Phone.jsx'
+import CreditDoc from '../components/CreditDocs.jsx'
+import { Approval } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
 import { useCountUp } from '../lib/useCountUp.js'
-import { CALCULADOS, CAMPOS, DOCUMENTOS, SCORES, SOLICITUD } from '../data/credit.js'
+import { CALCULADOS, CAMPOS, CHAT, DOCUMENTOS, ETAPAS, IMPACTO, SCORES, SOLICITUD } from '../data/credit.js'
 import { fmtUSD } from '../lib/format.js'
 
 const campo = (id) => CAMPOS.find((c) => c.id === id)
-const DESCRIPCION = 'Preaprobar Micro acumulación simple ($4,500) con solicitud de respaldo de dirección.'
+const CORE_TABS = [{ id: 'exp', label: 'Expediente' }, { id: 'sco', label: 'Scoring' }, { id: 'gar', label: 'Garantías' }, { id: 'his', label: 'Historial' }]
 
 export default function CreditTab() {
+  const [chat, setChat] = useState(CHAT.inicial)
+  const [typing, setTyping] = useState(null)
+  const [doc, setDoc] = useState('cedula')
+  const [scan, setScan] = useState(false)
+  const [cajas, setCajas] = useState({})
+  const [inspeccion, setInspeccion] = useState(false)
   const [valores, setValores] = useState({})
   const [listos, setListos] = useState({})
-  const [docs, setDocs] = useState({})
   const [scores, setScores] = useState({})
   const [pidiendo, setPidiendo] = useState(false)
   const [decision, setDecision] = useState(null)
-  const agent = useAgent('credito', { total: 6, needs: 'forms', play })
-  const trabajando = agent.phase === 'running'
+  const agent = useAgent('credito', { needs: 'forms' })
 
-  function play() {
+  const play = () => {
+    setChat(CHAT.inicial)
+    setTyping(null)
+    setDoc('cedula')
+    setScan(false)
+    setCajas({})
+    setInspeccion(false)
     setValores({})
     setListos({})
-    setDocs({})
     setScores({})
     setPidiendo(false)
     setDecision(null)
     agent.start(async (a) => {
-      const llenar = async (id, etiqueta) => {
+      const escribir = async (id, etiqueta = 'escribiendo') => {
         const c = campo(id)
-        a.say(`Llenando campo: ${c.label}…`)
-        a.focus(`campo-${id}`, etiqueta)
-        await a.type(c.valor, (v) => setValores((s) => ({ ...s, [id]: v })), 340)
+        await a.go(`campo-${id}`, etiqueta)
+        await a.click()
+        await a.type(c.valor, (v) => setValores((s) => ({ ...s, [id]: v })), 380)
         setListos((s) => ({ ...s, [id]: true }))
-        await a.wait(110)
       }
-      for (const [i, d] of DOCUMENTOS.entries()) {
-        a.step(i + 1, `Leyendo ${d.archivo}…`)
-        a.focus(`doc-${d.id}`, 'Leyendo…')
-        setDocs((s) => ({ ...s, [d.id]: 'leyendo' }))
-        await a.wait(700)
-        for (const id of d.campos) await llenar(id, 'Agente escribiendo…')
-        setDocs((s) => ({ ...s, [d.id]: 'leido' }))
-      }
-      a.step(4, 'Calculando cuota y capacidad de pago…')
-      for (const id of CALCULADOS) await llenar(id, 'Calculando…')
 
-      a.step(5, 'Actualizando Scoring Dual…')
-      a.focus('scoring', 'Calculando…')
-      await a.wait(350)
+      a.stage(1, 'Recibiendo los documentos del socio por WhatsApp…')
+      await a.go('telefono', 'leyendo chat')
+      setTyping('out')
+      await a.wait(700)
+      for (const m of CHAT.adjuntos) {
+        setChat((c) => [...c, m])
+        await a.wait(420)
+      }
+      setTyping('in')
+      await a.wait(800)
+      setTyping(null)
+      setChat((c) => [...c, CHAT.recibido])
+      await a.wait(500)
+
+      for (const d of DOCUMENTOS) {
+        a.stage(2, `OCR: leyendo ${d.nombre}…`)
+        await a.go(`doc-${d.id}`, 'abriendo')
+        await a.click()
+        setDoc(d.id)
+        setScan(true)
+        await a.wait(850)
+        for (const id of d.campos) {
+          const c = campo(id)
+          a.say(`OCR: ${c.label} detectado con ${c.conf}% de confianza`)
+          await a.go(`det-${id}`, 'detectando')
+          setCajas((s) => ({ ...s, [id]: true }))
+          await a.wait(260)
+          await escribir(id)
+        }
+        setScan(false)
+      }
+      a.say('Calculando cuota y capacidad de pago…')
+      for (const id of CALCULADOS) await escribir(id, 'calculando')
+
+      a.stage(3, 'Calculando Scoring Dual: buró y comportamiento transaccional…')
+      await a.go('scoring', 'calculando')
       setScores({ buro: SCORES.buro.valor })
-      await a.wait(750)
+      await a.wait(800)
       setScores({ buro: SCORES.buro.valor, ia: SCORES.ia.valor })
-      await a.wait(950)
+      await a.wait(1000)
 
-      a.step(6, 'Preparando solicitud de aprobación…')
-      a.focus(null)
-      await a.wait(350)
+      a.stage(4, 'Registrando la propuesta en el Core Bancario…')
+      a.hide()
+      await a.wait(450)
       if (a.perms().auto) {
         setDecision('auto')
+        setChat((c) => [...c, CHAT.aprobado])
         a.done('Preaprobación ejecutada sin revisión humana')
       } else {
         setPidiendo(true)
@@ -69,148 +105,134 @@ export default function CreditTab() {
 
   const decidir = (d) => {
     setDecision(d)
-    agent.finish(d === 'approved' ? 'Preaprobación registrada con tu firma' : 'Preaprobación rechazada')
+    if (d === 'approved') setChat((c) => [...c, CHAT.aprobado])
+    agent.finish(d === 'approved' ? 'Preaprobado con tu firma · el socio ya fue notificado' : 'Preaprobación rechazada · nada se registró')
   }
 
-  const completos = Object.keys(listos).length
+  const elegirDoc = (id) => {
+    if (agent.running) return
+    setDoc(id)
+    setInspeccion(true)
+  }
+
+  const ctx = { campo, shown: (id) => cajas[id] || (inspeccion && !agent.running) }
+  const detectados = CAMPOS.filter((c) => c.doc === doc && ctx.shown(c.id)).length
+
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <div className="space-y-4">
+      <AgentHeader
+        agent={agent}
+        onPlay={play}
         title="Solicitud de microcrédito"
         description={
           <>
-            <span className="num">{SOLICITUD.id}</span> · {SOLICITUD.producto} · <span className="num">{fmtUSD(SOLICITUD.monto)}</span> a{' '}
-            <span className="num">{SOLICITUD.plazo}</span> meses
+            {SOLICITUD.socio} · {SOLICITUD.producto} · <span className="num">{fmtUSD(SOLICITUD.monto)}</span> a <span className="num">{SOLICITUD.plazo}</span> meses
           </>
         }
-        right={
-          <Button icon={Play} onClick={play} loading={trabajando} disabled={!agent.perms.forms}>
-            {trabajando ? 'Agente trabajando' : completos ? 'Ejecutar de nuevo' : 'Ejecutar agente'}
-          </Button>
-        }
+        stages={ETAPAS}
+        impact={IMPACTO}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[270px_minmax(0,1fr)]">
-        <div className="space-y-5">
-          <Card>
-            <CardHeader title="Documentos recibidos" description="Enviados por WhatsApp" />
-            <ul className="grid grid-cols-3 gap-3 p-4 lg:grid-cols-1">
-              {DOCUMENTOS.map((d) => {
-                const estado = docs[d.id]
-                return (
-                  <li key={d.id}>
-                    <Focus active={agent.on(`doc-${d.id}`)} label={agent.focus?.label} className="flex flex-col gap-3 border border-zinc-200 p-3 lg:flex-row lg:items-center">
-                      <Miniatura leyendo={estado === 'leyendo'} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-ink">{d.nombre}</p>
-                        <p className="num hidden truncate text-[11px] text-muted lg:block">{d.archivo}</p>
-                        <p className="mt-1 flex items-center gap-1 text-[11.5px] font-medium">
-                          {estado === 'leido' ? (
-                            <span className="flex items-center gap-1 text-emerald-700">
-                              <Check size={12} strokeWidth={2.5} aria-hidden /> Leído
-                            </span>
-                          ) : estado === 'leyendo' ? (
-                            <span className="flex items-center gap-1 text-blue-700">
-                              <Loader2 size={12} className="animate-spin" aria-hidden /> Leyendo
-                            </span>
-                          ) : (
-                            <span className="text-muted">Recibido</span>
-                          )}
-                        </p>
-                      </div>
-                    </Focus>
-                  </li>
-                )
-              })}
-            </ul>
-          </Card>
-
-          <Focus active={agent.on('scoring')} label={agent.focus?.label} className="rounded-xl">
-            <Card className={agent.on('scoring') ? '!border-blue-600 !bg-transparent' : ''}>
-              <CardHeader title="Scoring dual" description="Buró frente a comportamiento real" />
-              <div className="space-y-5 p-4">
-                <Score data={SCORES.buro} valor={scores.buro} color="bg-amber-500" />
-                <Score data={SCORES.ia} valor={scores.ia} color="bg-emerald-600" />
-              </div>
-            </Card>
-          </Focus>
+      <div className="grid items-start gap-4 md:grid-cols-[216px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,330px)_minmax(0,1fr)]">
+        <div data-agent="telefono" className={`rounded-[36px] ${agent.on('telefono') ? 'agent-focus !rounded-[36px]' : ''}`}>
+          <Phone name="Carlos Andrés Mendoza" initials="CM" status="socio · en línea" messages={chat} typing={typing} className="h-[452px] max-w-[216px]" />
         </div>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader
-              title="Expediente del socio"
-              description="Formulario de solicitud · el agente lo completa desde los documentos"
-              right={
-                <Pill tone={completos === CAMPOS.length ? 'green' : 'neutral'} icon={completos === CAMPOS.length ? Check : undefined}>
-                  <span className="num">
-                    {completos}/{CAMPOS.length}
-                  </span>{' '}
-                  campos
-                </Pill>
-              }
-            />
-            <div className="grid gap-x-4 gap-y-4 p-5 sm:grid-cols-2">
-              {CAMPOS.map((c) => {
-                const activo = agent.on(`campo-${c.id}`)
-                const listo = listos[c.id]
-                const alerta = listo && c.alerta
-                return (
-                  <div key={c.id} className={c.ancho === 2 ? 'sm:col-span-2' : ''}>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <label htmlFor={`in-${c.id}`} className="label">
-                        {c.label}
-                      </label>
-                      {listo && <span className="animate-rise truncate text-[11px] text-muted">{c.fuente}</span>}
-                    </div>
-                    <div className={`relative mt-1.5 rounded-lg ${activo ? 'agent-focus' : ''}`}>
-                      <input
-                        id={`in-${c.id}`}
-                        value={valores[c.id] ?? ''}
-                        onChange={(e) => setValores((s) => ({ ...s, [c.id]: e.target.value }))}
-                        placeholder="Pendiente"
-                        autoComplete="off"
-                        className={`h-9 w-full rounded-lg border px-3 text-[13.5px] text-ink transition-colors duration-200 placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${c.mono ? 'num' : ''} ${
-                          activo ? 'border-blue-600 bg-blue-50/30' : alerta ? 'border-amber-400 bg-amber-50/50' : 'border-zinc-200 bg-white'
-                        }`}
-                      />
-                      {activo && <AgentTag>{agent.focus.label}</AgentTag>}
-                    </div>
-                    {alerta && (
-                      <p className="animate-rise mt-1.5 flex items-start gap-1.5 text-[12px] leading-snug text-amber-800">
-                        <AlertTriangle size={13} className="mt-px shrink-0" aria-hidden /> {c.alerta}
-                      </p>
+        <section className="min-w-0 overflow-hidden rounded-xl border border-zinc-200/80 bg-white">
+          <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 px-3 py-2">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+              <ScanLine size={14} strokeWidth={1.75} aria-hidden /> Visor OCR
+            </p>
+            <p className="num text-[11px] text-muted">{detectados ? `${detectados} datos detectados` : 'Clic para inspeccionar'}</p>
+          </div>
+          <div className="flex gap-1 border-b border-zinc-200/80 bg-subtle p-1.5" role="tablist" aria-label="Documentos">
+            {DOCUMENTOS.map((d) => (
+              <button
+                key={d.id}
+                role="tab"
+                aria-selected={d.id === doc}
+                data-agent={`doc-${d.id}`}
+                onClick={() => elegirDoc(d.id)}
+                className={`flex-1 truncate rounded-md px-2 py-1.5 text-[11.5px] font-medium transition-colors ${d.id === doc ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+              >
+                {d.nombre}
+              </button>
+            ))}
+          </div>
+          <div className="relative overflow-hidden bg-zinc-100 px-4 pb-4 pt-6">
+            <div key={doc} className="animate-rise mx-auto max-w-[320px]">
+              <CreditDoc doc={doc} ctx={ctx} />
+            </div>
+            {scan && <span className="scan-line" aria-hidden />}
+          </div>
+        </section>
+
+        <CoreWindow className="md:col-span-2 xl:col-span-1" url={`core.coacpolitecnica.fin.ec/credito/${SOLICITUD.id}`} tabs={CORE_TABS} active="exp">
+          <div className="grid grid-cols-6 gap-x-3 gap-y-2 p-3.5">
+            {CAMPOS.map((c) => {
+              const activo = agent.on(`campo-${c.id}`)
+              const listo = listos[c.id]
+              const alerta = listo && c.alerta
+              return (
+                <div key={c.id} className={c.ancho === 2 ? 'col-span-6' : c.fila3 ? 'col-span-2' : 'col-span-3'}>
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor={`in-${c.id}`} className="truncate text-[11.5px] font-medium text-muted">
+                      {c.label}
+                    </label>
+                    {listo && (
+                      <button
+                        type="button"
+                        onClick={() => c.doc && elegirDoc(c.doc)}
+                        className={`animate-rise num flex shrink-0 items-center gap-1 text-[10.5px] ${c.doc ? 'text-muted hover:text-ink' : 'cursor-default text-muted'}`}
+                        title={c.doc ? 'Ver en el documento origen' : undefined}
+                      >
+                        {c.n && <span className={`grid h-3.5 w-3.5 place-items-center rounded-sm text-[8.5px] font-semibold text-white ${c.alerta ? 'bg-amber-600' : 'bg-brand'}`}>{c.n}</span>}
+                        {c.conf ? `${c.conf}%` : c.nota}
+                      </button>
                     )}
                   </div>
-                )
-              })}
-            </div>
-          </Card>
+                  <input
+                    id={`in-${c.id}`}
+                    data-agent={`campo-${c.id}`}
+                    value={valores[c.id] ?? ''}
+                    onChange={(e) => setValores((s) => ({ ...s, [c.id]: e.target.value }))}
+                    placeholder="—"
+                    autoComplete="off"
+                    className={`mt-1 h-8 w-full rounded-md border px-2.5 text-[13px] text-ink transition-colors duration-200 placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${c.mono ? 'num' : ''} ${
+                      activo ? 'agent-focus border-brand' : alerta ? 'border-amber-400 bg-amber-50/60' : 'border-zinc-200 bg-white'
+                    }`}
+                  />
+                  {alerta && (
+                    <p className="animate-rise mt-1 flex items-start gap-1 text-[11.5px] leading-snug text-amber-800">
+                      <AlertTriangle size={12} className="mt-px shrink-0" aria-hidden /> {c.alerta}
+                    </p>
+                  )}
+                </div>
+              )
+            })}
+          </div>
 
-          {(pidiendo || decision) && (
-            <Approval
-              description={DESCRIPCION}
-              decision={decision}
-              onApprove={() => decidir('approved')}
-              onReject={() => decidir('rejected')}
-              done="Preaprobado. Se pidió al socio el respaldo de dirección por WhatsApp."
-            />
-          )}
-        </div>
+          <div data-agent="scoring" className={`mx-3.5 grid grid-cols-2 gap-4 rounded-lg border border-zinc-200 p-3 ${agent.on('scoring') ? 'agent-focus border-brand' : ''}`}>
+            <Score data={SCORES.buro} valor={scores.buro} color="bg-amber-500" />
+            <Score data={SCORES.ia} valor={scores.ia} color="bg-emerald-600" />
+          </div>
+
+          <div className="p-3.5">
+            {pidiendo || decision ? (
+              <Approval
+                description="Preaprobar Micro acumulación simple ($4,500) con solicitud de respaldo de dirección."
+                decision={decision}
+                onApprove={() => decidir('approved')}
+                onReject={() => decidir('rejected')}
+                done="Preaprobado. Se pidió al socio el respaldo de dirección por WhatsApp."
+              />
+            ) : (
+              <p className="rounded-lg border border-dashed border-zinc-200 px-3 py-2.5 text-center text-[12px] text-muted">La decisión se habilita cuando el agente termina. Nada se registra sin tu aprobación.</p>
+            )}
+          </div>
+        </CoreWindow>
       </div>
     </div>
-  )
-}
-
-function Miniatura({ leyendo }) {
-  return (
-    <span className={`relative grid h-14 w-11 shrink-0 content-start gap-1 overflow-hidden rounded-md border bg-white p-1.5 ${leyendo ? 'border-blue-300' : 'border-zinc-200'}`} aria-hidden>
-      <FileText size={12} strokeWidth={1.75} className="text-zinc-400" />
-      <span className="h-[3px] w-full rounded bg-zinc-200" />
-      <span className="h-[3px] w-4/5 rounded bg-zinc-200" />
-      <span className="h-[3px] w-full rounded bg-zinc-200" />
-      <span className="h-[3px] w-3/5 rounded bg-zinc-200" />
-    </span>
   )
 }
 
@@ -218,15 +240,15 @@ function Score({ data, valor, color }) {
   const n = useCountUp(valor ?? 0, 650)
   const pct = valor ? ((valor - SCORES.min) / (SCORES.max - SCORES.min)) * 100 : 0
   return (
-    <div>
+    <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="label">{data.label}</p>
-        <p className={`num text-[20px] font-semibold leading-none ${valor ? 'text-ink' : 'text-zinc-300'}`}>{valor ? n : '—'}</p>
+        <p className="truncate text-[11.5px] font-medium text-muted">{data.label}</p>
+        <p className={`num text-[18px] font-semibold leading-none ${valor ? 'text-ink' : 'text-zinc-300'}`}>{valor ? n : '—'}</p>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100">
         <div className={`h-full rounded-full ${color} transition-[width] duration-700 ease-out`} style={{ width: `${pct}%` }} />
       </div>
-      <p className={`mt-1.5 text-[11.5px] leading-snug ${valor ? 'text-zinc-600' : 'text-zinc-300'}`}>{valor ? data.nota : 'Sin calcular'}</p>
+      <p className={`mt-1 text-[11px] ${valor ? 'text-zinc-600' : 'text-zinc-300'}`}>{valor ? data.nota : 'Sin calcular'}</p>
     </div>
   )
 }
