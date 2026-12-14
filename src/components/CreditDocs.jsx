@@ -6,12 +6,12 @@ function Det({ campo, ctx, children }) {
   const show = ctx.shown(campo.id)
   const tone = campo.alerta ? 'border-amber-500 bg-amber-400/10' : 'border-brand bg-brand/5'
   return (
-    <span data-agent={`det-${campo.id}`} className="relative inline-block">
+    <span data-agent={`det-${campo.id}`} className="relative mt-2.5 inline-block">
       {children}
       {show && (
         <>
           <span className={`animate-rise pointer-events-none absolute -inset-x-1 -inset-y-0.5 rounded-[3px] border-[1.5px] ${tone}`} />
-          <span className={`num animate-rise pointer-events-none absolute -top-[13px] -right-1 whitespace-nowrap rounded-sm px-1 text-[8px] font-semibold leading-[11px] text-white ${campo.alerta ? 'bg-amber-600' : 'bg-brand'}`}>
+          <span className={`num animate-rise pointer-events-none absolute -top-2.5 right-1 whitespace-nowrap rounded-sm px-1 text-[9px] font-semibold leading-[10px] text-white ${campo.alerta ? 'bg-amber-600' : 'bg-brand'}`}>
             {campo.n} · {campo.conf}%
           </span>
         </>
@@ -49,7 +49,7 @@ function Cedula({ ctx }) {
             <path d="M6 84c0-17 12-28 27-28s27 11 27 28z" fill="#A1A1AA" />
           </svg>
         </div>
-        <div className="min-w-0 flex-1 space-y-2.5 pt-1">
+        <div className="min-w-0 flex-1 space-y-1.5">
           <div>
             <p className={k}>No.</p>
             <p className="num text-[12px] font-semibold text-ink">
@@ -76,7 +76,7 @@ function Cedula({ ctx }) {
           </div>
         </div>
       </div>
-      <div className="px-3 pb-2.5 pt-1.5">
+      <div className="px-3 pb-2.5">
         <p className={k}>Domicilio</p>
         <p className="text-[10px] font-medium text-ink">
           <Det campo={c('direccion')} ctx={ctx}>LADRÓN DE GUEVARA E11-253, LA FLORESTA · QUITO</Det>
@@ -111,7 +111,7 @@ function Planilla({ ctx }) {
           <p className={k}>Titular</p>
           <p className="text-[10px] font-medium text-ink">MENDOZA CHILUISA CARLOS ANDRÉS</p>
         </div>
-        <div className="col-span-2 pt-1">
+        <div className="col-span-2">
           <p className={k}>Dirección del servicio</p>
           <p className="text-[10px] font-semibold text-ink">
             <Det campo={ctx.campo('servicio')} ctx={ctx}>AV. 12 DE OCTUBRE Y VEINTIMILLA</Det>

@@ -18,7 +18,7 @@ export default function CoreWindow({ url, tabs = [], active, onTab, className = 
           <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-emerald-500" /> Agente conectado
         </span>
       </div>
-      <div className="flex items-end gap-0.5 overflow-x-auto border-b border-zinc-200 bg-zinc-50 px-2 pt-1.5">
+      <div className="no-scrollbar flex items-end gap-0.5 overflow-x-auto overflow-y-hidden border-b border-zinc-200 bg-zinc-50 px-2 pt-1.5">
         {tabs.map((t) => {
           const on = t.id === active
           const Tag = onTab ? 'button' : 'span'
@@ -28,7 +28,7 @@ export default function CoreWindow({ url, tabs = [], active, onTab, className = 
               type={onTab ? 'button' : undefined}
               onClick={onTab ? () => onTab(t.id) : undefined}
               data-agent={t.agentId}
-              className={`-mb-px flex items-center gap-1.5 whitespace-nowrap rounded-t-md border border-b-0 px-3 py-1.5 text-[12px] transition-colors ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-md border border-b-0 px-3 py-1.5 text-[12px] transition-colors ${
                 on ? 'border-zinc-200 bg-white font-medium text-ink' : 'border-transparent text-muted' + (onTab ? ' hover:text-ink' : '')
               }`}
             >

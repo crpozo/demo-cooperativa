@@ -144,7 +144,7 @@ function Conciliacion({ selector }) {
                     className={`${COLS} border-b border-zinc-100 py-2.5 text-[12.5px] transition-colors duration-200 last:border-0 ${agent.on(`fila-${r.id}`) ? 'agent-focus' : e === 'exc' && !hecho ? 'bg-amber-50/70' : ''}`}
                   >
                     <span className="num text-[11.5px] text-zinc-600">{r.id}</span>
-                    <span className="truncate font-medium text-ink">{r.detalle}</span>
+                    <span className="line-clamp-2 font-medium leading-snug text-ink">{r.detalle}</span>
                     <span className="num text-right text-ink">{fmtUSD(r.monto, true)}</span>
                     <span className={`num text-[11.5px] ${e === 'exc' && r.core === 'Sin asiento' ? 'font-medium text-amber-700' : 'text-zinc-600'}`}>{e ? r.core : '—'}</span>
                     <span>
@@ -272,7 +272,7 @@ const porProducto = (id) => METRICAS.find((m) => m.producto === id)
 
 function Tablero({ selector, visible }) {
   const [producto, setProducto] = useState('todos')
-  const [periodo, setPeriodo] = useState('6M')
+  const [periodo, setPeriodo] = useState('3M')
   const [consulta, setConsulta] = useState('')
   const [resumen, setResumen] = useState(null)
   const [verTabla, setVerTabla] = useState(false)
@@ -362,7 +362,7 @@ function Tablero({ selector, visible }) {
       <Card>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-zinc-200/80 px-4 py-2.5">
           <p className="mr-auto text-[14px] font-semibold text-ink">{m.nombre}</p>
-          <Segmented label="Periodo" prefix="per" options={PERIODOS.map((p) => ({ id: p, label: p }))} value={m.periodo ? periodo : null} disabled={!m.periodo} onChange={(p) => manual(() => setPeriodo(p))} agent={agent} mono />
+          <Segmented label="Periodo" prefix="per" options={PERIODOS.map((p) => ({ id: p, label: p }))} value={periodo} disabled={!m.periodo} onChange={(p) => manual(() => setPeriodo(p))} agent={agent} mono />
           <Segmented label="Producto" prefix="prod" options={PRODUCTOS} value={producto} onChange={(p) => manual(() => setProducto(p))} agent={agent} />
           <Button variant="secondary" size="sm" icon={verTabla ? BarChart3 : Table2} onClick={() => setVerTabla((v) => !v)}>
             {verTabla ? 'Gráfico' : 'Tabla'}

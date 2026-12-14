@@ -6,12 +6,12 @@ import { CheckCheck, FileText, Image as ImageIcon, Mic, Paperclip, Phone as Phon
  * `messages`: [{ id, from: 'in' | 'out', kind?: 'text' | 'image' | 'file' | 'offer' | 'note', ... }]
  * `typing`: 'in' | 'out' | null · `composer`: texto que se está escribiendo.
  */
-export default function Phone({ name, status = 'en línea', initials, messages, typing, composer = '', composerAgentId, className = '', children }) {
+export default function Phone({ name, status = 'en línea', initials, messages, typing, composer = '', composerAgentId, scrollKey, className = '', children }) {
   const end = useRef(null)
   useEffect(() => {
     const box = end.current?.parentElement
     if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })
-  }, [messages.length, typing, composer])
+  }, [messages.length, typing, composer, scrollKey])
 
   return (
     <div className={`mx-auto w-full rounded-[34px] border-[7px] border-zinc-900 bg-zinc-900 shadow-[0_18px_40px_-20px_rgba(9,9,11,0.5)] ${className}`}>
@@ -27,7 +27,7 @@ export default function Phone({ name, status = 'en línea', initials, messages, 
           <PhoneIcon size={12} aria-hidden />
         </div>
 
-        <div className="flex-1 space-y-1.5 overflow-y-auto px-2 py-2.5">
+        <div className="no-scrollbar flex-1 space-y-1.5 overflow-y-auto scroll-smooth px-2 py-2">
           <p className="mx-auto w-fit rounded-md bg-white/80 px-2 py-0.5 text-[9.5px] text-zinc-500">Hoy</p>
           {messages.map((m) => (
             <Bubble key={m.id} m={m} />

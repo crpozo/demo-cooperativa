@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertTriangle, ScanLine } from 'lucide-react'
+import { AlertTriangle, ArrowRight, ScanLine } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
 import CoreWindow from '../components/CoreWindow.jsx'
 import Phone from '../components/Phone.jsx'
@@ -135,7 +135,7 @@ export default function CreditTab() {
 
       <div className="grid items-start gap-4 md:grid-cols-[216px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,330px)_minmax(0,1fr)]">
         <div data-agent="telefono" className={`rounded-[36px] ${agent.on('telefono') ? 'agent-focus !rounded-[36px]' : ''}`}>
-          <Phone name="Carlos Andrés Mendoza" initials="CM" status="socio · en línea" messages={chat} typing={typing} className="h-[452px] max-w-[216px]" />
+          <Phone name="Carlos Mendoza" initials="CM" status="socio · en línea" messages={chat} typing={typing} className="h-[452px] max-w-[216px]" />
         </div>
 
         <section className="min-w-0 overflow-hidden rounded-xl border border-zinc-200/80 bg-white">
@@ -153,7 +153,7 @@ export default function CreditTab() {
                 aria-selected={d.id === doc}
                 data-agent={`doc-${d.id}`}
                 onClick={() => elegirDoc(d.id)}
-                className={`flex-1 truncate rounded-md px-2 py-1.5 text-[11.5px] font-medium transition-colors ${d.id === doc ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`flex-auto whitespace-nowrap rounded-md px-2 py-1.5 text-[11.5px] font-medium transition-colors ${d.id === doc ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
               >
                 {d.nombre}
               </button>
@@ -176,7 +176,7 @@ export default function CreditTab() {
               return (
                 <div key={c.id} className={c.ancho === 2 ? 'col-span-6' : c.fila3 ? 'col-span-2' : 'col-span-3'}>
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor={`in-${c.id}`} className="truncate text-[11.5px] font-medium text-muted">
+                    <label htmlFor={`in-${c.id}`} className="whitespace-nowrap text-[11.5px] font-medium text-muted">
                       {c.label}
                     </label>
                     {listo && (
@@ -215,6 +215,13 @@ export default function CreditTab() {
           <div data-agent="scoring" className={`mx-3.5 grid grid-cols-2 gap-4 rounded-lg border border-zinc-200 p-3 ${agent.on('scoring') ? 'agent-focus border-brand' : ''}`}>
             <Score data={SCORES.buro} valor={scores.buro} color="bg-amber-500" />
             <Score data={SCORES.ia} valor={scores.ia} color="bg-emerald-600" />
+            {scores.ia && (
+              <p className="animate-rise col-span-2 -mt-1 flex flex-wrap items-center gap-1.5 border-t border-zinc-200 pt-2 text-[11.5px] font-medium">
+                <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">Rechazado en buró</span>
+                <ArrowRight size={12} className="text-zinc-400" aria-hidden />
+                <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-emerald-700">Rescatable con flujo real</span>
+              </p>
+            )}
           </div>
 
           <div className="p-3.5">
@@ -242,7 +249,7 @@ function Score({ data, valor, color }) {
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="truncate text-[11.5px] font-medium text-muted">{data.label}</p>
+        <p className="whitespace-nowrap text-[11.5px] font-medium text-muted">{data.label}</p>
         <p className={`num text-[18px] font-semibold leading-none ${valor ? 'text-ink' : 'text-zinc-300'}`}>{valor ? n : '—'}</p>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100">

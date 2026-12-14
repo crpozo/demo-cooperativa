@@ -124,6 +124,12 @@
 [data-agent] {
   scroll-margin: 5rem 0 3rem;
 }
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 .cursor-click {
   animation: cursor-click 0.4s ease-out both;
 }

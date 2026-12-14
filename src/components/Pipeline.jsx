@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Loader2, Play, RotateCcw } from 'lucide-react'
+import { ArrowRight, Check, Loader2, Play, RotateCcw, ShieldCheck, Zap } from 'lucide-react'
 import { PageHeader } from './ui.jsx'
 
 /**
@@ -26,6 +26,15 @@ export default function AgentHeader({ agent, title, description, stages, impact,
         right={
           <div className="flex flex-wrap items-center gap-2">
             {extra}
+            <span
+              className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] font-medium transition-colors duration-200 ${
+                agent.perms.auto ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              }`}
+              title="Cambia con el permiso «Ejecutar sin pedir aprobación»"
+            >
+              {agent.perms.auto ? <Zap size={12} aria-hidden /> : <ShieldCheck size={12} aria-hidden />}
+              Modo: {agent.perms.auto ? 'Autónomo' : 'Con aprobación humana'}
+            </span>
             <button
               type="button"
               onClick={onPlay}
@@ -39,16 +48,16 @@ export default function AgentHeader({ agent, title, description, stages, impact,
         }
       />
 
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,430px)]">
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="min-w-0 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5">
-          <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-2" aria-label="Pasos del agente">
+          <ol className="no-scrollbar flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap" aria-label="Pasos del agente">
             {stages.map((label, idx) => {
               const e = estado(idx + 1)
               return (
-                <li key={label} className="flex items-center gap-1.5">
-                  {idx > 0 && <span className={`h-px w-3 sm:w-5 ${e === 'todo' ? 'bg-zinc-200' : 'bg-emerald-500'}`} aria-hidden />}
+                <li key={label} className="flex shrink-0 items-center gap-1">
+                  {idx > 0 && <span className={`h-px w-2.5 2xl:w-5 ${e === 'todo' ? 'bg-zinc-200' : 'bg-emerald-500'}`} aria-hidden />}
                   <span
-                    className={`flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border pl-1 pr-2.5 text-[12px] font-medium transition-colors duration-300 ${
+                    className={`flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full border pl-[3px] pr-2 text-[11.5px] font-medium transition-colors duration-300 ${
                       e === 'done'
                         ? 'border-emerald-600 bg-emerald-600 text-white'
                         : e === 'active'
@@ -59,7 +68,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
                     }`}
                   >
                     <span
-                      className={`num grid h-5 w-5 place-items-center rounded-full text-[10.5px] font-semibold ${
+                      className={`num grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[10px] font-semibold ${
                         e === 'done' ? 'bg-white/20' : e === 'active' ? 'bg-brand text-white' : e === 'wait' ? 'bg-amber-500 text-white' : 'bg-zinc-100 text-muted'
                       }`}
                     >

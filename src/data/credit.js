@@ -12,8 +12,8 @@ export const IMPACTO = { hoy: '3 días hábiles, digitación y revisión manual'
 
 export const DOCUMENTOS = [
   { id: 'cedula', nombre: 'Cédula', campos: ['nombre', 'cedula', 'nacimiento', 'direccion'] },
-  { id: 'planilla', nombre: 'Planilla de luz', campos: ['servicio'] },
-  { id: 'estado', nombre: 'Estado de cuenta 6m', campos: ['ingresos'] },
+  { id: 'planilla', nombre: 'Planilla', campos: ['servicio'] },
+  { id: 'estado', nombre: 'Estado de cuenta', campos: ['ingresos'] },
 ]
 
 /** `n` es el número de la caja delimitadora que el OCR dibuja sobre el documento origen. */
@@ -25,7 +25,7 @@ export const CAMPOS = [
   { id: 'servicio', n: 5, doc: 'planilla', label: 'Dirección en planilla', valor: 'Av. 12 de Octubre y Veintimilla', conf: 97.2, ancho: 2, alerta: 'No coincide con el domicilio de la cédula.' },
   { id: 'ingresos', fila3: true, n: 6, doc: 'estado', label: 'Ingresos', valor: '$1,085.00', conf: 99.4, mono: true, alerta: 'Declaró $1,200; deposita $1,085.' },
   { id: 'cuota', fila3: true, label: 'Cuota', valor: '$292.52', mono: true, nota: '18 meses' },
-  { id: 'relacion', fila3: true, label: 'Cuota / ingreso', valor: '27.0%', mono: true, nota: 'máx. 40%' },
+  { id: 'relacion', fila3: true, label: 'Cuota/ingreso', valor: '27.0%', mono: true, nota: '≤ 40%' },
 ]
 
 export const CALCULADOS = ['cuota', 'relacion']
@@ -42,8 +42,8 @@ export const DEPOSITOS = [
 export const SCORES = {
   min: 300,
   max: 950,
-  buro: { label: 'Buró tradicional', valor: 585, nota: 'Historial limitado' },
-  ia: { label: 'Scoring Transaccional IA', valor: 792, nota: 'Bajo riesgo' },
+  buro: { label: 'Buró', valor: 585, nota: 'Historial limitado' },
+  ia: { label: 'Scoring IA', valor: 792, nota: 'Bajo riesgo' },
 }
 
 export const CHAT = {

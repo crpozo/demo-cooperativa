@@ -7,7 +7,7 @@ import { useAgent } from '../agent/AgentContext.jsx'
 import { ETAPAS, IMPACTO, SOCIOS } from '../data/commercial.js'
 import { fmtUSD } from '../lib/format.js'
 
-const COLS = 'grid grid-cols-[minmax(150px,1.2fr)_76px_minmax(150px,1.3fr)_minmax(150px,1fr)] items-center gap-x-3 px-4'
+const COLS = 'grid grid-cols-[minmax(150px,1.1fr)_70px_minmax(170px,1.5fr)_minmax(150px,1fr)] items-center gap-x-3 px-4'
 const CON_SENAL = SOCIOS.filter((s) => s.producto)
 
 export default function CommercialTab() {
@@ -103,7 +103,7 @@ export default function CommercialTab() {
                     {on && <span className="absolute inset-y-0 left-0 w-[3px] bg-brand" />}
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-medium text-ink">{s.nombre}</span>
-                      <span className="block truncate text-[11.5px] text-muted">{s.perfil}</span>
+                      <span className="line-clamp-2 text-[11.5px] leading-snug text-muted">{s.perfil}</span>
                     </span>
                     <span className="num text-right text-ink">{fmtUSD(s.saldo)}</span>
                     <span className="min-w-0">
@@ -114,7 +114,7 @@ export default function CommercialTab() {
                       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-zinc-100">
                         <span className={`block h-full rounded-full ${s.senal.color}`} style={{ width: `${s.senal.pct}%` }} />
                       </span>
-                      {s.detalle && <span className="mt-1 block truncate text-[11px] text-muted">{s.detalle}</span>}
+                      {s.detalle && <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{s.detalle}</span>}
                     </span>
                     <span data-agent={`prod-${s.id}`} className={`min-w-0 rounded-md ${agent.on(`prod-${s.id}`) ? 'agent-focus' : ''}`}>
                       {s.producto ? <Pill tone={s.tone}>{s.producto}</Pill> : <span className="text-zinc-300">—</span>}
@@ -129,7 +129,7 @@ export default function CommercialTab() {
 
         <div className="space-y-3">
           <div data-agent="telefono-asesor">
-            <Phone name={socio.nombre} initials={socio.iniciales} status="socio · WhatsApp Business" messages={mensajes} composer={caso.composer ?? ''} composerAgentId="redactor" className="h-[470px] max-w-[292px]">
+            <Phone name={socio.nombre} initials={socio.iniciales} status="socio · WhatsApp Business" messages={mensajes} composer={caso.composer ?? ''} composerAgentId="redactor" scrollKey={`${caso.borrador}-${caso.decision}-${caso.respuesta}`} className="h-[500px] max-w-[292px]">
               {caso.borrador >= 2 && caso.decision !== 'rejected' && !caso.respuesta && (
                 <div className="animate-rise space-y-1 pt-0.5">
                   {socio.respuestas.map((r) => (

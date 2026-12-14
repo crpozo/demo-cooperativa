@@ -7,7 +7,7 @@ import { useAgent } from '../agent/AgentContext.jsx'
 import { ALERTA, ETAPAS, IMPACTO, MOVIMIENTOS, NOTA_CITA, PREGUNTAS, ROII } from '../data/compliance.js'
 import { fmtUSD } from '../lib/format.js'
 
-const COLS = 'grid grid-cols-[98px_minmax(0,1fr)_92px_128px] items-center gap-x-3 px-3.5'
+const COLS = 'grid grid-cols-[98px_minmax(0,1fr)_88px_124px] items-center gap-x-3 px-3.5'
 const CORE_TABS = [{ id: 'mov', label: 'Movimientos' }, { id: 'per', label: 'Perfil del socio' }, { id: 'ale', label: 'Alertas', count: 1 }]
 const SOSPECHOSOS = MOVIMIENTOS.filter((m) => m.sospechoso)
 
@@ -101,7 +101,7 @@ export default function ComplianceTab() {
                     <span className="num text-[11.5px] text-zinc-600">
                       {m.dia} {m.hora}
                     </span>
-                    <span className="min-w-0 truncate">
+                    <span className="line-clamp-2 min-w-0 leading-snug">
                       <span className="font-medium text-ink">{m.detalle}</span> <span className="text-muted">· {m.canal}</span>
                     </span>
                     <span className={`num text-right ${m.monto < 0 ? 'text-zinc-600' : 'text-ink'}`}>
