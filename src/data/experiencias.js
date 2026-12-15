@@ -13,6 +13,7 @@ export const EXPERIENCIAS = [
 
 /** Módulos adicionales, accesibles desde la navegación secundaria. */
 export const OTROS = [
+  { tab: 'centro', label: 'Centro de operaciones' },
   { tab: 'agencias', label: 'Agencias' },
   { tab: 'cumplimiento', label: 'Cumplimiento' },
   { tab: 'operacion', sub: 'conciliacion', label: 'Conciliación diaria' },
