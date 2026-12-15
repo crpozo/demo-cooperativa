@@ -148,7 +148,7 @@ export default function CreditTab() {
         impact={IMPACTO}
       />
 
-      <div className="grid items-start gap-4 md:grid-cols-[216px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,330px)_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 md:grid-cols-[216px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,430px)_minmax(0,1fr)]">
         <div data-agent="telefono" className={`rounded-[36px] ${agent.on('telefono') ? 'agent-focus !rounded-[36px]' : ''}`}>
           <Phone name="Carlos Mendoza" initials="CM" status="socio · en línea" messages={chat} typing={typing} className="h-[452px] max-w-[216px]" />
         </div>
@@ -186,8 +186,8 @@ export default function CreditTab() {
               </Requisito>
             </div>
           )}
-          <div className="relative overflow-hidden bg-zinc-100 px-4 pb-4 pt-6">
-            <div key={doc} className="animate-rise mx-auto max-w-[320px]">
+          <div className="relative overflow-hidden bg-zinc-100 px-3 pb-4 pt-5">
+            <div key={doc} className="animate-rise mx-auto max-w-[440px]">
               <CreditDoc doc={doc} ctx={ctx} />
             </div>
             {scan && <span className="scan-line" aria-hidden />}

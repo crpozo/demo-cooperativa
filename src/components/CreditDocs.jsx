@@ -1,18 +1,46 @@
 import { Lock } from 'lucide-react'
-import { DEPOSITOS, planillaDisponible } from '../data/credit.js'
-import { fmtUSD } from '../lib/format.js'
+import { planillaDisponible } from '../data/credit.js'
 
-/** Dato detectado por el OCR: dibuja su caja delimitadora numerada con la confianza. */
-function Det({ campo, ctx, children }) {
+/**
+ * Fotografías de los documentos (generadas para la demo, con datos ficticios) en `public/credito/`.
+ * `cajas`: zona de cada dato sobre la foto, en % de la imagen; ajustar si se cambia la fotografía.
+ */
+const FOTOS = {
+  cedula: {
+    src: 'credito/cedula.jpg',
+    alt: 'Cédula de ciudadanía de muestra de Carlos Andrés Mendoza',
+    ratio: '1200 / 806',
+    cajas: {
+      cedula: { left: '33.2%', top: '28.6%', width: '26.4%', height: '7%' },
+      nombre: { left: '33.2%', top: '41%', width: '59.6%', height: '6.6%' },
+      nacimiento: { left: '33.2%', top: '53.1%', width: '23.2%', height: '6.6%' },
+      dactilar: { left: '33.2%', top: '64.6%', width: '23.6%', height: '6.6%' },
+      direccion: { left: '33.2%', top: '76.3%', width: '64.2%', height: '6.4%' },
+    },
+  },
+  planilla: {
+    src: 'credito/planilla.jpg',
+    alt: 'Planilla de servicio eléctrico de muestra',
+    ratio: '1200 / 904',
+    cajas: { servicio: { left: '32%', top: '53%', width: '56.4%', height: '6.2%' } },
+  },
+  estado: {
+    src: 'credito/estado.jpg',
+    alt: 'Estado de cuenta de muestra con seis meses de depósitos',
+    ratio: '1200 / 904',
+    cajas: { ingresos: { left: '72.4%', top: '79%', width: '21.8%', height: '6.8%' } },
+  },
+}
+
+/** Dato detectado por el OCR: recuadro numerado con la confianza, sobre la zona de la foto donde está. */
+function Det({ campo, caja, ctx }) {
   const show = ctx.shown(campo.id)
-  const tone = campo.alerta ? 'border-amber-500 bg-amber-400/10' : 'border-brand bg-brand/5'
   return (
-    <span data-agent={`det-${campo.id}`} className="relative mt-2.5 inline-block">
-      {children}
+    <span data-agent={`det-${campo.id}`} className="absolute" style={caja}>
       {show && (
         <>
-          <span className={`animate-rise pointer-events-none absolute -inset-x-1 -inset-y-0.5 rounded-[3px] border-[1.5px] ${tone}`} />
-          <span className={`num animate-rise pointer-events-none absolute -top-2.5 right-1 whitespace-nowrap rounded-sm px-1 text-[9px] font-semibold leading-[10px] text-white ${campo.alerta ? 'bg-amber-600' : 'bg-brand'}`}>
+          <span className={`animate-rise pointer-events-none absolute inset-0 rounded-[3px] border-2 ${campo.alerta ? 'border-amber-500 bg-amber-400/15' : 'border-brand bg-brand/10'}`} />
+          <span className={`num animate-rise pointer-events-none absolute -top-[11px] right-0 whitespace-nowrap rounded-sm px-1 text-[9.5px] font-semibold leading-[13px] text-white ${campo.alerta ? 'bg-amber-600' : 'bg-brand'}`}>
             {campo.n} · {campo.conf}%
           </span>
         </>
@@ -21,71 +49,14 @@ function Det({ campo, ctx, children }) {
   )
 }
 
-const k = 'text-[7px] font-semibold uppercase tracking-wider text-zinc-500'
-
-function Cedula({ ctx }) {
-  const c = ctx.campo
+function Foto({ doc, ctx }) {
+  const f = FOTOS[doc]
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-300 bg-[#F4F7FB] shadow-sm">
-      <div className="flex h-1.5">
-        <i className="flex-[2] bg-[#F2C500]" />
-        <i className="flex-1 bg-[#1B4AA0]" />
-        <i className="flex-1 bg-[#C8202F]" />
-      </div>
-      <div className="flex items-start justify-between gap-2 px-3 pt-2">
-        <div>
-          <p className="text-[9px] font-bold tracking-wide text-[#16356F]">REPÚBLICA DEL ECUADOR</p>
-          <p className="text-[6.5px] uppercase leading-tight tracking-wide text-zinc-500">Registro civil, identificación y cedulación</p>
-        </div>
-        <p className="text-right text-[8px] font-bold leading-tight text-[#16356F]">
-          CÉDULA DE
-          <br />
-          CIUDADANÍA
-        </p>
-      </div>
-      <div className="flex gap-3 px-3 pb-2 pt-3">
-        <div className="grid h-[84px] w-[66px] shrink-0 place-items-end overflow-hidden rounded-md border border-zinc-300 bg-zinc-200">
-          <svg viewBox="0 0 66 84" className="h-full w-full" aria-hidden>
-            <circle cx="33" cy="30" r="14" fill="#A1A1AA" />
-            <path d="M6 84c0-17 12-28 27-28s27 11 27 28z" fill="#A1A1AA" />
-          </svg>
-        </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div>
-            <p className={k}>No.</p>
-            <p className="num text-[12px] font-semibold text-ink">
-              <Det campo={c('cedula')} ctx={ctx}>171849203-1</Det>
-            </p>
-          </div>
-          <div>
-            <p className={k}>Apellidos y nombres</p>
-            <p className="text-[10px] font-semibold leading-tight text-ink">
-              <Det campo={c('nombre')} ctx={ctx}>MENDOZA CHILUISA CARLOS ANDRÉS</Det>
-            </p>
-          </div>
-          <div className="flex gap-4">
-            <div>
-              <p className={k}>Fecha de nacimiento</p>
-              <p className="num text-[10px] font-medium text-ink">
-                <Det campo={c('nacimiento')} ctx={ctx}>14 MAR 1988</Det>
-              </p>
-            </div>
-            <div>
-              <p className={k}>Código dactilar</p>
-              <p className="num text-[10px] font-medium text-ink">
-                <Det campo={c('dactilar')} ctx={ctx}>{c('dactilar').valor}</Det>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="px-3 pb-2.5">
-        <p className={k}>Domicilio</p>
-        <p className="text-[10px] font-medium text-ink">
-          <Det campo={c('direccion')} ctx={ctx}>LADRÓN DE GUEVARA E11-253, LA FLORESTA · QUITO</Det>
-        </p>
-      </div>
-      <p className="border-t border-zinc-300/70 bg-white/60 px-3 py-1 text-center font-mono text-[7px] uppercase tracking-widest text-zinc-400">Espécimen ficticio · sin validez</p>
+    <div className="relative overflow-hidden rounded-lg shadow-[0_6px_18px_-8px_rgba(9,9,11,0.45)]" style={{ aspectRatio: f.ratio }}>
+      <img src={`${import.meta.env.BASE_URL}${f.src}`} alt={f.alt} className="block h-full w-full object-cover" />
+      {Object.entries(f.cajas).map(([id, caja]) => (
+        <Det key={id} campo={ctx.campo(id)} caja={caja} ctx={ctx} />
+      ))}
     </div>
   )
 }
@@ -102,100 +73,9 @@ function PlanillaBloqueada({ requisitos }) {
   )
 }
 
-function Planilla({ ctx }) {
-  const barras = [58, 64, 52, 70, 61, 66]
-  if (!planillaDisponible(ctx.requisitos)) return <PlanillaBloqueada requisitos={ctx.requisitos} />
-  return (
-    <div className="rounded-xl border border-zinc-300 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-200 px-3 py-2">
-        <div>
-          <p className="text-[10px] font-bold text-ink">EMPRESA ELÉCTRICA QUITO</p>
-          <p className="text-[7.5px] text-zinc-500">Planilla de servicio eléctrico · consulta autorizada · documento ficticio</p>
-        </div>
-        <p className="rounded bg-emerald-50 px-1.5 py-0.5 text-[8px] font-semibold text-emerald-700">AL DÍA</p>
-      </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-3 py-2.5">
-        <div>
-          <p className={k}>Código único de suministro</p>
-          <p className="num text-[10px] font-medium text-ink">1402283-7</p>
-        </div>
-        <div>
-          <p className={k}>Mes de consumo</p>
-          <p className="text-[10px] font-medium text-ink">Noviembre 2026</p>
-        </div>
-        <div className="col-span-2">
-          <p className={k}>Titular</p>
-          <p className="text-[10px] font-medium text-ink">MENDOZA CHILUISA CARLOS ANDRÉS</p>
-        </div>
-        <div className="col-span-2">
-          <p className={k}>Dirección del servicio</p>
-          <p className="text-[10px] font-semibold text-ink">
-            <Det campo={ctx.campo('servicio')} ctx={ctx}>AV. 12 DE OCTUBRE Y VEINTIMILLA</Det>
-          </p>
-        </div>
-      </div>
-      <div className="flex items-end justify-between gap-3 border-t border-zinc-200 px-3 py-2.5">
-        <div>
-          <p className={k}>Consumo últimos 6 meses (kWh)</p>
-          <div className="mt-1 flex h-8 items-end gap-1" aria-hidden>
-            {barras.map((h, i) => (
-              <i key={i} className="w-3 rounded-t-sm bg-zinc-300" style={{ height: `${h}%` }} />
-            ))}
-          </div>
-        </div>
-        <div className="text-right">
-          <p className={k}>Total a pagar</p>
-          <p className="num text-[15px] font-semibold text-ink">$34.80</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function Estado({ ctx }) {
-  return (
-    <div className="rounded-xl border border-zinc-300 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-200 px-3 py-2">
-        <div>
-          <p className="text-[10px] font-bold text-ink">ESTADO DE CUENTA</p>
-          <p className="text-[7.5px] text-zinc-500">Ahorros ••2231 · jun–nov 2026 · documento ficticio</p>
-        </div>
-        <p className="num whitespace-nowrap text-[8px] text-zinc-500">Pág. 1 de 7</p>
-      </div>
-      <table className="w-full text-[9.5px]">
-        <thead>
-          <tr className="text-left text-zinc-500">
-            <th className="px-3 py-1 font-medium">Mes</th>
-            <th className="px-3 py-1 font-medium">Concepto</th>
-            <th className="px-3 py-1 text-right font-medium">Depósitos</th>
-          </tr>
-        </thead>
-        <tbody>
-          {DEPOSITOS.map((d) => (
-            <tr key={d.mes} className="border-t border-zinc-100">
-              <td className="num px-3 py-[3px] text-zinc-600">{d.mes}</td>
-              <td className="px-3 py-[3px] text-zinc-600">Depósitos recurrentes</td>
-              <td className="px-3 py-[3px] text-right">
-                <span className="num rounded-sm bg-brand-tint px-1 font-medium text-ink">{fmtUSD(d.monto, true)}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="flex items-center justify-between gap-3 border-t border-zinc-200 px-3 py-2.5">
-        <p className="text-[9.5px] text-zinc-600">
-          Sobregiros: <span className="num font-medium text-ink">0</span> · Pagos puntuales: <span className="num font-medium text-ink">18/18</span>
-        </p>
-        <p className="text-right">
-          <span className={`${k} block`}>Promedio mensual</span>
-          <span className="num text-[12px] font-semibold text-ink">
-            <Det campo={ctx.campo('ingresos')} ctx={ctx}>$1,085.00</Det>
-          </span>
-        </p>
-      </div>
-    </div>
-  )
-}
+const Cedula = ({ ctx }) => <Foto doc="cedula" ctx={ctx} />
+const Planilla = ({ ctx }) => (planillaDisponible(ctx.requisitos) ? <Foto doc="planilla" ctx={ctx} /> : <PlanillaBloqueada requisitos={ctx.requisitos} />)
+const Estado = ({ ctx }) => <Foto doc="estado" ctx={ctx} />
 
 const VISTAS = { cedula: Cedula, planilla: Planilla, estado: Estado }
 
