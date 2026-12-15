@@ -5,7 +5,7 @@ import CoreWindow from '../components/CoreWindow.jsx'
 import Phone from '../components/Phone.jsx'
 import Qr from '../components/Qr.jsx'
 import { Approval, Stamp, SubTabs } from '../components/ui.jsx'
-import { useAgent } from '../agent/AgentContext.jsx'
+import { useAgent, useAgentShell } from '../agent/AgentContext.jsx'
 import { COBRANZA as C, VISTAS, VOZ as V } from '../data/collections.js'
 import { VOZ_REAL, escuchar } from '../lib/assembly.js'
 
@@ -36,6 +36,7 @@ function Preventiva({ selector }) {
   const [pidiendo, setPidiendo] = useState(false)
   const [decision, setDecision] = useState(null)
   const agent = useAgent('cobranza-preventiva', { needs: 'forms' })
+  const { emitir } = useAgentShell()
   const voz = (patch) => setMsgs((m) => m.map((x) => (x.id === 'voz' ? { ...x, ...patch } : x)))
   const confirmar = () => setMsgs((m) => [...m, { id: 'ok', from: 'out', text: C.confirmacion, time: '10:16' }])
 
@@ -268,6 +269,8 @@ function NotaDeVoz({ selector }) {
       let dicho = null
       if (real) {
         a.hide()
+        // Evento real: el micrófono y la transcripción son una integración en vivo, no simulada.
+        emitir('cobranza-voz', { tipo: 'herramienta', n: 1, vivo: true, nombre: 'voz.transcribir_en_vivo', texto: 'Micrófono abierto: transcripción en tiempo real' })
         try {
           sesion.current = escuchar({ onText: (t) => voz({ transcript: t }), onState: setVivo })
           dicho = await sesion.current.done
@@ -278,6 +281,7 @@ function NotaDeVoz({ selector }) {
         setVivo(null)
       }
       if (dicho?.texto) {
+        emitir('cobranza-voz', { tipo: 'herramienta', n: 1, vivo: true, nombre: 'voz.transcribir_en_vivo', texto: `Transcripción recibida (${dicho.segundos} s de audio)` })
         voz({ playing: false, transcript: dicho.texto, dur: `0:${String(Math.min(dicho.segundos, 59)).padStart(2, '0')}` })
         await a.wait(600)
       } else {

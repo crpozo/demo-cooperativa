@@ -19,10 +19,10 @@ const TEXTO = {
   aprobacion: 'font-semibold text-amber-700',
 }
 
-function Nodo({ id, nombre, estado }) {
+function Nodo({ id, nombre, estado, etapa }) {
   const A = AGENTES[id]
   return (
-    <div className="flex w-[78px] shrink-0 flex-col items-center text-center" data-estado={estado} data-agente={id}>
+    <div className="flex w-[78px] shrink-0 flex-col items-center text-center" data-estado={estado} data-agente={id} data-etapa={etapa}>
       <span className={`grid h-8 w-8 place-items-center rounded-lg border transition-colors duration-300 ${CAJA[estado]}`}>
         <A.icon size={16} strokeWidth={1.75} aria-hidden />
       </span>
@@ -65,8 +65,10 @@ function useRecienRecibido(phase, stage) {
  * Reutilizable: `demo` es el id del agente; el flujo se declara en `agent/orquesta.js`.
  */
 export default function Orquesta({ demo, etapas = [], className = '' }) {
-  const { states } = useAgentShell()
+  const { states, eventos } = useAgentShell()
   const flujo = FLUJOS[demo]
+  // «En vivo» si el flujo es una integración real o si esta ejecución usó una (por ejemplo, el micrófono).
+  const vivo = Boolean(flujo?.vivo || eventos[demo]?.some((x) => x.vivo))
   const st = states[demo] ?? { phase: 'idle', stage: 0 }
   const recien = useRecienRecibido(st.phase, st.stage)
   if (!flujo) return null
@@ -80,9 +82,9 @@ export default function Orquesta({ demo, etapas = [], className = '' }) {
     <div className={className}>
       <div className="mb-1.5 flex items-center justify-between gap-3">
         <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Agentes que colaboran</p>
-        <p className="flex items-center gap-1.5 text-[12px] text-muted" title={flujo.vivo ? 'Usa micrófono y voz reales' : 'Los agentes trabajan sobre datos ficticios'}>
-          <span className={`h-1.5 w-1.5 rounded-full ${flujo.vivo ? 'bg-emerald-500' : 'bg-zinc-300'}`} />
-          {flujo.vivo ? 'Conexión real de voz' : 'Simulación'}
+        <p className="flex items-center gap-1.5 text-[12px] text-muted" title={vivo ? 'Usa micrófono y voz reales' : 'Los agentes trabajan sobre datos ficticios'}>
+          <span className={`h-1.5 w-1.5 rounded-full ${vivo ? 'bg-emerald-500' : 'bg-zinc-300'}`} />
+          {vivo ? 'Conexión real de voz' : 'Simulación'}
         </p>
       </div>
       <div className="no-scrollbar flex items-start overflow-x-auto pb-1 pt-0.5" role="list" aria-label="Agentes del flujo">
@@ -94,7 +96,7 @@ export default function Orquesta({ demo, etapas = [], className = '' }) {
             <Enlace estado={e.enlaces[i]} />
             <Columna titulo={etapas[i] ?? ''} paralelo={et.agentes.length > 1}>
               {et.agentes.map((a) => (
-                <Nodo key={a} id={a} estado={e.etapas[i]} />
+                <Nodo key={a} id={a} estado={e.etapas[i]} etapa={i + 1} />
               ))}
             </Columna>
           </Fragment>
