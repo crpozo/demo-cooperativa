@@ -21,10 +21,10 @@ export default function Logo({ compact = false, subtitle }) {
   }
   return (
     <span className="flex min-w-0 items-center gap-2.5" aria-label="COAC Politécnica">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand text-[15px] font-bold leading-none text-white">P</span>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border-b-[3px] border-accent bg-brand font-display text-[15px] font-bold leading-none text-white">P</span>
       {!compact && (
         <span className="min-w-0 leading-tight">
-          <span className="block truncate text-[13.5px] font-semibold tracking-tight text-ink">COAC Politécnica</span>
+          <span className="block truncate font-display text-[13.5px] font-bold tracking-tight text-brand">COAC Politécnica</span>
           {subtitle && <span className="block truncate text-[12px] text-muted">{subtitle}</span>}
         </span>
       )}

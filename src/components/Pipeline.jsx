@@ -39,7 +39,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
               type="button"
               onClick={onPlay}
               disabled={running || !!agent.blocked}
-              className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-brand px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {running ? <Loader2 size={14} className="animate-spin" aria-hidden /> : again ? <RotateCcw size={14} aria-hidden /> : <Play size={14} aria-hidden />}
               {running ? 'Agente trabajando' : again ? 'Repetir' : 'Ver al agente trabajar'}

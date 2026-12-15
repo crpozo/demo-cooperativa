@@ -3,8 +3,11 @@
 @tailwind utilities;
 
 :root {
-  /* Color institucional COAC Politécnica: ajustar al hex exacto del manual de marca. */
-  --brand-primary: #0b3d91;
+  /* Paleta inspirada en la identidad de la EPN (azul marino + rojo): ajustar al hex exacto del manual de marca. */
+  --brand-primary: #0a2d5c;
+  --brand-dark: #071f41;
+  --brand-accent: #c8102e;
+  --brand-accent-dark: #a00d25;
   --brand-tint: color-mix(in srgb, var(--brand-primary) 6%, #ffffff);
 }
 
@@ -18,6 +21,15 @@
     font-size: 14px;
     line-height: 1.5;
     font-feature-settings: 'cv11', 'ss01';
+  }
+  @media (min-width: 1024px) {
+    body {
+      background-color: var(--brand-dark);
+    }
+  }
+  h1,
+  h2 {
+    @apply font-display;
   }
   :focus-visible {
     outline: 2px solid var(--brand-primary);
