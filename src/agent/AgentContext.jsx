@@ -77,6 +77,7 @@ export function useAgent(id, { needs } = {}) {
          * antes se detiene mostrando `hecho`: qué logró el agente en la etapa anterior.
          */
         stage: async (n, status, hecho) => {
+          if (token.current !== mine) throw CANCEL
           if (n > etapa && etapa > 0 && guiadoRef.current) {
             setCursor(null)
             report(id, { phase: 'paused', stage: etapa, status: hecho ?? 'Paso completado.' })

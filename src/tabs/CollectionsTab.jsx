@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { BadgeCheck, Check, Clock } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { BadgeCheck, Check, Clock, Mic, Square } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
 import CoreWindow from '../components/CoreWindow.jsx'
 import Phone from '../components/Phone.jsx'
@@ -7,6 +7,7 @@ import Qr from '../components/Qr.jsx'
 import { Approval, Stamp, SubTabs } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
 import { COBRANZA as C, VISTAS, VOZ as V } from '../data/collections.js'
+import { VOZ_REAL, escuchar } from '../lib/assembly.js'
 
 export default function CollectionsTab({ view, onView }) {
   const selector = <SubTabs options={VISTAS} value={view} onChange={onView} />
@@ -241,10 +242,19 @@ function NotaDeVoz({ selector }) {
   const [verificada, setVerificada] = useState(false)
   const [filas, setFilas] = useState(0)
   const [cert, setCert] = useState(null) // { texto, firmado, emitido }
+  const [vivo, setVivo] = useState(null) // null | 'conectando' | 'escuchando' (micrófono real)
+  const [aviso, setAviso] = useState('')
+  const sesion = useRef(null)
   const agent = useAgent('cobranza-voz', { needs: 'forms' })
   const voz = (patch) => setMsgs((m) => m.map((x) => (x.id === 'voz' ? { ...x, ...patch } : x)))
 
-  const play = () => {
+  useEffect(() => () => sesion.current?.stop(), [])
+
+  /** `real`: la nota de voz se graba con el micrófono y la transcribe AssemblyAI en vivo. */
+  const play = (real = false) => {
+    sesion.current?.stop()
+    setVivo(null)
+    setAviso('')
     setMsgs([])
     setTyping(null)
     setOtp('')
@@ -252,11 +262,30 @@ function NotaDeVoz({ selector }) {
     setFilas(0)
     setCert(null)
     agent.start(async (a) => {
-      await a.stage(1, 'Escuchando y transcribiendo la nota de voz de la socia…')
-      setMsgs([{ id: 'voz', from: 'out', kind: 'voice', dur: '0:12', playing: true, transcript: '', time: '15:02' }])
-      await a.go('telefono-voz', 'transcribiendo')
-      await a.type(V.voz, (t) => voz({ transcript: t }), 2400)
-      voz({ playing: false })
+      await a.stage(1, real ? 'Hable ahora, como si enviara una nota de voz. El agente escribe lo que usted dice…' : 'Escuchando y transcribiendo la nota de voz de la socia…')
+      setMsgs([{ id: 'voz', from: 'out', kind: 'voice', dur: real ? '0:00' : '0:12', playing: true, transcript: '', time: '15:02' }])
+      await a.go('telefono-voz', real ? 'escuchando' : 'transcribiendo')
+      let dicho = null
+      if (real) {
+        a.hide()
+        try {
+          sesion.current = escuchar({ onText: (t) => voz({ transcript: t }), onState: setVivo })
+          dicho = await sesion.current.done
+        } catch (e) {
+          setAviso(e?.name === 'NotAllowedError' ? 'El navegador no dio permiso para usar el micrófono.' : 'No se pudo conectar con el servicio de voz.')
+        }
+        sesion.current = null
+        setVivo(null)
+      }
+      if (dicho?.texto) {
+        voz({ playing: false, transcript: dicho.texto, dur: `0:${String(Math.min(dicho.segundos, 59)).padStart(2, '0')}` })
+        await a.wait(600)
+      } else {
+        if (real) a.say('No se escuchó nada por el micrófono: el agente usa la nota de voz de ejemplo…')
+        voz({ dur: '0:12' })
+        await a.type(V.voz, (t) => voz({ transcript: t }), 2400)
+        voz({ playing: false })
+      }
 
       await a.stage(2, 'Validando la identidad con un código OTP…')
       setTyping('in')
@@ -297,13 +326,41 @@ function NotaDeVoz({ selector }) {
 
   return (
     <div className="space-y-4">
-      <AgentHeader agent={agent} onPlay={play} extra={selector} title="Atención por nota de voz" description={`${V.socia} · 71 años · inclusión financiera sin apps ni formularios`} stages={V.etapas} impact={V.impacto} />
+      <AgentHeader agent={agent} onPlay={() => play(false)} extra={selector} title="Atención por nota de voz" description={`${V.socia} · 71 años · inclusión financiera sin apps ni formularios`} stages={V.etapas} impact={V.impacto} />
 
       <div className="grid items-start gap-4 md:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,1fr)_minmax(0,300px)]">
-        <div data-agent="telefono-voz" className={agent.on('telefono-voz') ? 'agent-focus !rounded-[36px]' : ''}>
-          <Phone name="Coop. Politécnica" initials="CP" status="cuenta oficial" messages={msgs} typing={typing} className="h-[480px] max-w-[236px]">
-            {!msgs.length && <p className="mx-auto mt-6 max-w-[85%] text-center text-[10.5px] leading-snug text-zinc-500">La socia no escribe: solo envía una nota de voz, como a un familiar.</p>}
-          </Phone>
+        <div>
+          <div data-agent="telefono-voz" className={agent.on('telefono-voz') ? 'agent-focus !rounded-[36px]' : ''}>
+            <Phone name="Coop. Politécnica" initials="CP" status="cuenta oficial" messages={msgs} typing={typing} scrollKey={vivo} className="h-[480px] max-w-[236px]">
+              {!msgs.length && <p className="mx-auto mt-6 max-w-[85%] text-center text-[10.5px] leading-snug text-zinc-500">La socia no escribe: solo envía una nota de voz, como a un familiar.</p>}
+              {vivo && (
+                <div className="animate-rise space-y-1.5 pt-1 text-center">
+                  <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-red-700">
+                    <span className="h-2 w-2 animate-pulse-dot rounded-full bg-red-600" aria-hidden />
+                    {vivo === 'escuchando' ? 'Grabando: hable ahora' : 'Preparando el micrófono…'}
+                  </p>
+                  {vivo === 'escuchando' && (
+                    <button type="button" onClick={() => sesion.current?.stop()} className="mx-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-medium text-ink shadow-sm transition-colors hover:bg-zinc-50">
+                      <Square size={10} fill="currentColor" aria-hidden /> Terminé de hablar
+                    </button>
+                  )}
+                </div>
+              )}
+            </Phone>
+          </div>
+          {VOZ_REAL && (
+            <div className="mx-auto mt-3 max-w-[236px] text-center">
+              <button
+                type="button"
+                onClick={() => play(true)}
+                disabled={agent.running || !!agent.blocked}
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-brand bg-white px-3 text-[13px] font-medium text-brand transition-colors hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Mic size={14} aria-hidden /> Probar con mi voz
+              </button>
+              <p className="mt-1.5 text-[11px] leading-snug text-muted">{aviso || 'Diga, por ejemplo: «Buenas tardes, necesito mi certificado bancario».'}</p>
+            </div>
+          )}
         </div>
 
         <CoreWindow url="core.coacpolitecnica.fin.ec/socios/20418/posicion" tabs={CORE_VOZ} active="soc">
