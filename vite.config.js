@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 /**
  * Solo en desarrollo: emite tokens temporales de AssemblyAI con la clave de `.env.local`
  * (ASSEMBLYAI_API_KEY). La clave nunca llega al navegador ni al build publicado;
- * en producción el mismo papel lo cumple la Lambda de `infra/assembly-token/template.yaml`.
+ * en producción el mismo papel lo cumple la Lambda indicada en `.github/workflows/deploy.yml`.
  */
 function assemblyTokenDev(key) {
   return {
