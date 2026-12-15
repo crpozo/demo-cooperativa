@@ -1,5 +1,7 @@
 import { ArrowRight, Check, Loader2, Play, RotateCcw, ShieldCheck, Zap } from 'lucide-react'
+import { useEffect } from 'react'
 import { PageHeader } from './ui.jsx'
+import { useAgentShell } from '../agent/AgentContext.jsx'
 
 /**
  * Cabecera de cada demo: título + botón, pipeline persistente de 4 cápsulas
@@ -7,6 +9,11 @@ import { PageHeader } from './ui.jsx'
  */
 export default function AgentHeader({ agent, title, description, stages, impact, onPlay, extra }) {
   const { phase, stage, status } = agent.state
+  const { controles, pausado } = useAgentShell()
+  // Expone «reproducir» y «siguiente paso» de esta demo a la barra de presentación.
+  useEffect(() => {
+    controles.current[agent.id] = { play: onPlay, next: agent.next, etapas: stages }
+  })
   const running = phase === 'running'
   const paused = phase === 'paused'
   const again = phase === 'awaiting' || phase === 'done' || paused
@@ -43,7 +50,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
               className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[14.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${paused ? 'border border-zinc-200 bg-white text-ink hover:bg-zinc-50' : 'bg-brand text-white hover:bg-brand-dark'}`}
             >
               {running ? <Loader2 size={14} className="animate-spin" aria-hidden /> : again ? <RotateCcw size={14} aria-hidden /> : <Play size={14} aria-hidden />}
-              {running ? 'Agente trabajando' : paused ? 'Reiniciar' : again ? 'Repetir' : 'Ver al agente trabajar'}
+              {running ? (pausado ? 'En pausa' : 'Agente trabajando') : paused ? 'Reiniciar' : again ? 'Repetir' : 'Ver al agente trabajar'}
             </button>
           </div>
         }

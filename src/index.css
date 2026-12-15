@@ -197,3 +197,81 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Miniaturas de la pantalla de inicio: movimiento lento y discreto. */
+@keyframes hub-step {
+  0%,
+  4% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  10%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hub-scan {
+  0%,
+  12% {
+    top: 0;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    top: 100%;
+    opacity: 1;
+  }
+  60%,
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+@keyframes hub-bar {
+  0% {
+    transform: scaleY(0.15);
+  }
+  14%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+.hub-step {
+  animation: hub-step 9s ease-out infinite both;
+}
+.hub-scan {
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--brand-accent);
+  animation: hub-scan 9s linear infinite both;
+}
+.hub-wave {
+  transform-origin: center;
+  animation: wave 1.6s ease-in-out infinite;
+}
+.hub-bar {
+  transform-origin: bottom;
+  animation: hub-bar 9s cubic-bezier(0.2, 0.7, 0.2, 1) infinite both;
+}
+.hub-blink {
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-step,
+  .hub-scan,
+  .hub-wave,
+  .hub-bar,
+  .hub-blink {
+    animation: none;
+  }
+  .hub-scan {
+    display: none;
+  }
+}

@@ -31,8 +31,16 @@ export function AgentProvider({ children }) {
   const toggle = useCallback((id) => setPerms((p) => ({ ...p, [id]: !p[id] })), [])
 
   const toggleGuiado = useCallback(() => setGuiado((g) => !g), [])
+  // Pausa global (modo presentación): congela la coreografía en curso sin cancelarla.
+  const [pausado, setPausado] = useState(false)
+  const pausadoRef = useRef(false)
+  pausadoRef.current = pausado
+  // Controles de cada demo ({ play, next }) para manejarla desde fuera: barra de presentación y teclado.
+  const controles = useRef({})
 
-  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle, guiado, toggleGuiado }), [states, perms, cursor, report, toggle, guiado, toggleGuiado])
+  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle, guiado, toggleGuiado, setGuiado, pausado, setPausado, pausadoRef, controles }),
+    [states, perms, cursor, report, toggle, guiado, toggleGuiado, pausado],
+  )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
@@ -47,7 +55,7 @@ export const useAgentShell = () => useContext(Ctx)
  * (fase `paused`) y muestra el resumen de lo que acaba de hacer; `next()` la reanuda.
  */
 export function useAgent(id, { needs } = {}) {
-  const { states, perms, cursor, setCursor, report, guiado } = useContext(Ctx)
+  const { states, perms, cursor, setCursor, report, guiado, pausadoRef } = useContext(Ctx)
   const token = useRef(0)
   const permsRef = useRef(perms)
   permsRef.current = perms
@@ -65,8 +73,12 @@ export function useAgent(id, { needs } = {}) {
   const start = useCallback(
     (script) => {
       const mine = ++token.current
-      const wait = (ms) =>
-        new Promise((resolve, reject) => setTimeout(() => (token.current === mine ? resolve() : reject(CANCEL)), ms * RITMO))
+      const pausa = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+      const wait = async (ms) => {
+        await pausa(ms * RITMO)
+        while (pausadoRef.current && token.current === mine) await pausa(120)
+        if (token.current !== mine) throw CANCEL
+      }
       let etapa = 0
       const point = (target, label) => setCursor(target ? { demo: id, target, label, clicks: 0 } : null)
       const api = {
@@ -123,7 +135,7 @@ export function useAgent(id, { needs } = {}) {
         if (e !== CANCEL) throw e
       })
     },
-    [id, report, setCursor],
+    [id, report, setCursor, pausadoRef],
   )
 
   const finish = useCallback((status) => report(id, { phase: 'done', status }), [id, report])

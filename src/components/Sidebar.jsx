@@ -1,10 +1,10 @@
-import { Settings, X } from 'lucide-react'
+import { LayoutGrid, Settings, X } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { GRUPOS, NAV } from '../data/nav.js'
 
 const seccion = 'px-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-white/45'
 
-export default function Sidebar({ active, onChange, collapsed, open, onClose, onSettings }) {
+export default function Sidebar({ active, onChange, collapsed, open, onClose, onSettings, onHome }) {
   const slim = collapsed && !open
   return (
     <>
@@ -25,6 +25,15 @@ export default function Sidebar({ active, onChange, collapsed, open, onClose, on
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-3">
+          <button
+            type="button"
+            onClick={onHome}
+            title={slim ? 'Inicio' : undefined}
+            className={`mb-3 flex h-10 w-full items-center gap-2.5 rounded-lg text-[15px] text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white ${slim ? 'justify-center' : 'px-2.5'}`}
+          >
+            <LayoutGrid size={17} strokeWidth={1.75} aria-hidden />
+            {!slim && <span>Inicio</span>}
+          </button>
           {GRUPOS.map((grupo, g) => (
             <div key={grupo} className={g ? (slim ? 'mt-2 border-t border-white/10 pt-2' : 'mt-4') : ''}>
               {!slim && <p className={`${seccion} pb-2`}>{grupo}</p>}
