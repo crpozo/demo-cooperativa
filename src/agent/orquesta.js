@@ -69,9 +69,9 @@ export const FLUJOS = {
     pide: 'Pregunta de la gerencia',
     etapas: [
       { agentes: ['atencion'], recibe: 'La pregunta escrita por la gerencia', hace: 'El agente de atención está entendiendo la pregunta.', usa: 'La pregunta en lenguaje natural', resultado: 'Pregunta convertida en una consulta.', herramienta: 'lenguaje.interpretar', fuente: 'Texto de la pregunta' },
-      { agentes: ['operaciones'], recibe: 'Qué indicador, periodo y producto se piden', hace: 'El agente de operaciones está moviendo los filtros del tablero.', usa: 'Tablero gerencial', resultado: 'Filtros aplicados.', herramienta: 'tablero.aplicar_filtros', fuente: 'Tablero gerencial' },
+      { agentes: ['operaciones'], recibe: 'Qué indicador, periodo y producto se piden', hace: 'El agente de operaciones está abriendo el informe y aplicando los filtros.', usa: 'Informes de la Cooperativa', resultado: 'Informe abierto y filtros aplicados.', herramienta: 'tablero.aplicar_filtros', fuente: 'Informes de la Cooperativa' },
       { agentes: ['financiero'], recibe: 'Los filtros aplicados', hace: 'El agente financiero está consultando las cifras y validando los totales.', usa: 'Sistema de la Cooperativa', resultado: 'Cifras validadas contra el sistema.', herramienta: 'core.consultar_indicador', fuente: 'Sistema de la Cooperativa' },
-      { agentes: ['documental'], recibe: 'Las cifras validadas', hace: 'El agente documental está redactando el resumen para la gerencia.', usa: 'Resumen ejecutivo', resultado: 'Resumen listo en el tablero.', herramienta: 'documentos.redactar_resumen', fuente: 'Cifras del tablero' },
+      { agentes: ['documental'], recibe: 'Las cifras validadas', hace: 'El agente documental está redactando el resumen para la gerencia.', usa: 'Resumen ejecutivo', resultado: 'Resumen listo para la gerencia.', herramienta: 'documentos.redactar_resumen', fuente: 'Cifras del informe' },
     ],
   },
   comercial: {

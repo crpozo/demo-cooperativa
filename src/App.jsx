@@ -19,6 +19,7 @@ import ShieldTab from './tabs/ShieldTab.jsx'
 import AgenciasTab from './tabs/AgenciasTab.jsx'
 import FieldTab from './tabs/FieldTab.jsx'
 import CentroTab from './tabs/CentroTab.jsx'
+import ImpactoTab from './tabs/ImpactoTab.jsx'
 
 const VIEWS = {
   credito: CreditTab,
@@ -31,6 +32,7 @@ const VIEWS = {
   escudo: ShieldTab,
   campo: FieldTab,
   centro: CentroTab,
+  impacto: ImpactoTab,
 }
 const SUBS = Object.fromEntries(NAV.filter((n) => n.sub).map((n) => [n.id, n.sub]))
 
@@ -158,7 +160,7 @@ function Shell() {
           titulo={exp?.titulo ?? current.label}
           indice={indice}
           total={EXPERIENCIAS.length}
-          demo={exp ? exp.demo : demoId === 'llamada' || demoId === 'centro' || demoId === 'agencias' || demoId === 'campo-indicadores' ? null : demoId}
+          demo={exp ? exp.demo : demoId === 'llamada' || demoId === 'centro' || demoId === 'impacto' || demoId === 'agencias' || demoId === 'campo-indicadores' ? null : demoId}
           onPrev={anterior}
           onNext={siguiente}
           onHub={volver}

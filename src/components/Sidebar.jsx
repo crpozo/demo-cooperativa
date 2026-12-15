@@ -52,7 +52,7 @@ export default function Sidebar({ active, onChange, collapsed, open, onClose, on
                         }`}
                       >
                         <item.icon size={17} strokeWidth={1.75} aria-hidden />
-                        {!slim && <span className="flex-1 truncate text-left">{item.label}</span>}
+                        {!slim && <span className="flex-1 truncate text-left">{item.corto ?? item.label}</span>}
                         {item.badge && !slim && (
                           <span className={`num min-w-[20px] rounded-md px-1.5 text-center text-[12.5px] font-semibold leading-[20px] ${on ? 'bg-accent text-brand-dark' : 'bg-white/12 text-white/75'}`}>
                             {item.badge}

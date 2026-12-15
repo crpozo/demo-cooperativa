@@ -1,4 +1,4 @@
-import { Activity, AudioLines, BarChart3, Building2, ClipboardCheck, Landmark, PhoneCall, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
+import { Activity, AudioLines, BarChart3, Calculator, Building2, ClipboardCheck, Landmark, PhoneCall, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 
 /** Navegación: dos secciones. `sub` es la sub-vista inicial de las pestañas que tienen dos escenas. */
 export const NAV = [
@@ -12,6 +12,7 @@ export const NAV = [
   { id: 'cobranza', grupo: 'Expansión · Impacto', label: 'Cobranza y Voz', icon: AudioLines, sub: 'preventiva', rol: 'agente · cobranza' },
   { id: 'escudo', grupo: 'Expansión · Impacto', label: 'Escudo Anti-Estafas', icon: ShieldAlert, rol: 'agente · seguridad' },
   { id: 'campo', grupo: 'Expansión · Impacto', label: 'Campo e Indicadores', icon: ClipboardCheck, sub: 'visita', rol: 'agente · campo' },
+  { id: 'impacto', grupo: 'Expansión · Impacto', label: 'Impacto en la cooperativa', corto: 'Impacto estimado', icon: Calculator, rol: 'estimación' },
 ]
 
 export const GRUPOS = [...new Set(NAV.map((n) => n.grupo))]

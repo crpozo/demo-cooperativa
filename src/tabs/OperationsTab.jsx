@@ -2,16 +2,16 @@ import { useMemo, useState } from 'react'
 import { AlertTriangle, BarChart3, Check, CornerDownLeft, Search, Table2 } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
 import CoreWindow from '../components/CoreWindow.jsx'
-import InsightChart, { InsightLegend, InsightTable } from '../components/InsightChart.jsx'
+import GerenciaAsistente from './GerenciaAsistente.jsx'
 import { Button, Card, Pill, SubTabs } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
 import { useCountUp } from '../lib/useCountUp.js'
-import { ETAPAS_CONC, ETAPAS_TAB, EXCEPCIONES, FUENTES, IMPACTO_CONC, IMPACTO_TAB, LOTE, METRICAS, PERIODOS, PRODUCTOS, REGISTROS } from '../data/operations.js'
+import { ETAPAS_CONC, EXCEPCIONES, FUENTES, IMPACTO_CONC, LOTE, REGISTROS } from '../data/operations.js'
 import { fmtInt, fmtUSD } from '../lib/format.js'
 
 const VISTAS = [
   { id: 'conciliacion', label: 'Conciliación' },
-  { id: 'tablero', label: 'Tablero gerencial' },
+  { id: 'tablero', label: 'Asistente gerencial' },
 ]
 
 export default function OperationsTab({ view, onView, visible }) {
@@ -22,7 +22,7 @@ export default function OperationsTab({ view, onView, visible }) {
         <Conciliacion selector={selector} />
       </div>
       <div className={view === 'tablero' ? 'animate-rise' : 'hidden'}>
-        <Tablero selector={selector} visible={visible && view === 'tablero'} />
+        <GerenciaAsistente selector={selector} visible={visible && view === 'tablero'} />
       </div>
     </>
   )
@@ -249,151 +249,6 @@ function Pagare({ activo }) {
             <AlertTriangle size={9} aria-hidden /> Sin trazo detectado
           </p>
         </div>
-      </div>
-    </div>
-  )
-}
-
-const porProducto = (id) => METRICAS.find((m) => m.producto === id)
-
-function Tablero({ selector, visible }) {
-  const [producto, setProducto] = useState('todos')
-  const [periodo, setPeriodo] = useState('3M')
-  const [consulta, setConsulta] = useState('')
-  const [resumen, setResumen] = useState(null)
-  const [verTabla, setVerTabla] = useState(false)
-  const [siguiente, setSiguiente] = useState(0)
-  const agent = useAgent('operacion-tablero', { needs: 'tables' })
-  const m = porProducto(producto)
-  const datos = useMemo(() => (m.periodo ? m.chart.datos.slice(-m.puntos[periodo]) : m.chart.datos), [m, periodo])
-
-  const preguntar = (q) => {
-    setSiguiente((METRICAS.indexOf(q) + 1) % METRICAS.length)
-    setResumen(null)
-    setVerTabla(false)
-    agent.start(async (a) => {
-      await a.stage(1, 'Interpretando la pregunta en lenguaje natural…')
-      await a.go('consulta', 'leyendo')
-      await a.type(q.pregunta, setConsulta, 500)
-      await a.wait(300)
-
-      await a.stage(2, 'Moviendo los filtros del tablero…')
-      if (q.periodo) {
-        await a.go(`per-${q.periodo}`, `periodo ${q.periodo}`)
-        await a.click()
-        setPeriodo(q.periodo)
-        await a.wait(350)
-      }
-      await a.go(`prod-${q.producto}`, PRODUCTOS.find((p) => p.id === q.producto).label.toLowerCase())
-      await a.click()
-      setProducto(q.producto)
-      await a.wait(450)
-
-      await a.stage(3, 'Consultando el Core y validando los totales…')
-      await a.go('grafico', 'graficando')
-      await a.wait(1100)
-
-      await a.stage(4, 'Redactando el resumen ejecutivo…')
-      await a.go('resumen', 'escribiendo')
-      setResumen('')
-      await a.type(q.resumen, setResumen, 1300)
-      a.done('Tablero actualizado · filtros aplicados por el agente')
-    })
-  }
-
-  const manual = (fn) => {
-    if (agent.running) return
-    fn()
-    setResumen(null)
-    setConsulta('')
-  }
-
-  return (
-    <div className="space-y-4">
-      <AgentHeader agent={agent} onPlay={() => preguntar(METRICAS[siguiente])} extra={selector} title="Tablero gerencial" description="Pregunte a los datos de la cooperativa en lenguaje natural" stages={ETAPAS_TAB} impact={IMPACTO_TAB} />
-
-      <Card data-agent="consulta" className={agent.on('consulta') ? 'agent-focus !rounded-xl border-brand' : ''}>
-        <div className="flex items-center gap-3 px-3.5 py-2.5">
-          <Search size={16} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
-          <p className={`min-w-0 flex-1 truncate text-[16px] ${consulta ? 'text-ink' : 'text-zinc-400'} ${agent.on('consulta') ? 'caret' : ''}`}>{consulta || 'Pregunte sobre mora, captaciones o colocación…'}</p>
-          <kbd className="hidden items-center gap-1 rounded-md border border-zinc-200 px-1.5 py-0.5 text-[12.5px] text-muted sm:flex">
-            Enter <CornerDownLeft size={10} aria-hidden />
-          </kbd>
-        </div>
-        <div className="flex flex-wrap gap-2 border-t border-line px-3.5 py-2.5">
-          {METRICAS.map((q) => (
-            <button
-              key={q.id}
-              type="button"
-              disabled={agent.running || !!agent.blocked}
-              onClick={() => preguntar(q)}
-              className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-left text-[14px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {q.pregunta}
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {m.kpis.map((k) => (
-          <div key={k.label} className="animate-rise rounded-xl border border-line bg-white px-3.5 py-3">
-            <p className="truncate text-[13px] font-medium text-muted">{k.label}</p>
-            <p className={`num mt-1 text-[24px] font-semibold leading-tight ${k.tone === 'red' ? 'text-red-700' : k.tone === 'green' ? 'text-emerald-700' : 'text-ink'}`}>{k.value}</p>
-            <p className="mt-0.5 truncate text-[13px] text-muted">{k.note}</p>
-          </div>
-        ))}
-      </div>
-
-      <Card>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-line px-4 py-2.5">
-          <p className="mr-auto text-[16px] font-semibold text-ink">{m.nombre}</p>
-          <Segmented label="Periodo" prefix="per" options={PERIODOS.map((p) => ({ id: p, label: p }))} value={periodo} disabled={!m.periodo} onChange={(p) => manual(() => setPeriodo(p))} agent={agent} mono />
-          <Segmented label="Producto" prefix="prod" options={PRODUCTOS} value={producto} onChange={(p) => manual(() => setProducto(p))} agent={agent} />
-          <Button variant="secondary" size="sm" icon={verTabla ? BarChart3 : Table2} onClick={() => setVerTabla((v) => !v)}>
-            {verTabla ? 'Gráfico' : 'Tabla'}
-          </Button>
-        </div>
-
-        {resumen !== null && (
-          <div data-agent="resumen" className={`mx-4 mt-3 rounded-lg border border-zinc-200 bg-subtle px-3.5 py-2.5 ${agent.on('resumen') ? 'agent-focus border-brand' : ''}`}>
-            <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted">Resumen del agente</p>
-            <p className={`mt-1 text-[14.5px] leading-relaxed text-ink ${agent.on('resumen') ? 'caret' : ''}`}>{resumen}</p>
-          </div>
-        )}
-
-        <div data-agent="grafico" className={`m-2 rounded-lg px-2 py-2 ${agent.on('grafico') ? 'agent-focus' : ''}`}>
-          <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1">
-            <InsightLegend chart={m.chart} />
-            <p className="text-[13px] text-muted">{m.periodo ? `Últimos ${periodo}` : 'Corte al 11 dic 2026'} · datos simulados</p>
-          </div>
-          {verTabla ? <InsightTable chart={m.chart} datos={datos} /> : visible ? <InsightChart key={`${m.id}-${periodo}`} chart={m.chart} datos={datos} /> : <div className="h-[250px]" />}
-        </div>
-      </Card>
-    </div>
-  )
-}
-
-function Segmented({ label, prefix, options, value, onChange, disabled, agent, mono }) {
-  return (
-    <div className={`flex items-center gap-2 ${disabled ? 'opacity-50' : ''}`}>
-      <span className="text-[13.5px] font-medium text-muted">{label}</span>
-      <div className="inline-flex rounded-lg bg-zinc-100 p-0.5" role="group" aria-label={label}>
-        {options.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            disabled={disabled}
-            aria-pressed={o.id === value}
-            data-agent={`${prefix}-${o.id}`}
-            onClick={() => onChange(o.id)}
-            className={`h-7 rounded-md px-2.5 text-[14px] font-medium transition-all duration-150 ${mono ? 'num' : ''} ${
-              agent.on(`${prefix}-${o.id}`) ? 'agent-focus bg-white text-ink' : o.id === value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
-            }`}
-          >
-            {o.label}
-          </button>
-        ))}
       </div>
     </div>
   )
