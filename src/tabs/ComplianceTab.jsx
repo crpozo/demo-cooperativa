@@ -27,24 +27,24 @@ export default function ComplianceTab() {
     setPidiendo(false)
     setDecision(null)
     agent.start(async (a) => {
-      a.stage(1, 'Monitoreando los movimientos de la cuenta ••4471…')
+      await a.stage(1, 'Monitoreando los movimientos de la cuenta ••4471…')
       await a.go('tabla', 'abriendo movimientos')
       await a.wait(500)
 
-      a.stage(2, 'Buscando patrones de fraccionamiento fila por fila…')
+      await a.stage(2, 'Buscando patrones de fraccionamiento fila por fila…')
       for (const m of MOVIMIENTOS) {
         await a.go(`fila-${m.id}`, 'verificando')
         if (m.sospechoso) await a.click()
         setEstados((s) => ({ ...s, [m.id]: m.sospechoso ? 'alerta' : 'ok' }))
       }
 
-      a.stage(3, 'Comparando con el perfil del socio y conectando agencias y horarios…')
+      await a.stage(3, 'Comparando con el perfil del socio y conectando agencias y horarios…')
       await a.go('mapa', 'conectando depósitos')
       await a.wait(500)
       setPerfil(true)
       await a.wait(1200)
 
-      a.stage(4, 'Redactando el borrador del ROII para la UAFE…')
+      await a.stage(4, 'Redactando el borrador del ROII para la UAFE…')
       setRoii({ campos: 0, resumen: '', senales: 0 })
       await a.go('roii-datos', 'llenando reporte')
       for (let i = 1; i <= ROII.campos.length; i++) {

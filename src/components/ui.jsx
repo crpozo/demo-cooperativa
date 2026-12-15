@@ -186,3 +186,13 @@ export function Stamp({ tone = 'amber', children }) {
   const tones = { amber: 'border-amber-500 text-amber-700', green: 'border-emerald-600 text-emerald-700', red: 'border-red-600 text-red-700' }
   return <span className={`stamp inline-block shrink-0 whitespace-nowrap rounded-md border-2 bg-white px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${tones[tone]}`}>{children}</span>
 }
+
+/** Encabezado numerado de un bloque de la escena: quién hace qué, en lenguaje llano. */
+export function StepTitle({ n, children }) {
+  return (
+    <p className="mb-2 flex items-center gap-2 text-[13px] font-semibold leading-snug text-ink">
+      <span className="num grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] text-white">{n}</span>
+      {children}
+    </p>
+  )
+}

@@ -49,11 +49,11 @@ function Preventiva({ selector }) {
     setPidiendo(false)
     setDecision(null)
     agent.start(async (a) => {
-      a.stage(1, `Cuota vencida hace 8 días: ${C.socio} · ${C.cuota}`)
+      await a.stage(1, `Cuota vencida hace 8 días: ${C.socio} · ${C.cuota}`)
       await a.go('mora', 'detectando mora')
       await a.wait(900)
 
-      a.stage(2, 'Escribiendo un mensaje empático por WhatsApp…')
+      await a.stage(2, 'Escribiendo un mensaje empático por WhatsApp…')
       await a.go('redactor-cob', 'escribiendo')
       await a.click()
       await a.type(C.saludo, setComposer, 1700)
@@ -70,7 +70,7 @@ function Preventiva({ selector }) {
       await a.type(C.voz, (t) => voz({ transcript: t }), 1900)
       voz({ playing: false })
 
-      a.stage(3, 'Revisando el historial de pagos y la política de tolerancia…')
+      await a.stage(3, 'Revisando el historial de pagos y la política de tolerancia…')
       await a.go('historial', 'revisando pagos')
       for (let i = 1; i <= 12; i++) {
         setCuotas(i)
@@ -81,7 +81,7 @@ function Preventiva({ selector }) {
       setPolitica(true)
       await a.wait(600)
 
-      a.stage(4, 'Calculando el acuerdo de pago para el viernes…')
+      await a.stage(4, 'Calculando el acuerdo de pago para el viernes…')
       for (const f of C.acuerdo) {
         await a.go(`ac-${f.id}`, 'calculando')
         await a.click()
@@ -252,13 +252,13 @@ function NotaDeVoz({ selector }) {
     setFilas(0)
     setCert(null)
     agent.start(async (a) => {
-      a.stage(1, 'Escuchando y transcribiendo la nota de voz de la socia…')
+      await a.stage(1, 'Escuchando y transcribiendo la nota de voz de la socia…')
       setMsgs([{ id: 'voz', from: 'out', kind: 'voice', dur: '0:12', playing: true, transcript: '', time: '15:02' }])
       await a.go('telefono-voz', 'transcribiendo')
       await a.type(V.voz, (t) => voz({ transcript: t }), 2400)
       voz({ playing: false })
 
-      a.stage(2, 'Validando la identidad con un código OTP…')
+      await a.stage(2, 'Validando la identidad con un código OTP…')
       setTyping('in')
       await a.wait(700)
       setTyping(null)
@@ -271,14 +271,14 @@ function NotaDeVoz({ selector }) {
       setVerificada(true)
       await a.wait(500)
 
-      a.stage(3, 'Consultando sus productos en el Core Bancario…')
+      await a.stage(3, 'Consultando sus productos en el Core Bancario…')
       for (let i = 1; i <= V.posicion.length; i++) {
         await a.go(`pos-${i - 1}`, 'consultando')
         setFilas(i)
         await a.wait(280)
       }
 
-      a.stage(4, 'Generando el certificado bancario…')
+      await a.stage(4, 'Generando el certificado bancario…')
       setCert({ texto: '' })
       await a.go('cert-texto', 'redactando')
       await a.type(V.certificado, (t) => setCert((c) => ({ ...c, texto: t })), 1700)

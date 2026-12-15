@@ -29,7 +29,7 @@ src/
                 documentos con OCR, gráfico y primitivas de UI
   tabs/         Core operativo: Crédito, Cumplimiento, Operación y Gerencia, Comercial
                 Agencias (listado nacional y búsqueda de socios)
-                Expansión: Cobranza y Voz, Campo e Indicadores
+                Expansión: Cobranza y Voz, Escudo Anti-Estafas, Campo e Indicadores
   data/         Datos mock de cada solución
   lib/          Formato de montos, cálculo de cuotas y contador animado
 ```

@@ -49,7 +49,7 @@ function Conciliacion({ selector }) {
     agent.start(async (a) => {
       let total = 0
       for (const [i, f] of FUENTES.entries()) {
-        a.stage(i + 1, `Cruzando ${fmtInt(f.registros)} registros de ${f.label} contra el core…`)
+        await a.stage(i + 1, `Cruzando ${fmtInt(f.registros)} registros de ${f.label} contra el core…`)
         await a.go(`ctab-${f.id}`, 'abriendo')
         await a.click()
         setTab(f.id)
@@ -64,7 +64,7 @@ function Conciliacion({ selector }) {
         await a.wait(300)
       }
 
-      a.stage(4, 'Analizando las 2 excepciones y preparando la corrección…')
+      await a.stage(4, 'Analizando las 2 excepciones y preparando la corrección…')
       await a.go('exc-SPI-L03', 'proponiendo asiento')
       setAbiertas({ 'SPI-L03': true })
       await a.wait(900)
@@ -272,12 +272,12 @@ function Tablero({ selector, visible }) {
     setResumen(null)
     setVerTabla(false)
     agent.start(async (a) => {
-      a.stage(1, 'Interpretando la pregunta en lenguaje natural…')
+      await a.stage(1, 'Interpretando la pregunta en lenguaje natural…')
       await a.go('consulta', 'leyendo')
       await a.type(q.pregunta, setConsulta, 500)
       await a.wait(300)
 
-      a.stage(2, 'Moviendo los filtros del tablero…')
+      await a.stage(2, 'Moviendo los filtros del tablero…')
       if (q.periodo) {
         await a.go(`per-${q.periodo}`, `periodo ${q.periodo}`)
         await a.click()
@@ -289,11 +289,11 @@ function Tablero({ selector, visible }) {
       setProducto(q.producto)
       await a.wait(450)
 
-      a.stage(3, 'Consultando el Core y validando los totales…')
+      await a.stage(3, 'Consultando el Core y validando los totales…')
       await a.go('grafico', 'graficando')
       await a.wait(1100)
 
-      a.stage(4, 'Redactando el resumen ejecutivo…')
+      await a.stage(4, 'Redactando el resumen ejecutivo…')
       await a.go('resumen', 'escribiendo')
       setResumen('')
       await a.type(q.resumen, setResumen, 1300)

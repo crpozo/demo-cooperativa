@@ -1,4 +1,4 @@
-import { AudioLines, BarChart3, Building2, ClipboardCheck, Landmark, ShieldCheck, Users } from 'lucide-react'
+import { AudioLines, BarChart3, Building2, ClipboardCheck, Landmark, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 
 /** Navegación: dos secciones. `sub` es la sub-vista inicial de las pestañas que tienen dos escenas. */
 export const NAV = [
@@ -8,6 +8,7 @@ export const NAV = [
   { id: 'operacion', grupo: 'Core operativo', label: 'Operación y Gerencia', icon: BarChart3, sub: 'conciliacion', rol: 'agente · operaciones' },
   { id: 'comercial', grupo: 'Core operativo', label: 'Comercial', icon: Users, badge: 3, rol: 'agente · comercial' },
   { id: 'cobranza', grupo: 'Expansión · Impacto', label: 'Cobranza y Voz', icon: AudioLines, sub: 'preventiva', rol: 'agente · cobranza' },
+  { id: 'escudo', grupo: 'Expansión · Impacto', label: 'Escudo Anti-Estafas', icon: ShieldAlert, badge: 1, rol: 'agente · seguridad' },
   { id: 'campo', grupo: 'Expansión · Impacto', label: 'Campo e Indicadores', icon: ClipboardCheck, sub: 'visita', rol: 'agente · campo' },
 ]
 

@@ -3,7 +3,7 @@ import { Check, MapPin } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
 import CoreWindow from '../components/CoreWindow.jsx'
 import Phone from '../components/Phone.jsx'
-import { Approval, Card, PageHeader, Pill, SubTabs } from '../components/ui.jsx'
+import { Approval, Card, PageHeader, Pill, StepTitle, SubTabs } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
 import { INDICADORES as I, VISITA as V, VISTAS } from '../data/field.js'
 import { fmtPct, fmtUSD } from '../lib/format.js'
@@ -27,6 +27,7 @@ const CORE_VIS = [{ id: 'exp', label: 'Expediente' }, { id: 'ver', label: 'Verif
 function Visita({ selector }) {
   const [msgs, setMsgs] = useState([])
   const [fotos, setFotos] = useState({}) // id → 'scan' | 'ok'
+  const [hallazgos, setHallazgos] = useState({}) // id → cuántos hallazgos ya se muestran
   const [valores, setValores] = useState({})
   const [listos, setListos] = useState({})
   const [flujo, setFlujo] = useState(0)
@@ -38,40 +39,50 @@ function Visita({ selector }) {
   const play = () => {
     setMsgs([])
     setFotos({})
+    setHallazgos({})
     setValores({})
     setListos({})
     setFlujo(0)
     setPidiendo(false)
     setDecision(null)
     agent.start(async (a) => {
-      a.stage(1, 'Transcribiendo la nota de voz dictada por el oficial…')
+      await a.stage(1, 'El oficial dicta una nota de voz en el local. El agente la escucha y la pasa a texto…')
       setMsgs([{ id: 'voz', from: 'out', kind: 'voice', dur: '0:35', playing: true, transcript: '', time: '10:12' }])
-      await a.go('telefono-campo', 'transcribiendo')
-      await a.type(V.voz, (t) => voz({ transcript: t }), 2600)
+      await a.go('telefono-campo', 'escuchando')
+      await a.type(V.voz, (t) => voz({ transcript: t }), 4400)
       voz({ playing: false })
+      await a.wait(500)
 
-      a.stage(2, 'Analizando las fotos del negocio y del inventario…')
-      for (const id of ['rotulo', 'inventario']) {
-        await a.go(`foto-${id}`, 'analizando foto')
-        setFotos((f) => ({ ...f, [id]: 'scan' }))
-        await a.wait(900)
-        setFotos((f) => ({ ...f, [id]: 'ok' }))
-        await a.wait(250)
+      await a.stage(2, 'El agente mira las fotos que tomó el oficial para confirmar lo que dijo…', 'El agente pasó a texto lo que dictó el oficial: el negocio, su inventario, los empleados y las ventas.')
+      for (const f of V.fotos) {
+        a.say(f.mirando)
+        await a.go(`foto-${f.id}`, 'mirando la foto')
+        setFotos((s) => ({ ...s, [f.id]: 'scan' }))
+        await a.wait(1500)
+        setFotos((s) => ({ ...s, [f.id]: 'ok' }))
+        for (let i = 1; i <= f.hallazgos.length; i++) {
+          setHallazgos((s) => ({ ...s, [f.id]: i }))
+          await a.wait(650)
+        }
+        await a.wait(350)
       }
 
-      a.stage(3, 'Llenando la Ficha de Verificación en Campo…')
+      await a.stage(3, 'El agente escribe la ficha en el sistema de la Cooperativa, dato por dato…', 'Las dos fotos confirman que el negocio existe y tiene mercadería, tal como dijo el oficial.')
       for (const f of V.ficha) {
+        a.say(`Escribiendo «${f.label}». ${f.fuente}.`)
         await a.go(`ficha-${f.id}`, 'escribiendo')
         await a.click()
-        await a.type(f.valor, (v) => setValores((s) => ({ ...s, [f.id]: v })), 340)
+        await a.type(f.valor, (v) => setValores((s) => ({ ...s, [f.id]: v })), 520)
         setListos((s) => ({ ...s, [f.id]: true }))
+        await a.wait(450)
       }
 
-      a.stage(4, 'Calculando el flujo de caja mensual estimado…')
+      await a.stage(4, 'El agente calcula cuánto dinero le queda al negocio cada mes…', 'La ficha quedó llena sin que el oficial escribiera nada. Debajo de cada dato se ve de dónde salió.')
       await a.go('flujo', 'calculando')
-      for (let i = 1; i <= V.flujo.length; i++) {
-        setFlujo(i)
-        await a.wait(380)
+      for (const [i, r] of V.flujo.entries()) {
+        a.say(r.nota)
+        setFlujo(i + 1)
+        await a.wait(1100)
       }
       await a.wait(400)
       a.hide()
@@ -90,131 +101,176 @@ function Visita({ selector }) {
     agent.finish(d === 'approved' ? 'Ficha de campo guardada en el expediente SOL-2026-004817' : 'Ficha descartada · el oficial la llenará manualmente')
   }
 
+  // Mientras el agente trabaja, lo que aún no toca queda atenuado para guiar la mirada.
+  const enCurso = agent.phase === 'running' || agent.phase === 'paused'
+  const tenue = (n) => `transition-[opacity,filter] duration-500 ${enCurso && agent.state.stage < n ? 'opacity-35 saturate-50' : ''}`
+
   return (
     <div className="space-y-4">
       <AgentHeader agent={agent} onPlay={play} extra={selector} title="Visita de campo" description="Oficial de microcrédito en terreno · SOL-2026-004817 · Carlos Andrés Mendoza" stages={V.etapas} impact={V.impacto} />
 
-      <div className="grid items-start gap-4 md:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,250px)_minmax(0,1fr)]">
-        <div data-agent="telefono-campo" className={agent.on('telefono-campo') ? 'agent-focus !rounded-[36px]' : ''}>
-          <Phone dark name="Visita de campo" initials="DN" status="D. Narváez · en terreno" messages={msgs} className="h-[468px] max-w-[236px]">
-            {msgs.length ? (
-              <p className="animate-rise mx-auto flex w-fit items-center gap-1 rounded-md bg-white/80 px-2 py-1 font-mono text-[9px] text-zinc-600">
-                <MapPin size={10} aria-hidden /> GPS −0.2105, −78.4880 · La Floresta
-              </p>
-            ) : (
-              <p className="mx-auto mt-6 max-w-[85%] text-center text-[10.5px] leading-snug text-zinc-500">El oficial dicta lo que ve. No llena formularios en el local.</p>
-            )}
-          </Phone>
+      <div className="grid items-start gap-4 md:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,290px)_minmax(0,1fr)]">
+        <div className={tenue(1)}>
+          <StepTitle n="1">El oficial dicta lo que vio</StepTitle>
+          <div data-agent="telefono-campo" className={agent.on('telefono-campo') ? 'agent-focus !rounded-[36px]' : ''}>
+            <Phone dark name="Visita de campo" initials="DN" status="D. Narváez · en terreno" messages={msgs} className="h-[468px] max-w-[236px]">
+              {msgs.length ? (
+                <p className="animate-rise mx-auto flex w-fit items-center gap-1 rounded-md bg-white/80 px-2 py-1 font-mono text-[9px] text-zinc-600">
+                  <MapPin size={10} aria-hidden /> GPS −0.2105, −78.4880 · La Floresta
+                </p>
+              ) : (
+                <p className="mx-auto mt-6 max-w-[85%] text-center text-[10.5px] leading-snug text-zinc-500">El oficial dicta lo que ve. No llena formularios en el local.</p>
+              )}
+            </Phone>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
-          <Foto id="rotulo" titulo="Fachada del negocio" etiqueta="Rótulo comercial verificado · 98%" caja="left-[14%] top-[10%] h-[24%] w-[72%]" estado={fotos.rotulo} agent={agent}>
-            <rect width="240" height="150" fill="#DCE6F2" />
-            <rect y="112" width="240" height="38" fill="#B8BEC7" />
-            <rect x="18" y="14" width="204" height="100" fill="#EFE7DA" />
-            <rect x="34" y="16" width="172" height="34" rx="3" fill="#0B3D91" />
-            <text x="120" y="31" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">PAPELERÍA</text>
-            <text x="120" y="43" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#fff">EL POLITÉCNICO</text>
-            <rect x="34" y="60" width="96" height="54" fill="#C9D8E8" stroke="#8A97A6" />
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-              <rect key={i} x={40 + (i % 4) * 22} y={66 + Math.floor(i / 4) * 22} width="16" height="16" rx="1.5" fill={['#F2C500', '#C8202F', '#1B4AA0', '#0F766E'][i % 4]} opacity="0.75" />
+        <div className={tenue(2)}>
+          <StepTitle n="2">Toma dos fotos del negocio</StepTitle>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
+            {V.fotos.map((f) => (
+              <Foto key={f.id} foto={f} estado={fotos[f.id]} vistos={hallazgos[f.id] ?? 0} agent={agent} />
             ))}
-            <rect x="150" y="60" width="46" height="54" fill="#7A5B3A" />
-            <circle cx="188" cy="88" r="2" fill="#E8D9B5" />
-          </Foto>
-          <Foto id="inventario" titulo="Interior e inventario" etiqueta="Inventario activo · 96%" caja="left-[6%] top-[8%] h-[62%] w-[88%]" estado={fotos.inventario} agent={agent}>
-            <rect width="240" height="150" fill="#F1ECE3" />
-            {[18, 52, 86].map((y, r) => (
-              <g key={y}>
-                <rect x="16" y={y + 26} width="208" height="4" fill="#8B6B45" />
-                {Array.from({ length: 11 }, (_, i) => (
-                  <rect key={i} x={20 + i * 18.5} y={y + (i % 3) * 3} width="15" height={26 - (i % 3) * 3} rx="1.5" fill={['#1B4AA0', '#F2C500', '#C8202F', '#0F766E', '#7C3AED', '#A1A1AA'][(i + r * 2) % 6]} opacity="0.78" />
-                ))}
-              </g>
-            ))}
-            <rect x="0" y="122" width="240" height="28" fill="#B79A72" />
-            <rect x="150" y="112" width="52" height="14" rx="2" fill="#3F3F46" />
-          </Foto>
+          </div>
         </div>
 
-        <CoreWindow className="md:col-span-2 xl:col-span-1" url="core.coacpolitecnica.fin.ec/credito/SOL-2026-004817/verificacion" tabs={CORE_VIS} active="ver">
-          <p className="border-b border-zinc-200 px-3.5 py-2 text-[12.5px] font-semibold text-ink">Ficha de Verificación en Campo</p>
-          <div className="grid grid-cols-6 gap-x-3 gap-y-2 p-3.5">
-            {V.ficha.map((f) => (
-              <div key={f.id} className={f.ancho === 2 ? 'col-span-3' : 'col-span-2'}>
-                <div className="flex items-center justify-between gap-2">
+        <div className={`md:col-span-2 xl:col-span-1 ${tenue(3)}`}>
+          <StepTitle n="3">El agente llena la ficha y hace las cuentas</StepTitle>
+          <CoreWindow url="core.coacpolitecnica.fin.ec/credito/SOL-2026-004817/verificacion" tabs={CORE_VIS} active="ver">
+            <p className="border-b border-zinc-200 px-3.5 py-2 text-[12.5px] font-semibold text-ink">Ficha de Verificación en Campo</p>
+            <div className="grid grid-cols-6 gap-x-3 gap-y-2.5 p-3.5">
+              {V.ficha.map((f) => (
+                <div key={f.id} className={f.ancho === 2 ? 'col-span-3' : 'col-span-2'}>
                   <label htmlFor={`ficha-${f.id}`} className="whitespace-nowrap text-[11.5px] font-medium text-muted">
                     {f.label}
                   </label>
-                  {listos[f.id] && <span className="animate-rise whitespace-nowrap text-[10.5px] text-muted">{f.fuente}</span>}
+                  <input
+                    id={`ficha-${f.id}`}
+                    data-agent={`ficha-${f.id}`}
+                    value={valores[f.id] ?? ''}
+                    onChange={(e) => setValores((s) => ({ ...s, [f.id]: e.target.value }))}
+                    placeholder="—"
+                    className={`mt-1 h-8 w-full rounded-md border px-2.5 text-[13px] text-ink placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${f.mono ? 'num' : ''} ${agent.on(`ficha-${f.id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}
+                  />
+                  <p className="mt-1 min-h-[15px] text-[10.5px] leading-tight text-emerald-700">{listos[f.id] && <span className="animate-rise inline-block">{f.fuente}</span>}</p>
                 </div>
-                <input
-                  id={`ficha-${f.id}`}
-                  data-agent={`ficha-${f.id}`}
-                  value={valores[f.id] ?? ''}
-                  onChange={(e) => setValores((s) => ({ ...s, [f.id]: e.target.value }))}
-                  placeholder="—"
-                  className={`mt-1 h-8 w-full rounded-md border px-2.5 text-[13px] text-ink placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${f.mono ? 'num' : ''} ${agent.on(`ficha-${f.id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}
-                />
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          <div data-agent="flujo" className={`mx-3.5 rounded-lg border border-zinc-200 ${agent.on('flujo') ? 'agent-focus border-brand' : ''}`}>
-            <p className="border-b border-zinc-200 px-3 py-2 text-[12px] font-semibold text-ink">Flujo de caja mensual estimado</p>
-            <table className="w-full text-[12.5px]">
-              <tbody>
-                {V.flujo.map((r, i) => (
-                  <tr key={r.k} className={`border-b border-zinc-100 last:border-0 ${r.total ? 'bg-emerald-50/60' : ''}`}>
-                    <td className={`px-3 py-1.5 ${r.total ? 'font-semibold text-ink' : 'text-zinc-600'}`}>{r.k}</td>
-                    <td className="num px-3 py-1.5 text-right">{flujo > i ? <span className={`animate-rise inline-block ${r.total ? 'text-[15px] font-semibold text-emerald-700' : 'text-ink'}`}>{r.v}</span> : <span className="text-zinc-300">—</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {flujo >= V.flujo.length && (
-              <p className="animate-rise border-t border-zinc-200 px-3 py-2 text-[11.5px] text-zinc-600">
-                Cubre <span className="num font-semibold text-ink">3.7 veces</span> la cuota solicitada de <span className="num">$292.52</span>.
-              </p>
-            )}
-          </div>
+            <div data-agent="flujo" className={`mx-3.5 rounded-lg border border-zinc-200 ${agent.on('flujo') ? 'agent-focus border-brand' : ''} ${tenue(4)}`}>
+              <p className="border-b border-zinc-200 px-3 py-2 text-[12px] font-semibold text-ink">¿Cuánto le queda al negocio cada mes?</p>
+              <table className="w-full text-[12.5px]">
+                <tbody>
+                  {V.flujo.map((r, i) => (
+                    <tr key={r.k} className={`border-b border-zinc-100 last:border-0 ${r.total ? 'bg-emerald-50/60' : ''}`}>
+                      <td className={`px-3 py-1.5 ${r.total ? 'font-semibold text-ink' : 'text-zinc-600'}`}>{r.k}</td>
+                      <td className="num px-3 py-1.5 text-right">{flujo > i ? <span className={`animate-rise inline-block ${r.total ? 'text-[15px] font-semibold text-emerald-700' : 'text-ink'}`}>{r.v}</span> : <span className="text-zinc-300">—</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {flujo >= V.flujo.length && (
+                <p className="animate-rise border-t border-zinc-200 px-3 py-2 text-[12px] text-zinc-700">
+                  Le alcanza para pagar <span className="num font-semibold text-ink">3.7 veces</span> la cuota solicitada de <span className="num">$292.52</span>.
+                </p>
+              )}
+            </div>
 
-          <div className="p-3.5">
-            {pidiendo || decision ? (
-              <Approval description="Guardar la Ficha de Verificación en Campo en el expediente SOL-2026-004817." decision={decision} onApprove={() => decidir('approved')} onReject={() => decidir('rejected')} done="Ficha guardada. El oficial no tuvo que digitar nada." />
-            ) : (
-              <p className="rounded-lg border border-dashed border-zinc-200 px-3 py-2.5 text-center text-[12px] text-muted">La ficha se guarda solo con la aprobación del oficial.</p>
-            )}
-          </div>
-        </CoreWindow>
+            <div className="p-3.5">
+              {pidiendo || decision ? (
+                <Approval description="Guardar la Ficha de Verificación en Campo en el expediente SOL-2026-004817." decision={decision} onApprove={() => decidir('approved')} onReject={() => decidir('rejected')} done="Ficha guardada. El oficial no tuvo que digitar nada." />
+              ) : (
+                <p className="rounded-lg border border-dashed border-zinc-200 px-3 py-2.5 text-center text-[12px] text-muted">La ficha se guarda solo con la aprobación del oficial.</p>
+              )}
+            </div>
+          </CoreWindow>
+        </div>
       </div>
     </div>
   )
 }
 
-/** Tarjeta tipo fotografía (ilustración) con la caja delimitadora de lo detectado. */
-function Foto({ id, titulo, etiqueta, caja, estado, agent, children }) {
+/**
+ * Fotografía tomada por el oficial. Usa la imagen de `public/campo/`; si el archivo
+ * no existe, muestra una ilustración en su lugar. Al analizarla, el agente marca la
+ * zona reconocida y lista debajo, en palabras simples, lo que encontró.
+ */
+function Foto({ foto, estado, vistos, agent }) {
+  const [falla, setFalla] = useState(false)
   return (
-    <figure data-agent={`foto-${id}`} className={`overflow-hidden rounded-xl border bg-white ${agent.on(`foto-${id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}>
-      <div className="relative overflow-hidden">
-        <svg viewBox="0 0 240 150" className="block w-full" role="img" aria-label={`${titulo} (ilustración)`}>
-          {children}
-        </svg>
+    <figure data-agent={`foto-${foto.id}`} className={`overflow-hidden rounded-xl border bg-white ${agent.on(`foto-${foto.id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}>
+      <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100">
+        {falla ? (
+          <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" role="img" aria-label={`${foto.titulo} (ilustración)`}>
+            {foto.id === 'rotulo' ? <Fachada /> : <Estantes />}
+          </svg>
+        ) : (
+          <img src={`${import.meta.env.BASE_URL}${foto.src}`} alt={foto.alt} onError={() => setFalla(true)} className="block h-full w-full object-cover" />
+        )}
         {estado === 'scan' && <span className="scan-line" aria-hidden />}
         {estado === 'ok' && (
-          <span className={`animate-rise absolute rounded-[4px] border-2 border-brand bg-brand/10 ${caja}`}>
-            <span className="num absolute -top-[9px] left-1 whitespace-nowrap rounded-sm bg-brand px-1 text-[8.5px] font-semibold leading-[13px] text-white">{etiqueta}</span>
+          <span className="animate-rise absolute rounded-[5px] border-2 border-white shadow-[0_0_0_2px_var(--brand-primary)]" style={foto.caja}>
+            <span className="absolute -top-[11px] left-1 whitespace-nowrap rounded bg-brand px-1.5 text-[10px] font-semibold leading-[17px] text-white">{foto.etiqueta}</span>
           </span>
         )}
-        <span className="num absolute bottom-1 right-1.5 rounded bg-black/55 px-1 text-[8px] leading-[13px] text-white">14/12/2026 10:1{id === 'rotulo' ? 0 : 1}</span>
+        <span className="num absolute bottom-1 right-1.5 rounded bg-black/60 px-1 text-[9px] leading-[15px] text-white">{foto.hora}</span>
       </div>
-      <figcaption className="flex items-center justify-between gap-2 px-2.5 py-1.5">
-        <span className="truncate text-[11.5px] font-medium text-ink">{titulo}</span>
-        {estado === 'ok' ? <Check size={13} strokeWidth={2.5} className="shrink-0 text-emerald-600" aria-label="Verificada" /> : <span className="shrink-0 text-[10.5px] text-zinc-400">Ilustración</span>}
+      <figcaption className="px-3 py-2">
+        <p className="flex items-center justify-between gap-2">
+          <span className="truncate text-[12.5px] font-semibold text-ink">{foto.titulo}</span>
+          {estado === 'ok' ? (
+            <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-emerald-700">
+              <Check size={13} strokeWidth={2.5} aria-hidden /> Revisada
+            </span>
+          ) : (
+            <span className="shrink-0 text-[11px] text-zinc-400">{estado === 'scan' ? 'Mirando…' : falla ? 'Ilustración' : 'Sin revisar'}</span>
+          )}
+        </p>
+        {vistos > 0 && (
+          <ul className="mt-1.5 space-y-1 border-t border-zinc-100 pt-1.5">
+            {foto.hallazgos.slice(0, vistos).map((h) => (
+              <li key={h} className="animate-rise flex items-start gap-1.5 text-[12px] leading-snug text-zinc-700">
+                <Check size={12} strokeWidth={2.5} className="mt-[3px] shrink-0 text-emerald-600" aria-hidden />
+                {h}
+              </li>
+            ))}
+          </ul>
+        )}
       </figcaption>
     </figure>
   )
 }
+
+const Fachada = () => (
+  <>
+    <rect width="240" height="180" fill="#DCE6F2" />
+    <rect y="136" width="240" height="44" fill="#B8BEC7" />
+    <rect x="18" y="20" width="204" height="118" fill="#EFE7DA" />
+    <rect x="34" y="24" width="172" height="38" rx="3" fill="#0B3D91" />
+    <text x="120" y="48" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">PAPELERÍA</text>
+    <rect x="34" y="74" width="96" height="64" fill="#C9D8E8" stroke="#8A97A6" />
+    {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+      <rect key={i} x={40 + (i % 4) * 22} y={82 + Math.floor(i / 4) * 26} width="16" height="18" rx="1.5" fill={['#F2C500', '#C8202F', '#1B4AA0', '#0F766E'][i % 4]} opacity="0.75" />
+    ))}
+    <rect x="150" y="74" width="46" height="64" fill="#7A5B3A" />
+    <circle cx="188" cy="106" r="2" fill="#E8D9B5" />
+  </>
+)
+
+const Estantes = () => (
+  <>
+    <rect width="240" height="180" fill="#F1ECE3" />
+    {[20, 62, 104].map((y, r) => (
+      <g key={y}>
+        <rect x="16" y={y + 32} width="208" height="4" fill="#8B6B45" />
+        {Array.from({ length: 11 }, (_, i) => (
+          <rect key={i} x={20 + i * 18.5} y={y + (i % 3) * 3} width="15" height={32 - (i % 3) * 3} rx="1.5" fill={['#1B4AA0', '#F2C500', '#C8202F', '#0F766E', '#7C3AED', '#A1A1AA'][(i + r * 2) % 6]} opacity="0.78" />
+        ))}
+      </g>
+    ))}
+    <rect x="0" y="150" width="240" height="30" fill="#B79A72" />
+  </>
+)
 
 function Spark({ serie, color = 'var(--brand-primary)', label }) {
   const W = 120

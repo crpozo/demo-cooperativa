@@ -9,6 +9,7 @@ import ComplianceTab from './tabs/ComplianceTab.jsx'
 import OperationsTab from './tabs/OperationsTab.jsx'
 import CommercialTab from './tabs/CommercialTab.jsx'
 import CollectionsTab from './tabs/CollectionsTab.jsx'
+import ShieldTab from './tabs/ShieldTab.jsx'
 import AgenciasTab from './tabs/AgenciasTab.jsx'
 import FieldTab from './tabs/FieldTab.jsx'
 
@@ -19,6 +20,7 @@ const VIEWS = {
   comercial: CommercialTab,
   cobranza: CollectionsTab,
   agencias: AgenciasTab,
+  escudo: ShieldTab,
   campo: FieldTab,
 }
 const SUBS = Object.fromEntries(NAV.filter((n) => n.sub).map((n) => [n.id, n.sub]))

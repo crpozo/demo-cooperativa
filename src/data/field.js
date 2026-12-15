@@ -4,21 +4,49 @@ export const VISTAS = [
 ]
 
 export const VISITA = {
-  etapas: ['Nota de voz', 'Fotos del negocio', 'Ficha en el Core', 'Flujo de caja'],
+  etapas: ['Nota de voz', 'Fotos del negocio', 'Ficha en el sistema', 'Cuentas del negocio'],
   impacto: { hoy: '2 horas digitando la visita al volver a la oficina', agentes: 'Ficha lista antes de salir del local' },
   voz: 'Visité la papelería en La Floresta, local propio, inventario visible de unos $6,500, atiende 2 empleados, ventas diarias promedio $140',
+  /**
+   * Fotos del oficial. `src` es relativo a `public/`; `caja` es la zona de la foto
+   * que el agente resalta (en % de la imagen: ajustar si se cambia la fotografía).
+   */
+  fotos: [
+    {
+      id: 'rotulo',
+      src: 'campo/fachada.jpg',
+      alt: 'Fachada de la papelería',
+      titulo: 'Foto 1 · Fachada del negocio',
+      hora: '14/12/2026 10:10',
+      mirando: 'Mirando la foto de la fachada: ¿existe el negocio y cómo se llama?',
+      etiqueta: 'Rótulo leído',
+      caja: { left: '19.5%', top: '10%', width: '72%', height: '15.5%' },
+      hallazgos: ['El rótulo dice «Papelería», como dictó el oficial', 'El local está abierto y atendiendo'],
+    },
+    {
+      id: 'inventario',
+      src: 'campo/interior.jpg',
+      alt: 'Interior de la papelería con estantes llenos de mercadería',
+      titulo: 'Foto 2 · Interior e inventario',
+      hora: '14/12/2026 10:11',
+      mirando: 'Mirando la foto del interior: ¿hay mercadería como dijo el oficial?',
+      etiqueta: 'Mercadería en estantes',
+      caja: { left: '3%', top: '11%', width: '94%', height: '57%' },
+      hallazgos: ['Estantes llenos de útiles y papelería', 'Coincide con los $6,500 de inventario que dictó el oficial'],
+    },
+  ],
   ficha: [
-    { id: 'negocio', label: 'Negocio', valor: 'Papelería El Politécnico', fuente: 'Foto · rótulo', ancho: 2 },
-    { id: 'ubicacion', label: 'Ubicación y tenencia', valor: 'La Floresta · local propio', fuente: 'Voz + GPS', ancho: 2 },
-    { id: 'inventario', label: 'Inventario', valor: '$6,500', fuente: 'Voz + foto', mono: true },
-    { id: 'empleados', label: 'Empleados', valor: '2', fuente: 'Voz', mono: true },
-    { id: 'ventas', label: 'Ventas diarias', valor: '$140', fuente: 'Voz', mono: true },
+    { id: 'negocio', label: 'Negocio', valor: 'Papelería', fuente: 'Sale de la voz y la foto del rótulo', ancho: 2 },
+    { id: 'ubicacion', label: 'Ubicación y tenencia', valor: 'La Floresta · local propio', fuente: 'Sale de la nota de voz y del GPS', ancho: 2 },
+    { id: 'inventario', label: 'Inventario', valor: '$6,500', fuente: 'Sale de la voz y la foto', mono: true },
+    { id: 'empleados', label: 'Empleados', valor: '2', fuente: 'Sale de la nota de voz', mono: true },
+    { id: 'ventas', label: 'Ventas diarias', valor: '$140', fuente: 'Sale de la nota de voz', mono: true },
   ],
   flujo: [
-    { k: 'Ventas mensuales (26 días)', v: '$3,640' },
-    { k: 'Costo de mercadería (45%)', v: '−$1,638' },
-    { k: 'Sueldos y gastos', v: '−$917' },
-    { k: 'Flujo neto estimado', v: '$1,085', total: true },
+    { k: 'Ventas del mes (26 días)', v: '$3,640', nota: 'Ventas del mes: $140 diarios por 26 días de atención son $3,640.' },
+    { k: 'Costo de la mercadería (45%)', v: '−$1,638', nota: 'Resta lo que cuesta reponer la mercadería vendida: $1,638.' },
+    { k: 'Sueldos y gastos', v: '−$917', nota: 'Resta los sueldos de los 2 empleados y los gastos del local: $917.' },
+    { k: 'Le queda cada mes', v: '$1,085', total: true, nota: 'Al negocio le quedan $1,085 libres cada mes.' },
   ],
 }
 

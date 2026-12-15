@@ -22,18 +22,18 @@ export default function CommercialTab() {
     const s = socio
     setCasos((c) => ({ ...c, [s.id]: {} }))
     agent.start(async (a) => {
-      a.stage(1, `Calculando la calificación de ${s.nombre}…`)
+      await a.stage(1, `Calculando la calificación de ${s.nombre}…`)
       await a.go(`fila-${s.id}`, 'calificando')
       await a.click()
       await a.wait(700)
 
-      a.stage(2, 'Eligiendo el producto según la calificación y el tarifario vigente…')
+      await a.stage(2, 'Eligiendo el producto según la calificación y el tarifario vigente…')
       await a.go(`prod-${s.id}`, 'calculando oferta')
       await a.wait(600)
       patch(s.id, { oferta: true })
       await a.wait(600)
 
-      a.stage(3, 'Escribiendo el mensaje personalizado de WhatsApp…')
+      await a.stage(3, 'Escribiendo el mensaje personalizado de WhatsApp…')
       await a.go('redactor', 'escribiendo')
       await a.click()
       await a.type(s.mensaje, (t) => patch(s.id, { composer: t }), 1900)
@@ -43,7 +43,7 @@ export default function CommercialTab() {
       patch(s.id, { borrador: 2 })
       await a.wait(600)
 
-      a.stage(4, 'Preparando el envío…')
+      await a.stage(4, 'Preparando el envío…')
       a.hide()
       if (a.perms().auto) {
         patch(s.id, { decision: 'auto' })

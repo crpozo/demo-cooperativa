@@ -8,11 +8,12 @@ import { PageHeader } from './ui.jsx'
 export default function AgentHeader({ agent, title, description, stages, impact, onPlay, extra }) {
   const { phase, stage, status } = agent.state
   const running = phase === 'running'
-  const again = phase === 'awaiting' || phase === 'done'
+  const paused = phase === 'paused'
+  const again = phase === 'awaiting' || phase === 'done' || paused
   const estado = (i) => {
     if (phase === 'done') return 'done'
     if (phase === 'idle') return 'todo'
-    if (i < stage) return 'done'
+    if (i < stage || (paused && i === stage)) return 'done'
     if (i === stage) return phase === 'awaiting' ? 'wait' : 'active'
     return 'todo'
   }
@@ -39,10 +40,10 @@ export default function AgentHeader({ agent, title, description, stages, impact,
               type="button"
               onClick={onPlay}
               disabled={running || !!agent.blocked}
-              className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-brand px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${paused ? 'border border-zinc-200 bg-white text-ink hover:bg-zinc-50' : 'bg-brand text-white hover:bg-zinc-800'}`}
             >
               {running ? <Loader2 size={14} className="animate-spin" aria-hidden /> : again ? <RotateCcw size={14} aria-hidden /> : <Play size={14} aria-hidden />}
-              {running ? 'Agente trabajando' : again ? 'Repetir' : 'Ver al agente trabajar'}
+              {running ? 'Agente trabajando' : paused ? 'Reiniciar' : again ? 'Repetir' : 'Ver al agente trabajar'}
             </button>
           </div>
         }
@@ -80,14 +81,36 @@ export default function AgentHeader({ agent, title, description, stages, impact,
               )
             })}
           </ol>
-          <p className="mt-2 flex min-w-0 items-center gap-2 px-1 text-[12.5px] text-zinc-600" role="status" aria-live="polite">
-            <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                agent.blocked ? 'bg-zinc-300' : running ? 'animate-pulse-dot bg-brand' : phase === 'awaiting' ? 'animate-pulse-dot bg-amber-500' : phase === 'done' ? 'bg-emerald-500' : 'bg-zinc-300'
-              }`}
-            />
-            <span className="truncate">{line}</span>
-          </p>
+          {paused ? (
+            <div className="animate-rise mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2.5" role="status" aria-live="polite">
+              <p className="min-w-0 flex-1 basis-[260px] text-[14px] leading-snug text-ink">
+                <span className="mr-1.5 font-semibold text-emerald-700">
+                  Paso {stage} de {stages.length} listo.
+                </span>
+                {status}
+              </p>
+              <button type="button" onClick={agent.next} autoFocus className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-brand px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-brand-dark">
+                Siguiente: {stages[stage]}
+                <ArrowRight size={14} aria-hidden />
+              </button>
+            </div>
+          ) : (
+            <p className="mt-2.5 flex min-w-0 items-start gap-2 px-1 text-[14px] leading-snug text-zinc-700" role="status" aria-live="polite">
+              <span
+                className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${
+                  agent.blocked ? 'bg-zinc-300' : running ? 'animate-pulse-dot bg-brand' : phase === 'awaiting' ? 'animate-pulse-dot bg-amber-500' : phase === 'done' ? 'bg-emerald-500' : 'bg-zinc-300'
+                }`}
+              />
+              <span className="min-w-0">
+                {running && (
+                  <span className="mr-1.5 font-semibold text-brand">
+                    Paso {stage} de {stages.length}.
+                  </span>
+                )}
+                {line}
+              </span>
+            </p>
+          )}
         </div>
 
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5">

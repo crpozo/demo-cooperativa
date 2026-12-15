@@ -49,7 +49,7 @@ export default function CreditTab() {
         setListos((s) => ({ ...s, [id]: true }))
       }
 
-      a.stage(1, 'Recibiendo los documentos del socio por WhatsApp…')
+      await a.stage(1, 'Recibiendo los documentos del socio por WhatsApp…')
       await a.go('telefono', 'leyendo chat')
       setTyping('out')
       await a.wait(700)
@@ -66,13 +66,13 @@ export default function CreditTab() {
       for (const d of DOCUMENTOS) {
         const planilla = d.id === 'planilla'
         if (planilla && !CON_PLANILLA) {
-          a.stage(2, 'Planilla no disponible: falta código dactilar o autorización de datos')
+          await a.stage(2, 'Planilla no disponible: falta código dactilar o autorización de datos')
           await a.go('doc-planilla', 'sin acceso')
           setDoc(d.id)
           await a.wait(1200)
           continue
         }
-        a.stage(2, planilla ? 'Código dactilar y autorización de datos verificados: consultando la planilla…' : `OCR: leyendo ${d.nombre}…`)
+        await a.stage(2, planilla ? 'Código dactilar y autorización de datos verificados: consultando la planilla…' : `OCR: leyendo ${d.nombre}…`)
         await a.go(`doc-${d.id}`, planilla ? 'consultando' : 'abriendo')
         await a.click()
         setDoc(d.id)
@@ -91,14 +91,14 @@ export default function CreditTab() {
       a.say('Calculando cuota y capacidad de pago…')
       for (const id of CALCULADOS) await escribir(id, 'calculando')
 
-      a.stage(3, 'Calculando Scoring Dual: buró y comportamiento transaccional…')
+      await a.stage(3, 'Calculando Scoring Dual: buró y comportamiento transaccional…')
       await a.go('scoring', 'calculando')
       setScores({ buro: SCORES.buro.valor })
       await a.wait(800)
       setScores({ buro: SCORES.buro.valor, ia: SCORES.ia.valor })
       await a.wait(1000)
 
-      a.stage(4, 'Registrando la propuesta en el Core Bancario…')
+      await a.stage(4, 'Registrando la propuesta en el Core Bancario…')
       a.hide()
       await a.wait(450)
       if (a.perms().auto) {

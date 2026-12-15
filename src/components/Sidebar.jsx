@@ -7,7 +7,7 @@ import { PERMISOS, useAgentShell } from '../agent/AgentContext.jsx'
 const seccion = 'px-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-white/50'
 
 export default function Sidebar({ active, onChange, collapsed, open, onClose }) {
-  const { perms, toggle } = useAgentShell()
+  const { perms, toggle, guiado, toggleGuiado } = useAgentShell()
   const slim = collapsed && !open
   return (
     <>
@@ -77,6 +77,11 @@ export default function Sidebar({ active, onChange, collapsed, open, onClose }) 
                 </li>
               ))}
             </ul>
+            <p className={`${seccion} pb-2 pt-3`}>Presentación</p>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-3">
+              <span className="text-[12.5px] leading-snug text-white/85">Avanzar paso a paso</span>
+              <Switch checked={guiado} onChange={toggleGuiado} label="Avanzar paso a paso" />
+            </div>
             <p className="px-2.5 pt-3 text-[11px] text-white/50">Prototipo conceptual · Datos simulados</p>
           </div>
         )}

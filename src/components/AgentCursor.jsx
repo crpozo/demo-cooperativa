@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { useAgentShell } from '../agent/AgentContext.jsx'
+import { VIAJE_CURSOR, useAgentShell } from '../agent/AgentContext.jsx'
 
 const visible = (target) => [...document.querySelectorAll(`[data-agent="${target}"]`)].find((el) => el.offsetParent !== null)
 
@@ -37,8 +37,8 @@ export default function AgentCursor({ demoId, role }) {
   if (!active || !pos) return null
   return (
     <div
-      className="pointer-events-none fixed left-0 top-0 z-[70] transition-transform duration-[420ms] ease-[cubic-bezier(0.22,0.8,0.24,1)] will-change-transform"
-      style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
+      className="pointer-events-none fixed left-0 top-0 z-[70] transition-transform ease-[cubic-bezier(0.22,0.8,0.24,1)] will-change-transform"
+      style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, transitionDuration: `${Math.round(VIAJE_CURSOR * 0.9)}ms` }}
       aria-hidden
     >
       {active.clicks > 0 && <span key={active.clicks} className="cursor-click absolute -left-3 -top-3 h-6 w-6 rounded-full border-2 border-brand" />}
