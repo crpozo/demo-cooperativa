@@ -16,9 +16,9 @@ export default function Sidebar({ active, onChange, collapsed, open, onClose, on
         aria-label="Navegación principal"
       >
         <div className="border-b border-white/10">
-          <div className={`flex h-[56px] items-center justify-between gap-2 bg-white ${slim ? 'justify-center px-1.5' : 'px-4'}`}>
+          <div className={`flex h-[64px] items-center justify-between gap-2 ${slim ? 'justify-center px-1.5' : 'px-4'}`}>
             <Logo compact={slim} subtitle="Agentes de IA" />
-            <button type="button" onClick={onClose} aria-label="Cerrar menú" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-zinc-100 lg:hidden">
+            <button type="button" onClick={onClose} aria-label="Cerrar menú" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/70 hover:bg-white/10 lg:hidden">
               <X size={16} strokeWidth={1.75} aria-hidden />
             </button>
           </div>

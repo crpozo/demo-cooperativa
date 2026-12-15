@@ -1,21 +1,16 @@
 import { useState } from 'react'
 
 /**
- * Marca COAC Politécnica. Carga /public/logo-coac.png; si no existe,
+ * Marca COAC Politécnica. Carga /public/logo-coac.svg; si no existe,
  * usa un monograma con el color institucional y el nombre en texto.
  */
 export default function Logo({ compact = false, subtitle }) {
   const [failed, setFailed] = useState(false)
   if (!failed) {
+    // Logo oficial (texto en blanco): va sobre el azul oscuro. Compacto: solo el isotipo, a la izquierda del archivo.
     return (
-      <span className="flex min-w-0 items-center gap-2.5">
-        <img
-          src={`${import.meta.env.BASE_URL}logo-coac.png`}
-          alt="COAC Politécnica"
-          className={compact ? 'h-8 w-8 object-contain' : 'h-8 w-auto max-w-[120px] object-contain'}
-          onError={() => setFailed(true)}
-        />
-        {!compact && subtitle && <span className="truncate text-[13.5px] text-muted">{subtitle}</span>}
+      <span className={`block shrink-0 overflow-hidden ${compact ? 'h-9 w-[34px]' : 'h-10'}`}>
+        <img src={`${import.meta.env.BASE_URL}logo-coac.svg`} alt="Cooperativa de Ahorro y Crédito Politécnica" className="h-full w-auto max-w-none" onError={() => setFailed(true)} />
       </span>
     )
   }

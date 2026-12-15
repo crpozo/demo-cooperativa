@@ -51,7 +51,7 @@ export default function App() {
 
       <div className={`min-h-screen transition-[padding] duration-200 ${collapsed ? 'lg:pl-[64px]' : 'lg:pl-[240px]'}`}>
         <div className="min-h-screen">
-          <header className="sticky top-0 z-30 flex h-[56px] items-center gap-3 border-b border-line bg-white px-3 sm:px-6">
+          <header className="sticky top-0 z-30 flex h-[64px] items-center gap-3 border-b border-line bg-white px-3 sm:px-6">
             <button type="button" onClick={toggleSidebar} aria-label="Mostrar u ocultar menú" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-zinc-600 transition-colors hover:bg-subtle hover:text-ink">
               <PanelLeft size={18} strokeWidth={1.75} aria-hidden />
             </button>
