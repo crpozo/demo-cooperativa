@@ -189,7 +189,7 @@ export function LineaTecnica({ demo }) {
       <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
         <div>
           <h2 className="text-[14.5px] font-semibold text-ink">Detalle técnico</h2>
-          <p className="text-[12.5px] text-muted">{flujo.vivo ? 'Eventos reales de la llamada; las consultas usan datos de la demo.' : 'Llamadas a herramientas simuladas: no se consulta ningún sistema real.'}</p>
+          <p className="text-[12.5px] text-muted">{flujo.vivo || lista.some((x) => x.vivo) ? 'Eventos reales de la llamada; las consultas usan datos de la demo.' : 'Llamadas a herramientas simuladas: no se consulta ningún sistema real.'}</p>
         </div>
         <button type="button" onClick={toggleTecnico} className="h-8 shrink-0 rounded-lg border border-line px-2.5 text-[13px] font-medium text-ink hover:bg-subtle">
           Ocultar

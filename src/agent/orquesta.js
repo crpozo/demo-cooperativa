@@ -125,7 +125,6 @@ export const FLUJOS = {
   llamada: {
     pide: 'Cuota vencida de Jorge',
     persona: 'Gestor de cobranza',
-    vivo: true,
     etapas: [
       { agentes: ['atencion'], continuo: true, recibe: 'La voz del socio por teléfono', hace: 'El agente de atención conversa con el socio por voz.', usa: 'Llamada telefónica', resultado: 'Conversación en curso.', herramienta: 'voz.conversar', fuente: 'Micrófono y voz sintetizada' },
       { agentes: ['seguimiento'], recibe: 'El motivo del atraso', hace: 'El agente de seguimiento consultó el historial y la política de tolerancia.', usa: 'Historial de pagos', resultado: 'Sabe hasta qué fecha puede acordar el pago.', herramienta: 'consultar_historial', fuente: 'Datos de la demo' },
