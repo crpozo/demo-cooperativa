@@ -40,6 +40,29 @@ export const ROII = {
   senales: ['Montos idénticos bajo el umbral de reporte', 'Rotación entre 4 ventanillas', 'Sin coincidencias en listas de control', 'No se contactó a la socia para no alertarla'],
 }
 
+/** Reporte interno para la Oficial de Cumplimiento (valores simulados). */
+export const REPORTE_OFICIAL = {
+  numero: 'RC-2026-12-02',
+  para: 'Oficial de Cumplimiento',
+  periodo: '08 al 12 de diciembre de 2026',
+  cifras: [
+    { k: 'Operaciones monitoreadas', v: '48,216' },
+    { k: 'Operaciones inusuales', v: '9' },
+    { k: 'Casos para su revisión', v: '3' },
+    { k: 'Monto observado', v: 'USD 27,940' },
+  ],
+  casos: [
+    { id: 'ALR-2026-0312', socio: 'Rosa Amelia Guamán', agencia: 'Matriz Quito', tipologia: 'Fraccionamiento', monto: 11100, estado: 'Borrador ROII listo', tone: 'red' },
+    { id: 'ALR-2026-0309', socio: 'Kléber Zambrano', agencia: 'Guayaquil', tipologia: 'Efectivo sobre su perfil', monto: 9840, estado: 'Pedir justificación', tone: 'amber' },
+    { id: 'ALR-2026-0305', socio: 'Fernando Quezada', agencia: 'Cuenca', tipologia: 'Transferencias recurrentes a terceros', monto: 7000, estado: 'Seguimiento 30 días', tone: 'neutral' },
+  ],
+  acciones: [
+    'Revisar y firmar el borrador ROII del caso ALR-2026-0312; el término de 4 días vence el 16/12/2026.',
+    'Solicitar al oficial de cuenta la justificación del origen de fondos del caso ALR-2026-0309.',
+    'Mantener el monitoreo reforzado del caso ALR-2026-0305 y reevaluarlo en 30 días.',
+  ],
+}
+
 export const PREGUNTAS = [
   {
     id: 'limite',

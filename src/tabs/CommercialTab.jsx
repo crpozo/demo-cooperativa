@@ -4,10 +4,10 @@ import AgentHeader from '../components/Pipeline.jsx'
 import Phone from '../components/Phone.jsx'
 import { Approval, Card, CardHeader, Pill } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
-import { ETAPAS, IMPACTO, SOCIOS } from '../data/commercial.js'
+import { ESCALA, ETAPAS, IMPACTO, SOCIOS, nivel } from '../data/commercial.js'
 import { fmtUSD } from '../lib/format.js'
 
-const COLS = 'grid grid-cols-[minmax(150px,1.1fr)_70px_minmax(170px,1.5fr)_minmax(150px,1fr)] items-center gap-x-3 px-4'
+const COLS = 'grid grid-cols-[minmax(140px,1.2fr)_96px_112px_68px_112px_minmax(150px,1.2fr)] items-center gap-x-5 px-4'
 const CON_SENAL = SOCIOS.filter((s) => s.producto)
 
 export default function CommercialTab() {
@@ -22,12 +22,12 @@ export default function CommercialTab() {
     const s = socio
     setCasos((c) => ({ ...c, [s.id]: {} }))
     agent.start(async (a) => {
-      a.stage(1, `Analizando la señal de ${s.nombre}…`)
-      await a.go(`fila-${s.id}`, 'analizando señal')
+      a.stage(1, `Calculando la calificación de ${s.nombre}…`)
+      await a.go(`fila-${s.id}`, 'calificando')
       await a.click()
       await a.wait(700)
 
-      a.stage(2, 'Calculando la oferta con el tarifario vigente…')
+      a.stage(2, 'Eligiendo el producto según la calificación y el tarifario vigente…')
       await a.go(`prod-${s.id}`, 'calculando oferta')
       await a.wait(600)
       patch(s.id, { oferta: true })
@@ -71,22 +71,25 @@ export default function CommercialTab() {
 
   return (
     <div className="space-y-4">
-      <AgentHeader agent={agent} onPlay={play} title="Radar de socios" description="Señales detectadas por IA en el comportamiento transaccional · 3 socios priorizados hoy" stages={ETAPAS} impact={IMPACTO} />
+      <AgentHeader agent={agent} onPlay={play} title="Calificación de socios" description={`Score de cada socio y producto más conveniente según sus condiciones · ${CON_SENAL.length} socios con oferta hoy`} stages={ETAPAS} impact={IMPACTO} />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_292px]">
+      <div className="grid items-start gap-4 min-[1400px]:grid-cols-[minmax(0,1fr)_292px]">
         <Card className="min-w-0">
-          <CardHeader title="Socios priorizados" description="Elija un socio y pulse «Ver al agente trabajar»" />
+          <CardHeader title="Socios calificados" description={`Calificación de 0 a ${ESCALA.max} · Elija un socio con oferta y pulse «Ver al agente trabajar»`} />
           <div className="overflow-x-auto">
-            <div className="min-w-[600px]" role="table" aria-label="Radar de socios">
+            <div className="min-w-[800px]" role="table" aria-label="Calificación de socios">
               <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
                 <span>Socio</span>
+                <span>Agencia</span>
+                <span>Oficial de cuenta</span>
                 <span className="text-right">Saldo</span>
-                <span>Señal detectada</span>
+                <span className="text-right">Calificación del cliente</span>
                 <span>Producto sugerido</span>
               </div>
               {SOCIOS.map((s) => {
                 const on = s.id === sel
                 const c = casos[s.id]
+                const nv = nivel(s.score)
                 return (
                   <button
                     key={s.id}
@@ -105,19 +108,20 @@ export default function CommercialTab() {
                       <span className="block truncate text-[13px] font-medium text-ink">{s.nombre}</span>
                       <span className="line-clamp-2 text-[11.5px] leading-snug text-muted">{s.perfil}</span>
                     </span>
+                    <span className="text-zinc-700">{s.agencia}</span>
+                    <span className="text-zinc-700">{s.oficial}</span>
                     <span className="num text-right text-ink">{fmtUSD(s.saldo)}</span>
-                    <span className="min-w-0">
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className={s.producto ? 'font-medium text-ink' : 'text-zinc-400'}>{s.senal.label}</span>
-                        <span className={`num text-[11.5px] ${s.producto ? 'text-zinc-700' : 'text-zinc-300'}`}>{s.senal.valor}</span>
+                    <span className="text-right">
+                      <span className="num text-[17px] font-semibold leading-none text-ink">{s.score}</span>
+                      <span className="num text-[11px] text-muted"> / {ESCALA.max}</span>
+                      <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-zinc-100">
+                        <span className={`ml-auto block h-full rounded-full ${nv.color}`} style={{ width: `${s.score}%` }} />
                       </span>
-                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-zinc-100">
-                        <span className={`block h-full rounded-full ${s.senal.color}`} style={{ width: `${s.senal.pct}%` }} />
-                      </span>
-                      {s.detalle && <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{s.detalle}</span>}
+                      <span className={`mt-1 block text-[11px] font-medium ${nv.texto}`}>{nv.label}</span>
                     </span>
                     <span data-agent={`prod-${s.id}`} className={`min-w-0 rounded-md ${agent.on(`prod-${s.id}`) ? 'agent-focus' : ''}`}>
-                      {s.producto ? <Pill tone={s.tone}>{s.producto}</Pill> : <span className="text-zinc-300">—</span>}
+                      {s.producto ? <Pill tone={s.tone}>{s.producto}</Pill> : <span className="text-[11.5px] text-zinc-400">Sin oferta por ahora</span>}
+                      {s.motivo && <span className="mt-1 block text-[11px] leading-snug text-muted">{s.motivo}</span>}
                       {c?.oferta && <span className="animate-rise mt-1 block text-[11px] leading-snug text-zinc-600">{s.oferta.detalle}</span>}
                     </span>
                   </button>
@@ -127,7 +131,7 @@ export default function CommercialTab() {
           </div>
         </Card>
 
-        <div className="space-y-3">
+        <div className="grid items-start gap-3 md:grid-cols-[292px_minmax(0,1fr)] min-[1400px]:grid-cols-1">
           <div data-agent="telefono-asesor">
             <Phone name={socio.nombre} initials={socio.iniciales} status="socio · WhatsApp Business" messages={mensajes} composer={caso.composer ?? ''} composerAgentId="redactor" scrollKey={`${caso.borrador}-${caso.decision}-${caso.respuesta}`} className="h-[500px] max-w-[292px]">
               {caso.borrador >= 2 && caso.decision !== 'rejected' && !caso.respuesta && (
@@ -149,6 +153,7 @@ export default function CommercialTab() {
             </Phone>
           </div>
 
+          <div className="space-y-3">
           {caso.borrador >= 2 && (
             <p className="flex items-start gap-1.5 text-[11.5px] leading-snug text-muted">
               <Lock size={12} className="mt-0.5 shrink-0" aria-hidden /> {socio.nota}
@@ -164,6 +169,7 @@ export default function CommercialTab() {
               done="En la bandeja del asesor (envío simulado). Pulse una respuesta rápida para simular al socio."
             />
           )}
+          </div>
         </div>
       </div>
     </div>

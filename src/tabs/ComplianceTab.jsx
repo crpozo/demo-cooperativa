@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Check, Flag, Search } from 'lucide-react'
+import { BookOpen, Check, FileText, Flag, Search } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
 import CoreWindow from '../components/CoreWindow.jsx'
-import { Approval, Card, CardHeader, Modal, Pill } from '../components/ui.jsx'
+import { Approval, Button, Card, CardHeader, Modal, Pill, Stamp } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
-import { ALERTA, ETAPAS, IMPACTO, MOVIMIENTOS, NOTA_CITA, PREGUNTAS, ROII } from '../data/compliance.js'
+import { ALERTA, ETAPAS, IMPACTO, MOVIMIENTOS, NOTA_CITA, PREGUNTAS, REPORTE_OFICIAL as RO, ROII } from '../data/compliance.js'
 import { fmtUSD } from '../lib/format.js'
 
 const COLS = 'grid grid-cols-[98px_minmax(0,1fr)_88px_124px] items-center gap-x-3 px-3.5'
-const CORE_TABS = [{ id: 'mov', label: 'Movimientos' }, { id: 'per', label: 'Perfil del socio' }, { id: 'ale', label: 'Alertas', count: 1 }]
+const CORE_TABS = [{ id: 'mov', label: 'Movimientos' }, { id: 'per', label: 'Perfil del socio' }, { id: 'rep', label: 'Reportes', count: 1 }]
 const SOSPECHOSOS = MOVIMIENTOS.filter((m) => m.sospechoso)
 
 export default function ComplianceTab() {
@@ -144,6 +144,8 @@ export default function ComplianceTab() {
         </div>
       </div>
 
+      <ReporteOficial />
+
       <Normativa />
     </div>
   )
@@ -265,6 +267,106 @@ function Reporte({ roii, decision, agent }) {
         )}
       </footer>
     </article>
+  )
+}
+
+/** Reporte interno dirigido a la Oficial de Cumplimiento: se genera y se lee en pantalla. */
+function ReporteOficial() {
+  const [estado, setEstado] = useState('idle') // idle | generando | listo
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const generar = () => {
+    setEstado('generando')
+    timer.current = setTimeout(() => setEstado('listo'), 1100)
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title="Reporte para la Oficial de Cumplimiento"
+        description="Resume las operaciones inusuales del periodo y lo que requiere su decisión"
+        right={
+          <Button icon={FileText} loading={estado === 'generando'} onClick={generar}>
+            {estado === 'generando' ? 'Generando' : estado === 'listo' ? 'Generar de nuevo' : 'Generar reporte'}
+          </Button>
+        }
+      />
+      {estado !== 'listo' ? (
+        <p className="px-5 py-6 text-center text-[12.5px] text-muted">
+          {estado === 'generando' ? 'El agente está consolidando las operaciones del periodo…' : 'Pulse «Generar reporte» para verlo aquí. Nada se envía fuera de la Cooperativa.'}
+        </p>
+      ) : (
+        <article className="animate-rise p-5">
+          <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-ink pb-3">
+            <div className="min-w-0">
+              <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.12em] text-muted">Reporte interno · Datos simulados</p>
+              <h3 className="mt-0.5 font-display text-[15px] font-semibold leading-tight text-ink">Operaciones inusuales del periodo</h3>
+              <p className="mt-0.5 text-[12px] text-muted">
+                Para: <span className="font-medium text-ink">{RO.para}</span> · De: Agente de monitoreo transaccional · Periodo: {RO.periodo}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <p className="whitespace-nowrap text-right">
+                <span className="block font-mono text-[9.5px] uppercase tracking-wider text-muted">Reporte</span>
+                <span className="num text-[12.5px] font-semibold text-ink">{RO.numero}</span>
+              </p>
+              <Stamp tone="amber">Para revisión de la Oficial</Stamp>
+            </div>
+          </header>
+
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-b border-zinc-200 py-3.5 md:grid-cols-4">
+            {RO.cifras.map((c) => (
+              <div key={c.k}>
+                <dt className="font-mono text-[9.5px] uppercase tracking-wider text-muted">{c.k}</dt>
+                <dd className="num text-[18px] font-semibold leading-tight text-ink">{c.v}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="overflow-x-auto py-3.5">
+            <table className="w-full min-w-[640px] text-left text-[12.5px]">
+              <thead>
+                <tr className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                  <th className="pb-1.5 pr-4 font-medium">Caso</th>
+                  <th className="pb-1.5 pr-4 font-medium">Socio</th>
+                  <th className="pb-1.5 pr-4 font-medium">Agencia</th>
+                  <th className="pb-1.5 pr-4 font-medium">Tipología</th>
+                  <th className="pb-1.5 pr-4 text-right font-medium">Monto</th>
+                  <th className="pb-1.5 font-medium">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RO.casos.map((c) => (
+                  <tr key={c.id} className="border-t border-zinc-100">
+                    <td className="num py-2 pr-4 text-[11.5px] text-zinc-600">{c.id}</td>
+                    <td className="py-2 pr-4 font-medium text-ink">{c.socio}</td>
+                    <td className="py-2 pr-4 text-zinc-700">{c.agencia}</td>
+                    <td className="py-2 pr-4 text-zinc-700">{c.tipologia}</td>
+                    <td className="num py-2 pr-4 text-right text-ink">{fmtUSD(c.monto)}</td>
+                    <td className="py-2">
+                      <Pill tone={c.tone}>{c.estado}</Pill>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="border-t border-zinc-200 pt-3">
+            <p className="font-mono text-[9.5px] uppercase tracking-wider text-muted">Acciones que requieren su decisión</p>
+            <ol className="mt-1.5 space-y-1.5">
+              {RO.acciones.map((a, i) => (
+                <li key={a} className="flex items-start gap-2 text-[12.5px] leading-snug text-zinc-700">
+                  <span className="num mt-px grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand text-[9.5px] font-semibold text-white">{i + 1}</span>
+                  {a}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </article>
+      )}
+    </Card>
   )
 }
 

@@ -1,6 +1,6 @@
 export const VISTAS = [
   { id: 'visita', label: 'Visita de campo' },
-  { id: 'comite', label: 'Comité y actas SEPS' },
+  { id: 'indicadores', label: 'Indicadores financieros' },
 ]
 
 export const VISITA = {
@@ -22,23 +22,17 @@ export const VISITA = {
   ],
 }
 
-export const COMITE = {
-  etapas: ['5 solicitudes', 'Garantías', 'Concentración', 'Acta SEPS'],
-  impacto: { hoy: 'Acta redactada a mano 2 días después del comité', agentes: 'Borrador listo al cerrar la sesión' },
-  sesion: '048-2026',
-  solicitudes: [
-    { id: 'SOL-4817', socio: 'Carlos Mendoza', sector: 'Comercio', monto: 4500, garantia: 'Garante solidario', propuesta: 'Aprobar' },
-    { id: 'SOL-4822', socio: 'Ana Lucía Toapanta', sector: 'Comercio', monto: 12000, garantia: 'Prendaria', propuesta: 'Aprobar' },
-    { id: 'SOL-4825', socio: 'Segundo Chicaiza', sector: 'Transporte', monto: 15000, garantia: 'Prendaria', propuesta: 'Aprobar' },
-    { id: 'SOL-4829', socio: 'Mariana Cevallos', sector: 'Comercio', monto: 9000, garantia: 'Garante solidario', propuesta: 'Con observación', alerta: true },
-    { id: 'SOL-4831', socio: 'Diego Yánez', sector: 'Servicios', monto: 8000, garantia: 'Garante solidario', propuesta: 'Aprobar' },
+/** Indicadores financieros (valores simulados). `serie`: últimos 6 meses, el último es el valor actual. */
+export const INDICADORES = {
+  corte: '30 nov 2026',
+  meses: ['Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov'],
+  colocacion: { monto: 1284500, meta: 1400000, operaciones: 312, serie: [1050000, 1120000, 1095000, 1210000, 1245000, 1284500] },
+  lista: [
+    { id: 'mora', label: 'Mora', detalle: 'Cartera en riesgo sobre cartera total', valor: 4.62, serie: [5.1, 4.98, 4.91, 4.8, 4.71, 4.62], ref: 'Límite interno 5.00%', menorEsMejor: true, limite: 5 },
+    { id: 'retencion', label: 'Retención', detalle: 'Socios activos que se mantienen en 12 meses', valor: 93.4, d: 1, serie: [92.1, 92.4, 92.6, 93.0, 93.1, 93.4], ref: 'Meta 92.0%', limite: 92 },
+    { id: 'solvencia', label: 'Suficiencia patrimonial', detalle: 'Solvencia: patrimonio técnico sobre activos ponderados por riesgo', valor: 17.85, serie: [17.2, 17.35, 17.4, 17.6, 17.7, 17.85], ref: 'Mínimo 9.00%', limite: 9 },
+    { id: 'liquidez', label: 'Liquidez', detalle: 'Fondos disponibles sobre depósitos de corto plazo', valor: 24.3, serie: [22.8, 23.1, 23.9, 23.6, 24.0, 24.3], ref: 'Meta 20.00%', limite: 20 },
+    { id: 'cobertura', label: 'Cobertura de provisiones', detalle: 'Provisiones sobre cartera improductiva', valor: 128.6, d: 1, serie: [118.2, 120.5, 122.0, 124.8, 126.9, 128.6], ref: 'Mínimo 100.0%', limite: 100 },
+    { id: 'rentabilidad', label: 'Rentabilidad', detalle: 'ROE: resultado del ejercicio sobre patrimonio promedio', valor: 6.84, serie: [6.1, 6.25, 6.4, 6.55, 6.7, 6.84], ref: 'Meta 6.00%', limite: 6 },
   ],
-  garantias: [
-    { tipo: 'Garante solidario', n: 3, monto: 21500 },
-    { tipo: 'Prendaria', n: 2, monto: 27000 },
-  ],
-  concentracion: { sector: 'Comercio', pct: 52.6, limite: 50, monto: 25500 },
-  observacion:
-    'El sector comercio concentra el 52.6% del monto de la sesión (USD 25,500), sobre el límite interno de 50%. Se propone aprobar SOL-4829 con la observación de registrar la excepción y dar seguimiento trimestral.',
-  citas: ['Normativa SEPS Seg. 2 Art. 18', 'Manual de Crédito Sec. 3.4', 'Política de concentración Sec. 2.3'],
 }

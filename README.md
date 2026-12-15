@@ -18,7 +18,7 @@ npm run build    # genera dist/
 ## Personalización de marca
 
 - **Logo:** coloque el archivo en `public/logo-coac.png`. Mientras no exista, se muestra un wordmark tipográfico.
-- **Color institucional:** edite `--brand-primary` en `src/index.css` (por defecto `#0B3D91`).
+- **Color institucional:** edite `--brand-primary` en `src/index.css` (por defecto `#0A2D5C`; el acento rojo es `--brand-accent`).
 
 ## Estructura
 
@@ -28,7 +28,8 @@ src/
   components/   Sidebar, cursor del agente, ventana del Core, pipeline, teléfono WhatsApp,
                 documentos con OCR, gráfico y primitivas de UI
   tabs/         Core operativo: Crédito, Cumplimiento, Operación y Gerencia, Comercial
-                Expansión: Cobranza y Voz, Escudo Anti-Estafas, Campo y Comité
+                Agencias (listado nacional y búsqueda de socios)
+                Expansión: Cobranza y Voz, Campo e Indicadores
   data/         Datos mock de cada solución
   lib/          Formato de montos, cálculo de cuotas y contador animado
 ```
