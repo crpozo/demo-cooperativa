@@ -2,8 +2,12 @@
  * Transcripción en vivo con AssemblyAI (streaming v3, español).
  * El navegador pide un token temporal a TOKEN_URL (la clave real nunca llega aquí),
  * abre el WebSocket y envía el micrófono en PCM de 16 kHz.
+ *
+ * TOKEN_URL es la Lambda de tokens de la demo TreeHouse (lee la clave de SSM y solo admite
+ * los orígenes crpozo.github.io y localhost:5173). Es una URL pública, no un secreto;
+ * se puede cambiar con VITE_ASSEMBLY_TOKEN_URL.
  */
-export const TOKEN_URL = import.meta.env.VITE_ASSEMBLY_TOKEN_URL || (import.meta.env.DEV ? '/api/assembly-token' : '')
+export const TOKEN_URL = import.meta.env.VITE_ASSEMBLY_TOKEN_URL || 'https://u36duk7d77uu74apegzzf2rj6a0bijag.lambda-url.us-east-1.on.aws/api/voice-token'
 export const VOZ_REAL = Boolean(TOKEN_URL) && typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 const WS = 'wss://streaming.assemblyai.com/v3/ws'

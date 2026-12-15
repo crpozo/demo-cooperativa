@@ -9,6 +9,7 @@ import ComplianceTab from './tabs/ComplianceTab.jsx'
 import OperationsTab from './tabs/OperationsTab.jsx'
 import CommercialTab from './tabs/CommercialTab.jsx'
 import CollectionsTab from './tabs/CollectionsTab.jsx'
+import CallTab from './tabs/CallTab.jsx'
 import ShieldTab from './tabs/ShieldTab.jsx'
 import AgenciasTab from './tabs/AgenciasTab.jsx'
 import FieldTab from './tabs/FieldTab.jsx'
@@ -18,6 +19,7 @@ const VIEWS = {
   cumplimiento: ComplianceTab,
   operacion: OperationsTab,
   comercial: CommercialTab,
+  llamada: CallTab,
   cobranza: CollectionsTab,
   agencias: AgenciasTab,
   escudo: ShieldTab,

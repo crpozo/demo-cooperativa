@@ -25,11 +25,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-        env:
-          # Servicio de tokens temporales de AssemblyAI (voz real en «Atención por nota de voz»).
-          # Es la Lambda de la demo TreeHouse, que ya admite este origen; es una URL pública, no un secreto.
-          # Se puede cambiar con la variable ASSEMBLY_TOKEN_URL del repositorio.
-          VITE_ASSEMBLY_TOKEN_URL: ${{ vars.ASSEMBLY_TOKEN_URL || 'https://u36duk7d77uu74apegzzf2rj6a0bijag.lambda-url.us-east-1.on.aws/api/voice-token' }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
