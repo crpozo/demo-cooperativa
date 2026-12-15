@@ -25,6 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # URL de la Lambda de tokens (salida TokenUrl de infra/assembly-token/template.yaml).
+          # Variable del repositorio, no secreto: es una URL pública. Vacía = voz simulada.
+          VITE_ASSEMBLY_TOKEN_URL: ${{ vars.ASSEMBLY_TOKEN_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
