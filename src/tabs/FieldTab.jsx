@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { AlertTriangle, Check, MapPin } from 'lucide-react'
+import { Check, MapPin } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
 import CoreWindow from '../components/CoreWindow.jsx'
 import Phone from '../components/Phone.jsx'
-import { Approval, Pill, Stamp, SubTabs } from '../components/ui.jsx'
+import { Approval, Card, PageHeader, Pill, SubTabs } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
-import { COMITE as K, VISITA as V, VISTAS } from '../data/field.js'
-import { fmtUSD } from '../lib/format.js'
+import { INDICADORES as I, VISITA as V, VISTAS } from '../data/field.js'
+import { fmtPct, fmtUSD } from '../lib/format.js'
 
 export default function FieldTab({ view, onView }) {
   const selector = <SubTabs options={VISTAS} value={view} onChange={onView} />
@@ -15,8 +15,8 @@ export default function FieldTab({ view, onView }) {
       <div className={view === 'visita' ? 'animate-rise' : 'hidden'}>
         <Visita selector={selector} />
       </div>
-      <div className={view === 'comite' ? 'animate-rise' : 'hidden'}>
-        <Comite selector={selector} />
+      <div className={view === 'indicadores' ? 'animate-rise' : 'hidden'}>
+        <Indicadores selector={selector} />
       </div>
     </>
   )
@@ -216,239 +216,100 @@ function Foto({ id, titulo, etiqueta, caja, estado, agent, children }) {
   )
 }
 
-const COLS = 'grid grid-cols-[minmax(0,1.2fr)_80px_74px_minmax(0,1fr)_128px] items-center gap-x-3 px-3.5'
-const CORE_COM = [{ id: 'ses', label: 'Sesión de hoy', count: 5 }, { id: 'gar', label: 'Garantías' }, { id: 'lim', label: 'Límites' }]
-const TOTAL = K.solicitudes.reduce((a, s) => a + s.monto, 0)
+function Spark({ serie, color = 'var(--brand-primary)', label }) {
+  const W = 120
+  const H = 34
+  const min = Math.min(...serie)
+  const max = Math.max(...serie)
+  const pts = serie.map((v, i) => [4 + (i / (serie.length - 1)) * (W - 8), H - 5 - ((v - min) / (max - min || 1)) * (H - 10)])
+  const [lx, ly] = pts[pts.length - 1]
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-[34px] w-[120px] shrink-0" role="img" aria-label={label}>
+      <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r="3" fill={color} stroke="#fff" strokeWidth="1.5" />
+    </svg>
+  )
+}
 
-function Comite({ selector }) {
-  const [vistas, setVistas] = useState(0)
-  const [garantias, setGarantias] = useState(false)
-  const [concentracion, setConcentracion] = useState(false)
-  const [acta, setActa] = useState(null) // { filas, observacion, citas, sello }
-  const [pidiendo, setPidiendo] = useState(false)
-  const [decision, setDecision] = useState(null)
-  const agent = useAgent('campo-comite', { needs: 'tables' })
+const Simulado = () => <span className="whitespace-nowrap rounded border border-zinc-200 bg-subtle px-1 font-mono text-[9px] uppercase leading-[15px] tracking-wider text-muted">Simulado</span>
 
-  const play = () => {
-    setVistas(0)
-    setGarantias(false)
-    setConcentracion(false)
-    setActa(null)
-    setPidiendo(false)
-    setDecision(null)
-    agent.start(async (a) => {
-      a.stage(1, `Revisando las 5 solicitudes del comité de hoy (${fmtUSD(TOTAL)})…`)
-      for (const [i, s] of K.solicitudes.entries()) {
-        await a.go(`sol-${s.id}`, 'revisando')
-        setVistas(i + 1)
-      }
-
-      a.stage(2, 'Agrupando las garantías por tipo…')
-      await a.go('garantias', 'agrupando')
-      await a.wait(350)
-      setGarantias(true)
-      await a.wait(800)
-
-      a.stage(3, 'Midiendo la concentración por sector…')
-      await a.go('concentracion', 'midiendo')
-      await a.wait(350)
-      setConcentracion(true)
-      await a.wait(1100)
-
-      a.stage(4, 'Redactando el borrador del Acta de Comité…')
-      setActa({ filas: 0, observacion: '', citas: 0 })
-      await a.go('acta-tabla', 'redactando')
-      for (let i = 1; i <= K.solicitudes.length; i++) {
-        setActa((x) => ({ ...x, filas: i }))
-        await a.wait(230)
-      }
-      await a.go('acta-obs', 'escribiendo')
-      await a.type(K.observacion, (t) => setActa((x) => ({ ...x, observacion: t })), 1800)
-      for (let i = 1; i <= K.citas.length; i++) {
-        setActa((x) => ({ ...x, citas: i }))
-        await a.wait(200)
-      }
-      setActa((x) => ({ ...x, sello: true }))
-      a.hide()
-      await a.wait(400)
-      if (a.perms().auto) {
-        setDecision('auto')
-        a.done('Acta archivada sin revisión humana')
-      } else {
-        setPidiendo(true)
-        a.awaiting()
-      }
-    })
-  }
-
-  const decidir = (d) => {
-    setDecision(d)
-    agent.finish(d === 'approved' ? 'Acta aprobada · lista para la firma de los miembros del comité' : 'Borrador de acta rechazado')
-  }
-  const aprobada = decision === 'approved' || decision === 'auto'
-
+/** Dashboard de indicadores financieros: una tarjeta por indicador, con valores simulados. */
+function Indicadores({ selector }) {
+  const c = I.colocacion
+  const pctMeta = (c.monto / c.meta) * 100
+  const rango = `${I.meses[0]}–${I.meses[I.meses.length - 1]}`
   return (
     <div className="space-y-4">
-      <AgentHeader agent={agent} onPlay={play} extra={selector} title="Comité de crédito" description={`Sesión N.º ${K.sesion} · 5 solicitudes · ${fmtUSD(TOTAL)} en total`} stages={K.etapas} impact={K.impacto} />
-
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,410px)]">
-        <CoreWindow url={`core.coacpolitecnica.fin.ec/comite/sesion/${K.sesion}`} tabs={CORE_COM} active="ses">
-          <div className="overflow-x-auto">
-            <div className="min-w-[540px]" role="table" aria-label="Solicitudes del comité">
-              <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
-                <span>Solicitud</span>
-                <span>Sector</span>
-                <span className="text-right">Monto</span>
-                <span>Garantía</span>
-                <span>Propuesta</span>
-              </div>
-              {K.solicitudes.map((s, i) => {
-                const vista = vistas > i
-                const marcada = concentracion && s.sector === K.concentracion.sector
-                return (
-                  <div key={s.id} role="row" data-agent={`sol-${s.id}`} className={`${COLS} border-b border-zinc-100 py-2 text-[12.5px] transition-colors duration-200 last:border-0 ${agent.on(`sol-${s.id}`) ? 'agent-focus' : marcada ? 'bg-amber-50/60' : ''}`}>
-                    <span className="min-w-0">
-                      <span className="block font-medium leading-snug text-ink">{s.socio}</span>
-                      <span className="num block text-[11px] text-muted">{s.id}</span>
-                    </span>
-                    <span className={marcada ? 'font-medium text-amber-800' : 'text-zinc-600'}>{s.sector}</span>
-                    <span className="num text-right text-ink">{fmtUSD(s.monto)}</span>
-                    <span className="text-zinc-600">{vista ? <span className="animate-rise block leading-snug">{s.garantia}</span> : <span className="text-zinc-300">—</span>}</span>
-                    <span>
-                      {!vista ? (
-                        <span className="text-[12px] text-zinc-300">Sin revisar</span>
-                      ) : s.alerta && concentracion ? (
-                        <Pill tone="amber" icon={AlertTriangle} className="animate-rise">
-                          Con observación
-                        </Pill>
-                      ) : (
-                        <span className="animate-rise flex items-center gap-1 text-[12px] font-medium text-emerald-700">
-                          <Check size={12} strokeWidth={3} aria-hidden /> Aprobar
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                )
-              })}
-              <div className={`${COLS} border-t border-zinc-200 bg-subtle py-2 text-[12.5px]`}>
-                <span className="font-semibold text-ink">Total de la sesión</span>
-                <span />
-                <span className="num text-right font-semibold text-ink">{fmtUSD(TOTAL)}</span>
-                <span />
-                <span />
-              </div>
-            </div>
+      <PageHeader
+        title="Indicadores financieros"
+        description={`Corte al ${I.corte} · Todos los valores son datos simulados`}
+        right={
+          <div className="flex max-w-full flex-wrap items-center gap-2 lg:shrink-0">
+            {selector}
+            <Pill tone="amber">Datos simulados</Pill>
           </div>
+        }
+      />
 
-          <div className="grid gap-3 border-t border-zinc-200 p-3.5 sm:grid-cols-2">
-            <div data-agent="garantias" className={`rounded-lg border border-zinc-200 p-3 ${agent.on('garantias') ? 'agent-focus border-brand' : ''}`}>
-              <p className="text-[12px] font-semibold text-ink">Garantías agrupadas</p>
-              {garantias ? (
-                <ul className="mt-2 space-y-2">
-                  {K.garantias.map((g) => (
-                    <li key={g.tipo} className="animate-rise">
-                      <span className="flex items-baseline justify-between gap-2 text-[12px]">
-                        <span className="text-zinc-700">
-                          {g.tipo} · <span className="num">{g.n}</span>
-                        </span>
-                        <span className="num font-medium text-ink">{fmtUSD(g.monto)}</span>
-                      </span>
-                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-zinc-100">
-                        <span className="block h-full rounded-full bg-brand" style={{ width: `${(g.monto / TOTAL) * 100}%` }} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 text-[12px] text-zinc-300">Sin agrupar</p>
-              )}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="p-4 sm:col-span-2">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[13px] font-semibold text-ink">Colocación del mes</h2>
+              <p className="mt-0.5 text-[11.5px] leading-snug text-muted">Crédito desembolsado en noviembre · {c.operaciones} operaciones</p>
             </div>
-            <div data-agent="concentracion" className={`rounded-lg border p-3 ${agent.on('concentracion') ? 'agent-focus border-brand' : concentracion ? 'border-amber-300 bg-amber-50/50' : 'border-zinc-200'}`}>
-              <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">
-                {concentracion && <AlertTriangle size={13} className="text-amber-600" aria-hidden />} Concentración sectorial
+            <Simulado />
+          </div>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+              <p>
+                <span className="num text-[28px] font-semibold leading-none tracking-tight text-brand">{fmtUSD(c.monto)}</span>
+                <span className="ml-1.5 text-[11.5px] text-muted">USD</span>
               </p>
-              {concentracion ? (
-                <div className="animate-rise mt-2">
-                  <p className="text-[12px] text-zinc-700">
-                    {K.concentracion.sector}: <span className="num font-semibold text-amber-800">{K.concentracion.pct}%</span> de la sesión · límite interno <span className="num">{K.concentracion.limite}%</span>
-                  </p>
-                  <div className="relative mt-2 h-1.5 rounded-full bg-white">
-                    <span className="block h-full rounded-full bg-amber-500" style={{ width: `${K.concentracion.pct}%` }} />
-                    <span className="absolute -top-1 h-3.5 w-px bg-ink" style={{ left: `${K.concentracion.limite}%` }} aria-hidden />
-                  </div>
-                  <p className="mt-1.5 text-[11px] text-zinc-600">1 alerta: SOL-4829 supera el límite.</p>
-                </div>
-              ) : (
-                <p className="mt-2 text-[12px] text-zinc-300">Sin medir</p>
-              )}
+              <p>
+                <span className="num text-[28px] font-semibold leading-none tracking-tight text-ink">{fmtPct(pctMeta, 1)}</span>
+                <span className="ml-1.5 text-[11.5px] text-muted">de la meta mensual</span>
+              </p>
             </div>
+            <Spark serie={c.serie} label={`Tendencia de colocación ${rango}`} />
           </div>
-        </CoreWindow>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+            <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(pctMeta, 100)}%` }} />
+          </div>
+          <p className="mt-1.5 flex justify-between gap-3 text-[11px] text-muted">
+            <span>
+              Meta del mes <span className="num text-zinc-700">{fmtUSD(c.meta)}</span>
+            </span>
+            <span>Tendencia {rango}</span>
+          </p>
+        </Card>
 
-        <div className="space-y-3">
-          <article className="overflow-hidden rounded-xl border border-zinc-300/80 bg-white shadow-[0_12px_32px_-18px_rgba(9,9,11,0.3)]">
-            <header className="border-b-2 border-ink px-4 py-3">
-              <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">COAC Politécnica · Formato simulado</p>
+        {I.lista.map((k) => {
+          const ok = k.menorEsMejor ? k.valor <= k.limite : k.valor >= k.limite
+          return (
+            <Card key={k.id} className="flex flex-col p-4">
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-[14px] font-semibold leading-tight text-ink">Acta de Comité de Crédito</h2>
-                <p className="num whitespace-nowrap text-[12px] font-semibold text-ink">N.º {K.sesion}</p>
+                <h2 className="text-[13px] font-semibold text-ink">{k.label}</h2>
+                <Simulado />
               </div>
-              <p className="mt-0.5 text-[11.5px] text-muted">Quito, 14/12/2026 · Quórum: 3 de 3 miembros (Gerencia, Crédito, Riesgos)</p>
-            </header>
-
-            <div data-agent="acta-tabla" className={`px-4 py-3 ${agent.on('acta-tabla') ? 'agent-focus' : ''}`}>
-              <p className="font-mono text-[9.5px] uppercase tracking-wider text-muted">Resoluciones propuestas</p>
-              <table className="mt-1.5 w-full text-[12px]">
-                <tbody>
-                  {K.solicitudes.map((s, i) => (
-                    <tr key={s.id} className="border-b border-zinc-100 last:border-0">
-                      {acta && acta.filas > i ? (
-                        <>
-                          <td className="num animate-rise py-1.5 text-zinc-600">{s.id}</td>
-                          <td className="num animate-rise py-1.5 text-right text-ink">{fmtUSD(s.monto)}</td>
-                          <td className={`animate-rise py-1.5 pl-3 text-right font-medium ${s.alerta ? 'text-amber-700' : 'text-emerald-700'}`}>{s.alerta ? 'Aprobar con observación' : 'Aprobar'}</td>
-                        </>
-                      ) : (
-                        <td colSpan={3} className="py-[9px]">
-                          <span className="block h-2.5 rounded bg-zinc-100" />
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div data-agent="acta-obs" className={`border-t border-zinc-200 px-4 py-3 ${agent.on('acta-obs') ? 'agent-focus' : ''}`}>
-              <p className="font-mono text-[9.5px] uppercase tracking-wider text-muted">Observaciones</p>
-              <p className={`mt-1 min-h-[76px] text-[12.5px] leading-relaxed text-ink ${agent.on('acta-obs') ? 'caret' : ''}`}>{acta?.observacion}</p>
-              <div className="mt-1.5 flex min-h-[22px] flex-wrap gap-1.5">
-                {K.citas.slice(0, acta?.citas ?? 0).map((c) => (
-                  <span key={c} className="animate-rise rounded-md border border-zinc-200 bg-brand-tint px-1.5 py-0.5 text-[11px] font-medium text-brand">
-                    {c}
-                  </span>
-                ))}
+              <p className="mt-0.5 min-h-[30px] text-[11.5px] leading-snug text-muted">{k.detalle}</p>
+              <div className="mt-2 flex items-end justify-between gap-3">
+                <p>
+                  <span className="num text-[28px] font-semibold leading-none tracking-tight text-ink">{k.valor.toFixed(k.d ?? 2)}</span>
+                  <span className="ml-0.5 text-[16px] font-semibold text-muted">%</span>
+                </p>
+                <Spark serie={k.serie} color={ok ? '#059669' : '#B91C1C'} label={`Tendencia de ${k.label} ${rango}`} />
               </div>
-            </div>
-
-            <footer className="flex min-h-[46px] items-center justify-between gap-3 border-t border-zinc-200 bg-subtle px-4 py-2">
-              <p className="text-[11px] text-muted">Citas normativas ilustrativas</p>
-              {acta?.sello ? <Stamp tone={aprobada ? 'green' : 'amber'}>{aprobada ? 'Aprobada · para firmas' : 'Listo para firma del comité'}</Stamp> : <p className="font-mono text-[10px] uppercase tracking-wider text-muted">Sin generar</p>}
-            </footer>
-          </article>
-
-          {(pidiendo || decision) && (
-            <Approval
-              description={`Aprobar el borrador del Acta N.º ${K.sesion} y enviarlo a firma de los miembros del comité.`}
-              approveLabel="Aprobar acta"
-              decision={decision}
-              onApprove={() => decidir('approved')}
-              onReject={() => decidir('rejected')}
-              done="Acta aprobada. Las resoluciones las toma el comité; el agente solo redacta."
-            />
-          )}
-        </div>
+              <p className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-200/80 pt-2.5 text-[11px] text-muted">
+                <span className="num">{k.ref}</span>
+                <Pill tone={ok ? 'green' : 'red'}>{ok ? 'En rango' : 'Fuera de rango'}</Pill>
+              </p>
+            </Card>
+          )
+        })}
       </div>
+
+      <p className="text-[11.5px] text-muted">Valores ilustrativos generados para la demostración; no corresponden a cifras reales de la Cooperativa.</p>
     </div>
   )
 }

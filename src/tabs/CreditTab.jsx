@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { AlertTriangle, ArrowRight, ScanLine } from 'lucide-react'
+import { AlertTriangle, ArrowRight, BadgeCheck, Check, Lock, ScanLine, X } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
 import CoreWindow from '../components/CoreWindow.jsx'
 import Phone from '../components/Phone.jsx'
 import CreditDoc from '../components/CreditDocs.jsx'
-import { Approval } from '../components/ui.jsx'
+import { Approval, Pill } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
 import { useCountUp } from '../lib/useCountUp.js'
-import { CALCULADOS, CAMPOS, CHAT, DOCUMENTOS, ETAPAS, IMPACTO, SCORES, SOLICITUD } from '../data/credit.js'
+import { CALCULADOS, CAMPOS, CHAT, DOCUMENTOS, ETAPAS, IMPACTO, REQUISITOS, SCORES, SOLICITUD, planillaDisponible } from '../data/credit.js'
 import { fmtUSD } from '../lib/format.js'
 
 const campo = (id) => CAMPOS.find((c) => c.id === id)
+const CON_PLANILLA = planillaDisponible(REQUISITOS)
 const CORE_TABS = [{ id: 'exp', label: 'Expediente' }, { id: 'sco', label: 'Scoring' }, { id: 'gar', label: 'Garantías' }, { id: 'his', label: 'Historial' }]
 
 export default function CreditTab() {
@@ -63,8 +64,16 @@ export default function CreditTab() {
       await a.wait(500)
 
       for (const d of DOCUMENTOS) {
-        a.stage(2, `OCR: leyendo ${d.nombre}…`)
-        await a.go(`doc-${d.id}`, 'abriendo')
+        const planilla = d.id === 'planilla'
+        if (planilla && !CON_PLANILLA) {
+          a.stage(2, 'Planilla no disponible: falta código dactilar o autorización de datos')
+          await a.go('doc-planilla', 'sin acceso')
+          setDoc(d.id)
+          await a.wait(1200)
+          continue
+        }
+        a.stage(2, planilla ? 'Código dactilar y autorización de datos verificados: consultando la planilla…' : `OCR: leyendo ${d.nombre}…`)
+        await a.go(`doc-${d.id}`, planilla ? 'consultando' : 'abriendo')
         await a.click()
         setDoc(d.id)
         setScan(true)
@@ -115,7 +124,7 @@ export default function CreditTab() {
     setInspeccion(true)
   }
 
-  const ctx = { campo, shown: (id) => cajas[id] || (inspeccion && !agent.running) }
+  const ctx = { campo, requisitos: REQUISITOS, shown: (id) => cajas[id] || (inspeccion && !agent.running) }
   const detectados = CAMPOS.filter((c) => c.doc === doc && ctx.shown(c.id)).length
 
   return (
@@ -126,7 +135,13 @@ export default function CreditTab() {
         title="Solicitud de microcrédito"
         description={
           <>
-            {SOLICITUD.socio} · {SOLICITUD.producto} · <span className="num">{fmtUSD(SOLICITUD.monto)}</span> a <span className="num">{SOLICITUD.plazo}</span> meses
+            {SOLICITUD.socio} · Socio N.º <span className="num">{SOLICITUD.numeroSocio}</span>{' '}
+            {REQUISITOS.autorizacionDatos.vigente && (
+              <Pill tone="green" icon={BadgeCheck} className="mx-0.5 align-middle">
+                Autorización de datos vigente
+              </Pill>
+            )}{' '}
+            · {SOLICITUD.producto} · <span className="num">{fmtUSD(SOLICITUD.monto)}</span> a <span className="num">{SOLICITUD.plazo}</span> meses
           </>
         }
         stages={ETAPAS}
@@ -155,10 +170,22 @@ export default function CreditTab() {
                 onClick={() => elegirDoc(d.id)}
                 className={`flex-auto whitespace-nowrap rounded-md px-2 py-1.5 text-[11.5px] font-medium transition-colors ${d.id === doc ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
               >
+                {d.id === 'planilla' && !CON_PLANILLA && <Lock size={10} className="mr-1 inline align-[-1px]" aria-hidden />}
                 {d.nombre}
               </button>
             ))}
           </div>
+          {doc === 'planilla' && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-zinc-200/80 px-3 py-1.5 text-[11px] text-zinc-700" aria-label="Requisitos para usar la planilla">
+              <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted">Requisitos</span>
+              <Requisito ok={Boolean(REQUISITOS.codigoDactilar)}>
+                Código dactilar {REQUISITOS.codigoDactilar && <span className="num font-medium text-ink">{REQUISITOS.codigoDactilar}</span>}
+              </Requisito>
+              <Requisito ok={Boolean(REQUISITOS.autorizacionDatos?.vigente)}>
+                Autorización de datos {REQUISITOS.autorizacionDatos?.vigente && <span className="num text-muted">· {REQUISITOS.autorizacionDatos.fecha}</span>}
+              </Requisito>
+            </div>
+          )}
           <div className="relative overflow-hidden bg-zinc-100 px-4 pb-4 pt-6">
             <div key={doc} className="animate-rise mx-auto max-w-[320px]">
               <CreditDoc doc={doc} ctx={ctx} />
@@ -240,6 +267,15 @@ export default function CreditTab() {
         </CoreWindow>
       </div>
     </div>
+  )
+}
+
+function Requisito({ ok, children }) {
+  return (
+    <span className="flex items-center gap-1 whitespace-nowrap">
+      {ok ? <Check size={12} strokeWidth={2.5} className="text-emerald-600" aria-label="Cumple" /> : <X size={12} strokeWidth={2.5} className="text-red-600" aria-label="Falta" />}
+      {children}
+    </span>
   )
 }
 

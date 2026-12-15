@@ -1,4 +1,5 @@
-import { DEPOSITOS } from '../data/credit.js'
+import { Lock } from 'lucide-react'
+import { DEPOSITOS, planillaDisponible } from '../data/credit.js'
 import { fmtUSD } from '../lib/format.js'
 
 /** Dato detectado por el OCR: dibuja su caja delimitadora numerada con la confianza. */
@@ -70,8 +71,10 @@ function Cedula({ ctx }) {
               </p>
             </div>
             <div>
-              <p className={k}>Nacionalidad</p>
-              <p className="text-[10px] font-medium text-ink">ECUATORIANA</p>
+              <p className={k}>Código dactilar</p>
+              <p className="num text-[10px] font-medium text-ink">
+                <Det campo={c('dactilar')} ctx={ctx}>{c('dactilar').valor}</Det>
+              </p>
             </div>
           </div>
         </div>
@@ -87,14 +90,27 @@ function Cedula({ ctx }) {
   )
 }
 
+/** Sin código dactilar o sin autorización de datos, la planilla no se puede consultar. */
+function PlanillaBloqueada({ requisitos }) {
+  const faltan = [!requisitos.codigoDactilar && 'el código dactilar', !requisitos.autorizacionDatos?.vigente && 'la autorización de tratamiento de datos personales'].filter(Boolean)
+  return (
+    <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-6 text-center">
+      <Lock size={18} className="mx-auto text-muted" aria-hidden />
+      <p className="mt-2 text-[12px] font-semibold text-ink">Planilla no disponible</p>
+      <p className="mt-1 text-[11px] leading-snug text-muted">Falta {faltan.join(' y ')}. La planilla de servicios básicos solo se consulta para socios que cumplen ambos requisitos.</p>
+    </div>
+  )
+}
+
 function Planilla({ ctx }) {
   const barras = [58, 64, 52, 70, 61, 66]
+  if (!planillaDisponible(ctx.requisitos)) return <PlanillaBloqueada requisitos={ctx.requisitos} />
   return (
     <div className="rounded-xl border border-zinc-300 bg-white shadow-sm">
       <div className="flex items-center justify-between gap-2 border-b border-zinc-200 px-3 py-2">
         <div>
           <p className="text-[10px] font-bold text-ink">EMPRESA ELÉCTRICA QUITO</p>
-          <p className="text-[7.5px] text-zinc-500">Planilla de servicio eléctrico · documento ficticio</p>
+          <p className="text-[7.5px] text-zinc-500">Planilla de servicio eléctrico · consulta autorizada · documento ficticio</p>
         </div>
         <p className="rounded bg-emerald-50 px-1.5 py-0.5 text-[8px] font-semibold text-emerald-700">AL DÍA</p>
       </div>
