@@ -3,12 +3,14 @@
 @tailwind utilities;
 
 :root {
-  /* Paleta inspirada en la identidad de la EPN (azul marino + rojo): ajustar al hex exacto del manual de marca. */
-  --brand-primary: #0a2d5c;
-  --brand-dark: #071f41;
-  --brand-accent: #c8102e;
-  --brand-accent-dark: #a00d25;
-  --brand-tint: color-mix(in srgb, var(--brand-primary) 6%, #ffffff);
+  /* Identidad tomada del sitio de la Cooperativa (coacpolitecnica.fin.ec): azul, amarillo y rojo institucionales. */
+  --brand-primary: #0c5795;
+  --brand-dark: #0a2f4e;
+  --brand-accent: #e0a81b; /* amarillo institucional: acentos y selección */
+  --brand-accent-dark: #b98509;
+  --brand-red: #dd1415; /* rojo institucional: solo alertas */
+  --brand-tint: color-mix(in srgb, var(--brand-primary) 7%, #ffffff);
+  --page: #f5f7fa;
 }
 
 @layer base {
@@ -17,19 +19,15 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    @apply bg-[#F4F4F5] font-sans text-ink;
-    font-size: 14px;
+    @apply font-sans text-ink;
+    background-color: var(--page);
+    font-size: 16px;
     line-height: 1.5;
     font-feature-settings: 'cv11', 'ss01';
   }
-  @media (min-width: 1024px) {
-    body {
-      background-color: var(--brand-dark);
-    }
-  }
   h1,
   h2 {
-    @apply font-display;
+    letter-spacing: -0.011em;
   }
   :focus-visible {
     outline: 2px solid var(--brand-primary);
@@ -39,7 +37,8 @@
 
 @layer components {
   .num {
-    @apply font-mono tabular-nums;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum', 'cv11', 'ss01';
   }
   .label {
     @apply text-[12px] font-medium text-muted;

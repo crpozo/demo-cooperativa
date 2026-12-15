@@ -19,8 +19,8 @@ function Tip({ active, payload, label, fmt, serie }) {
   if (!active || !payload?.length) return null
   return (
     <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 shadow-sm">
-      <p className="text-[11px] text-muted">{label}</p>
-      <p className="mt-0.5 flex items-center gap-2 text-[12px] text-ink">
+      <p className="text-[12.5px] text-muted">{label}</p>
+      <p className="mt-0.5 flex items-center gap-2 text-[13.5px] text-ink">
         <span className="h-2 w-2 rounded-sm bg-brand" />
         {serie}
         <span className="num font-semibold">{fmt(payload[0].value)}</span>
@@ -109,9 +109,9 @@ export function InsightTable({ chart, datos }) {
   const fmt = formatters[chart.unidad]
   return (
     <div className="h-[250px] overflow-y-auto">
-      <table className="w-full text-left text-[12.5px]">
+      <table className="w-full text-left text-[14px]">
         <thead>
-          <tr className="border-b border-zinc-200 text-[11.5px] text-muted">
+          <tr className="border-b border-zinc-200 text-[13px] text-muted">
             <th className="py-2 font-medium">Periodo / categoría</th>
             <th className="py-2 text-right font-medium">{chart.serie}</th>
           </tr>
@@ -137,7 +137,7 @@ export function InsightTable({ chart, datos }) {
 
 export function InsightLegend({ chart }) {
   return (
-    <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-zinc-600">
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-zinc-600">
       <span className="flex items-center gap-1.5">
         <i className="h-2.5 w-2.5 rounded-sm bg-brand" /> {chart.serie}
       </span>

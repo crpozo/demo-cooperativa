@@ -72,7 +72,7 @@ export default function CreditTab() {
           await a.wait(1200)
           continue
         }
-        await a.stage(2, planilla ? 'Código dactilar y autorización de datos verificados: consultando la planilla…' : `OCR: leyendo ${d.nombre}…`)
+        await a.stage(2, planilla ? 'Código dactilar y autorización de datos verificados: consultando la planilla…' : `Leyendo ${d.nombre}…`)
         await a.go(`doc-${d.id}`, planilla ? 'consultando' : 'abriendo')
         await a.click()
         setDoc(d.id)
@@ -80,7 +80,7 @@ export default function CreditTab() {
         await a.wait(850)
         for (const id of d.campos) {
           const c = campo(id)
-          a.say(`OCR: ${c.label} detectado con ${c.conf}% de confianza`)
+          a.say(`${c.label} leído con ${c.conf}% de certeza`)
           await a.go(`det-${id}`, 'detectando')
           setCajas((s) => ({ ...s, [id]: true }))
           await a.wait(260)
@@ -98,7 +98,7 @@ export default function CreditTab() {
       setScores({ buro: SCORES.buro.valor, ia: SCORES.ia.valor })
       await a.wait(1000)
 
-      await a.stage(4, 'Registrando la propuesta en el Core Bancario…')
+      await a.stage(4, 'Registrando la propuesta en el sistema…')
       a.hide()
       await a.wait(450)
       if (a.perms().auto) {
@@ -148,19 +148,19 @@ export default function CreditTab() {
         impact={IMPACTO}
       />
 
-      <div className="grid items-start gap-4 md:grid-cols-[216px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,430px)_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 md:grid-cols-[216px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,320px)_minmax(0,1fr)] min-[1500px]:grid-cols-[216px_minmax(0,430px)_minmax(0,1fr)]">
         <div data-agent="telefono" className={`rounded-[36px] ${agent.on('telefono') ? 'agent-focus !rounded-[36px]' : ''}`}>
           <Phone name="Carlos Mendoza" initials="CM" status="socio · en línea" messages={chat} typing={typing} className="h-[452px] max-w-[216px]" />
         </div>
 
-        <section className="min-w-0 overflow-hidden rounded-xl border border-zinc-200/80 bg-white">
-          <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 px-3 py-2">
-            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
-              <ScanLine size={14} strokeWidth={1.75} aria-hidden /> Visor OCR
+        <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+            <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
+              <ScanLine size={14} strokeWidth={1.75} aria-hidden /> Documentos del socio
             </p>
-            <p className="num text-[11px] text-muted">{detectados ? `${detectados} datos detectados` : 'Clic para inspeccionar'}</p>
+            <p className="num text-[12.5px] text-muted">{detectados ? `${detectados} datos detectados` : 'Clic para inspeccionar'}</p>
           </div>
-          <div className="flex gap-1 border-b border-zinc-200/80 bg-subtle p-1.5" role="tablist" aria-label="Documentos">
+          <div className="flex gap-1 border-b border-line bg-subtle p-1.5" role="tablist" aria-label="Documentos">
             {DOCUMENTOS.map((d) => (
               <button
                 key={d.id}
@@ -168,7 +168,7 @@ export default function CreditTab() {
                 aria-selected={d.id === doc}
                 data-agent={`doc-${d.id}`}
                 onClick={() => elegirDoc(d.id)}
-                className={`flex-auto whitespace-nowrap rounded-md px-2 py-1.5 text-[11.5px] font-medium transition-colors ${d.id === doc ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`flex-auto whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors ${d.id === doc ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
               >
                 {d.id === 'planilla' && !CON_PLANILLA && <Lock size={10} className="mr-1 inline align-[-1px]" aria-hidden />}
                 {d.nombre}
@@ -176,8 +176,8 @@ export default function CreditTab() {
             ))}
           </div>
           {doc === 'planilla' && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-zinc-200/80 px-3 py-1.5 text-[11px] text-zinc-700" aria-label="Requisitos para usar la planilla">
-              <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted">Requisitos</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-1.5 text-[12.5px] text-zinc-700" aria-label="Requisitos para usar la planilla">
+              <span className="text-[11px] uppercase tracking-wider text-muted">Requisitos</span>
               <Requisito ok={Boolean(REQUISITOS.codigoDactilar)}>
                 Código dactilar {REQUISITOS.codigoDactilar && <span className="num font-medium text-ink">{REQUISITOS.codigoDactilar}</span>}
               </Requisito>
@@ -203,17 +203,17 @@ export default function CreditTab() {
               return (
                 <div key={c.id} className={c.ancho === 2 ? 'col-span-6' : c.fila3 ? 'col-span-2' : 'col-span-3'}>
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor={`in-${c.id}`} className="whitespace-nowrap text-[11.5px] font-medium text-muted">
+                    <label htmlFor={`in-${c.id}`} className="whitespace-nowrap text-[13px] font-medium text-muted">
                       {c.label}
                     </label>
                     {listo && (
                       <button
                         type="button"
                         onClick={() => c.doc && elegirDoc(c.doc)}
-                        className={`animate-rise num flex shrink-0 items-center gap-1 text-[10.5px] ${c.doc ? 'text-muted hover:text-ink' : 'cursor-default text-muted'}`}
+                        className={`animate-rise num flex shrink-0 items-center gap-1 text-[12px] ${c.doc ? 'text-muted hover:text-ink' : 'cursor-default text-muted'}`}
                         title={c.doc ? 'Ver en el documento origen' : undefined}
                       >
-                        {c.n && <span className={`grid h-3.5 w-3.5 place-items-center rounded-sm text-[8.5px] font-semibold text-white ${c.alerta ? 'bg-amber-600' : 'bg-brand'}`}>{c.n}</span>}
+                        {c.n && <span className={`grid h-3.5 w-3.5 place-items-center rounded-sm text-[10px] font-semibold text-white ${c.alerta ? 'bg-amber-600' : 'bg-brand'}`}>{c.n}</span>}
                         {c.conf ? `${c.conf}%` : c.nota}
                       </button>
                     )}
@@ -225,12 +225,12 @@ export default function CreditTab() {
                     onChange={(e) => setValores((s) => ({ ...s, [c.id]: e.target.value }))}
                     placeholder="—"
                     autoComplete="off"
-                    className={`mt-1 h-8 w-full rounded-md border px-2.5 text-[13px] text-ink transition-colors duration-200 placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${c.mono ? 'num' : ''} ${
+                    className={`mt-1 h-9 w-full rounded-md border px-2.5 text-[14.5px] text-ink transition-colors duration-200 placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${c.mono ? 'num' : ''} ${
                       activo ? 'agent-focus border-brand' : alerta ? 'border-amber-400 bg-amber-50/60' : 'border-zinc-200 bg-white'
                     }`}
                   />
                   {alerta && (
-                    <p className="animate-rise mt-1 flex items-start gap-1 text-[11.5px] leading-snug text-amber-800">
+                    <p className="animate-rise mt-1 flex items-start gap-1 text-[13px] leading-snug text-amber-800">
                       <AlertTriangle size={12} className="mt-px shrink-0" aria-hidden /> {c.alerta}
                     </p>
                   )}
@@ -243,7 +243,7 @@ export default function CreditTab() {
             <Score data={SCORES.buro} valor={scores.buro} color="bg-amber-500" />
             <Score data={SCORES.ia} valor={scores.ia} color="bg-emerald-600" />
             {scores.ia && (
-              <p className="animate-rise col-span-2 -mt-1 flex flex-wrap items-center gap-1.5 border-t border-zinc-200 pt-2 text-[11.5px] font-medium">
+              <p className="animate-rise col-span-2 -mt-1 flex flex-wrap items-center gap-1.5 border-t border-zinc-200 pt-2 text-[13px] font-medium">
                 <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">Rechazado en buró</span>
                 <ArrowRight size={12} className="text-zinc-400" aria-hidden />
                 <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-emerald-700">Rescatable con flujo real</span>
@@ -261,7 +261,7 @@ export default function CreditTab() {
                 done="Preaprobado. Se pidió al socio el respaldo de dirección por WhatsApp."
               />
             ) : (
-              <p className="rounded-lg border border-dashed border-zinc-200 px-3 py-2.5 text-center text-[12px] text-muted">La decisión se habilita cuando el agente termina. Nada se registra sin tu aprobación.</p>
+              <p className="rounded-lg border border-dashed border-zinc-200 px-3 py-2.5 text-center text-[13.5px] text-muted">La decisión se habilita cuando el agente termina. Nada se registra sin tu aprobación.</p>
             )}
           </div>
         </CoreWindow>
@@ -285,13 +285,13 @@ function Score({ data, valor, color }) {
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="whitespace-nowrap text-[11.5px] font-medium text-muted">{data.label}</p>
-        <p className={`num text-[18px] font-semibold leading-none ${valor ? 'text-ink' : 'text-zinc-300'}`}>{valor ? n : '—'}</p>
+        <p className="whitespace-nowrap text-[13px] font-medium text-muted">{data.label}</p>
+        <p className={`num text-[20px] font-semibold leading-none ${valor ? 'text-ink' : 'text-zinc-300'}`}>{valor ? n : '—'}</p>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100">
         <div className={`h-full rounded-full ${color} transition-[width] duration-700 ease-out`} style={{ width: `${pct}%` }} />
       </div>
-      <p className={`mt-1 text-[11px] ${valor ? 'text-zinc-600' : 'text-zinc-300'}`}>{valor ? data.nota : 'Sin calcular'}</p>
+      <p className={`mt-1 text-[12.5px] ${valor ? 'text-zinc-600' : 'text-zinc-300'}`}>{valor ? data.nota : 'Sin calcular'}</p>
     </div>
   )
 }

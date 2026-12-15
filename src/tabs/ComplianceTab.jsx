@@ -83,7 +83,7 @@ export default function ComplianceTab() {
         <CoreWindow url={`core.coacpolitecnica.fin.ec/cumplimiento/${ALERTA.id}`} tabs={CORE_TABS} active="mov">
           <div data-agent="tabla" className="overflow-x-auto">
             <div className="min-w-[500px]" role="table" aria-label="Movimientos recientes">
-              <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
+              <div className={`${COLS} border-b border-line bg-subtle py-1.5 text-[11.5px] font-medium uppercase tracking-[0.05em] text-muted`} role="row">
                 <span>Fecha</span>
                 <span>Movimiento</span>
                 <span className="text-right">Monto</span>
@@ -96,9 +96,9 @@ export default function ComplianceTab() {
                     key={m.id}
                     role="row"
                     data-agent={`fila-${m.id}`}
-                    className={`${COLS} border-b border-zinc-100 py-[7px] text-[12.5px] transition-colors duration-200 last:border-0 ${agent.on(`fila-${m.id}`) ? 'agent-focus' : e === 'alerta' ? 'bg-red-50/60' : ''}`}
+                    className={`${COLS} border-b border-zinc-100 py-[7px] text-[14px] transition-colors duration-200 last:border-0 ${agent.on(`fila-${m.id}`) ? 'agent-focus' : e === 'alerta' ? 'bg-red-50/60' : ''}`}
                   >
-                    <span className="num text-[11.5px] text-zinc-600">
+                    <span className="num text-[13px] text-zinc-600">
                       {m.dia} {m.hora}
                     </span>
                     <span className="line-clamp-2 min-w-0 leading-snug">
@@ -114,11 +114,11 @@ export default function ComplianceTab() {
                           Fraccionamiento
                         </Pill>
                       ) : e === 'ok' ? (
-                        <span className="animate-rise flex items-center gap-1 text-[11.5px] text-muted">
+                        <span className="animate-rise flex items-center gap-1 text-[13px] text-muted">
                           <Check size={12} strokeWidth={2.5} className="text-emerald-600" aria-hidden /> Acorde al perfil
                         </span>
                       ) : (
-                        <span className="text-[11.5px] text-zinc-300">Sin revisar</span>
+                        <span className="text-[13px] text-zinc-300">Sin revisar</span>
                       )}
                     </span>
                   </div>
@@ -163,8 +163,8 @@ function Mapa({ marcados, perfil, activo }) {
   return (
     <div data-agent="mapa" className={`border-t border-zinc-200 px-3.5 py-2.5 ${activo ? 'agent-focus' : ''}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-[12px] font-semibold text-ink">Agencias y horarios · Matriz</p>
-        <p className="text-[11.5px] text-zinc-600">
+        <p className="text-[13.5px] font-semibold text-ink">Agencias y horarios · Matriz</p>
+        <p className="text-[13px] text-zinc-600">
           <span className="num font-semibold text-ink">{marcados.length}</span> depósitos · <span className="num font-semibold text-ink">{fmtUSD(marcados.length * 1850)}</span>
           {perfil && (
             <span className="animate-rise">
@@ -215,21 +215,21 @@ function Reporte({ roii, decision, agent }) {
     <article className="overflow-hidden rounded-xl border border-zinc-300/80 bg-white shadow-[0_12px_32px_-18px_rgba(9,9,11,0.3)]">
       <header className="flex items-start justify-between gap-3 border-b-2 border-ink px-4 py-3">
         <div>
-          <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.12em] text-muted">UAFE · Formato simulado</p>
-          <h2 className="mt-0.5 text-[14px] font-semibold leading-tight text-ink">Reporte de Operación Inusual e Injustificada</h2>
-          <p className="text-[11.5px] text-muted">Cooperativa de Ahorro y Crédito Politécnica Ltda. · Segmento 2</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">UAFE · Formato simulado</p>
+          <h2 className="mt-0.5 text-[16px] font-semibold leading-tight text-ink">Reporte de Operación Inusual e Injustificada</h2>
+          <p className="text-[13px] text-muted">Cooperativa de Ahorro y Crédito Politécnica Ltda. · Segmento 2</p>
         </div>
         <p className="shrink-0 whitespace-nowrap text-right">
-          <span className="block font-mono text-[9.5px] uppercase tracking-wider text-muted">Caso</span>
-          <span className="num text-[12.5px] font-semibold text-ink">{ALERTA.id}</span>
+          <span className="block text-[11px] uppercase tracking-wider text-muted">Caso</span>
+          <span className="num text-[14px] font-semibold text-ink">{ALERTA.id}</span>
         </p>
       </header>
 
       <dl data-agent="roii-datos" className={`grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 ${agent.on('roii-datos') ? 'agent-focus' : ''}`}>
         {ROII.campos.map((c, i) => (
           <div key={c.k} className={i === 2 ? 'col-span-2' : ''}>
-            <dt className="font-mono text-[9.5px] uppercase tracking-wider text-muted">{c.k}</dt>
-            <dd className={`text-[12.5px] font-medium ${i === 2 || i === 4 ? 'num' : ''}`}>
+            <dt className="text-[11px] uppercase tracking-wider text-muted">{c.k}</dt>
+            <dd className={`text-[14px] font-medium ${i === 2 || i === 4 ? 'num' : ''}`}>
               {roii && roii.campos > i ? <span className="animate-rise block text-ink">{c.v}</span> : <span className="block h-[18px] w-24 rounded bg-zinc-100" />}
             </dd>
           </div>
@@ -237,9 +237,9 @@ function Reporte({ roii, decision, agent }) {
       </dl>
 
       <div data-agent="roii-resumen" className={`border-t border-zinc-200 px-4 py-3 ${agent.on('roii-resumen') ? 'agent-focus' : ''}`}>
-        <p className="font-mono text-[9.5px] uppercase tracking-wider text-muted">Resumen del análisis</p>
+        <p className="text-[11px] uppercase tracking-wider text-muted">Resumen del análisis</p>
         {roii ? (
-          <p className={`mt-1 min-h-[112px] text-[12.5px] leading-relaxed text-ink ${agent.on('roii-resumen') ? 'caret' : ''}`}>{roii.resumen}</p>
+          <p className={`mt-1 min-h-[112px] text-[14px] leading-relaxed text-ink ${agent.on('roii-resumen') ? 'caret' : ''}`}>{roii.resumen}</p>
         ) : (
           <div className="mt-2 min-h-[112px] space-y-2" aria-label="Pendiente">
             {[100, 92, 96, 70].map((w) => (
@@ -249,7 +249,7 @@ function Reporte({ roii, decision, agent }) {
         )}
         <ul className="mt-2 space-y-1">
           {ROII.senales.slice(0, roii?.senales ?? 0).map((s) => (
-            <li key={s} className="animate-rise flex items-start gap-1.5 text-[12px] text-zinc-700">
+            <li key={s} className="animate-rise flex items-start gap-1.5 text-[13.5px] text-zinc-700">
               <Check size={12} strokeWidth={2.5} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden /> {s}
             </li>
           ))}
@@ -257,13 +257,13 @@ function Reporte({ roii, decision, agent }) {
       </div>
 
       <footer className="flex min-h-[46px] items-center justify-between gap-3 border-t border-zinc-200 bg-subtle px-4 py-2">
-        <p className="truncate text-[11px] text-muted">Firma: Oficial</p>
+        <p className="truncate text-[12.5px] text-muted">Firma: Oficial</p>
         {roii?.sello ? (
-          <span className={`stamp shrink-0 whitespace-nowrap rounded-md border-2 bg-white px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${aprobado ? 'border-emerald-600 text-emerald-700' : 'border-amber-500 text-amber-700'}`}>
+          <span className={`stamp shrink-0 whitespace-nowrap rounded-md border-2 bg-white px-2 py-1 text-[11.5px] font-semibold uppercase tracking-wider ${aprobado ? 'border-emerald-600 text-emerald-700' : 'border-amber-500 text-amber-700'}`}>
             {aprobado ? 'Archivado · para firma' : 'Listo para firma del oficial'}
           </span>
         ) : (
-          <p className="font-mono text-[10px] uppercase tracking-wider text-muted">Sin generar</p>
+          <p className="text-[11.5px] uppercase tracking-wider text-muted">Sin generar</p>
         )}
       </footer>
     </article>
@@ -293,23 +293,23 @@ function ReporteOficial() {
         }
       />
       {estado !== 'listo' ? (
-        <p className="px-5 py-6 text-center text-[12.5px] text-muted">
+        <p className="px-5 py-6 text-center text-[14px] text-muted">
           {estado === 'generando' ? 'El agente está consolidando las operaciones del periodo…' : 'Pulse «Generar reporte» para verlo aquí. Nada se envía fuera de la Cooperativa.'}
         </p>
       ) : (
         <article className="animate-rise p-5">
           <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-ink pb-3">
             <div className="min-w-0">
-              <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.12em] text-muted">Reporte interno · Datos simulados</p>
-              <h3 className="mt-0.5 font-display text-[15px] font-semibold leading-tight text-ink">Operaciones inusuales del periodo</h3>
-              <p className="mt-0.5 text-[12px] text-muted">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Reporte interno · Datos simulados</p>
+              <h3 className="mt-0.5 font-display text-[17px] font-semibold leading-tight text-ink">Operaciones inusuales del periodo</h3>
+              <p className="mt-0.5 text-[13.5px] text-muted">
                 Para: <span className="font-medium text-ink">{RO.para}</span> · De: Agente de monitoreo transaccional · Periodo: {RO.periodo}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-3">
               <p className="whitespace-nowrap text-right">
-                <span className="block font-mono text-[9.5px] uppercase tracking-wider text-muted">Reporte</span>
-                <span className="num text-[12.5px] font-semibold text-ink">{RO.numero}</span>
+                <span className="block text-[11px] uppercase tracking-wider text-muted">Reporte</span>
+                <span className="num text-[14px] font-semibold text-ink">{RO.numero}</span>
               </p>
               <Stamp tone="amber">Para revisión de la Oficial</Stamp>
             </div>
@@ -318,16 +318,16 @@ function ReporteOficial() {
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-b border-zinc-200 py-3.5 md:grid-cols-4">
             {RO.cifras.map((c) => (
               <div key={c.k}>
-                <dt className="font-mono text-[9.5px] uppercase tracking-wider text-muted">{c.k}</dt>
-                <dd className="num text-[18px] font-semibold leading-tight text-ink">{c.v}</dd>
+                <dt className="text-[11px] uppercase tracking-wider text-muted">{c.k}</dt>
+                <dd className="num text-[20px] font-semibold leading-tight text-ink">{c.v}</dd>
               </div>
             ))}
           </dl>
 
           <div className="overflow-x-auto py-3.5">
-            <table className="w-full min-w-[640px] text-left text-[12.5px]">
+            <table className="w-full min-w-[640px] text-left text-[14px]">
               <thead>
-                <tr className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                <tr className="text-[11.5px] uppercase tracking-[0.05em] text-muted">
                   <th className="pb-1.5 pr-4 font-medium">Caso</th>
                   <th className="pb-1.5 pr-4 font-medium">Socio</th>
                   <th className="pb-1.5 pr-4 font-medium">Agencia</th>
@@ -339,7 +339,7 @@ function ReporteOficial() {
               <tbody>
                 {RO.casos.map((c) => (
                   <tr key={c.id} className="border-t border-zinc-100">
-                    <td className="num py-2 pr-4 text-[11.5px] text-zinc-600">{c.id}</td>
+                    <td className="num py-2 pr-4 text-[13px] text-zinc-600">{c.id}</td>
                     <td className="py-2 pr-4 font-medium text-ink">{c.socio}</td>
                     <td className="py-2 pr-4 text-zinc-700">{c.agencia}</td>
                     <td className="py-2 pr-4 text-zinc-700">{c.tipologia}</td>
@@ -354,11 +354,11 @@ function ReporteOficial() {
           </div>
 
           <div className="border-t border-zinc-200 pt-3">
-            <p className="font-mono text-[9.5px] uppercase tracking-wider text-muted">Acciones que requieren su decisión</p>
+            <p className="text-[11px] uppercase tracking-wider text-muted">Acciones que requieren su decisión</p>
             <ol className="mt-1.5 space-y-1.5">
               {RO.acciones.map((a, i) => (
-                <li key={a} className="flex items-start gap-2 text-[12.5px] leading-snug text-zinc-700">
-                  <span className="num mt-px grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand text-[9.5px] font-semibold text-white">{i + 1}</span>
+                <li key={a} className="flex items-start gap-2 text-[14px] leading-snug text-zinc-700">
+                  <span className="num mt-px grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-semibold text-white">{i + 1}</span>
                   {a}
                 </li>
               ))}
@@ -397,7 +397,7 @@ function Normativa() {
       <div className="p-4">
         <div className="flex h-9 items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3">
           <Search size={15} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
-          <span className={`truncate text-[13.5px] ${activa ? 'text-ink' : 'text-zinc-400'}`}>{activa ? activa.pregunta : 'Elija una pregunta frecuente…'}</span>
+          <span className={`truncate text-[15px] ${activa ? 'text-ink' : 'text-zinc-400'}`}>{activa ? activa.pregunta : 'Elija una pregunta frecuente…'}</span>
         </div>
         <div className="mt-2.5 flex flex-wrap gap-2">
           {PREGUNTAS.map((q) => (
@@ -405,7 +405,7 @@ function Normativa() {
               key={q.id}
               type="button"
               onClick={() => preguntar(q)}
-              className={`rounded-full border px-3 py-1.5 text-left text-[12.5px] font-medium transition-colors ${activa?.id === q.id ? 'border-brand bg-brand text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'}`}
+              className={`rounded-full border px-3 py-1.5 text-left text-[14px] font-medium transition-colors ${activa?.id === q.id ? 'border-brand bg-brand text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'}`}
             >
               {q.pregunta}
             </button>
@@ -413,7 +413,7 @@ function Normativa() {
         </div>
 
         {activa && (
-          <p className={`mt-4 max-w-[90ch] border-t border-zinc-200/80 pt-3.5 text-[13.5px] leading-relaxed text-ink ${escribiendo ? 'caret' : ''}`}>
+          <p className={`mt-4 max-w-[90ch] border-t border-line pt-3.5 text-[15px] leading-relaxed text-ink ${escribiendo ? 'caret' : ''}`}>
             {texto}
             {!escribiendo &&
               activa.citas.map((c, i) => (
@@ -421,7 +421,7 @@ function Normativa() {
                   key={c.id}
                   type="button"
                   onClick={() => setCita(c)}
-                  className="animate-rise ml-1.5 inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-brand-tint px-1.5 py-0.5 align-baseline text-[11.5px] font-medium text-brand transition-colors hover:border-brand"
+                  className="animate-rise ml-1.5 inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-brand-tint px-1.5 py-0.5 align-baseline text-[13px] font-medium text-brand transition-colors hover:border-brand"
                 >
                   <BookOpen size={11} aria-hidden />
                   <span className="num">{i + 1}</span> {c.etiqueta}
@@ -433,13 +433,13 @@ function Normativa() {
 
       {cita && (
         <Modal title={cita.etiqueta} onClose={() => setCita(null)}>
-          <p className="font-mono text-[10px] uppercase tracking-wider text-muted">{cita.doc}</p>
-          <blockquote className="mt-2 text-[14px] leading-relaxed text-ink">
+          <p className="text-[11.5px] uppercase tracking-wider text-muted">{cita.doc}</p>
+          <blockquote className="mt-2 text-[16px] leading-relaxed text-ink">
             {cita.fragmento.split(cita.marca)[0]}
             <mark className="rounded-sm bg-yellow-200 px-0.5 text-ink">{cita.marca}</mark>
             {cita.fragmento.split(cita.marca)[1]}
           </blockquote>
-          <p className="mt-3 border-t border-zinc-200 pt-2.5 text-[11.5px] text-muted">{NOTA_CITA}</p>
+          <p className="mt-3 border-t border-zinc-200 pt-2.5 text-[13px] text-muted">{NOTA_CITA}</p>
         </Modal>
       )}
     </Card>

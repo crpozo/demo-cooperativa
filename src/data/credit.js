@@ -18,7 +18,7 @@ export const REQUISITOS = {
 }
 export const planillaDisponible = (r) => Boolean(r.codigoDactilar && r.autorizacionDatos?.vigente)
 
-export const ETAPAS = ['WhatsApp', 'OCR documentos', 'Scoring IA', 'Core Bancario']
+export const ETAPAS = ['WhatsApp', 'Lectura de documentos', 'Calificación', 'Registro en el sistema']
 export const IMPACTO = { hoy: '3 días hábiles, digitación y revisión manual', agentes: '45 segundos y trazabilidad del 100%' }
 
 export const DOCUMENTOS = [

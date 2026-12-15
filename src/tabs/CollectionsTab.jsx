@@ -117,7 +117,7 @@ function Preventiva({ selector }) {
       <div className="grid items-start gap-4 md:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,1fr)_minmax(0,292px)]">
         <div data-agent="telefono-cob" className={agent.on('telefono-cob') ? 'agent-focus !rounded-[36px]' : ''}>
           <Phone name={C.socio} initials="JP" status="socio · en línea" messages={msgs} typing={typing} composer={composer} composerAgentId="redactor-cob" className="h-[480px] max-w-[236px]">
-            {!msgs.length && !composer && <p className="mx-auto mt-6 max-w-[85%] text-center text-[10.5px] leading-snug text-zinc-500">El agente contactará al socio con un mensaje empático, no con una llamada de cobro.</p>}
+            {!msgs.length && !composer && <p className="mx-auto mt-6 max-w-[85%] text-center text-[12px] leading-snug text-zinc-500">El agente contactará al socio con un mensaje empático, no con una llamada de cobro.</p>}
           </Phone>
         </div>
 
@@ -125,23 +125,23 @@ function Preventiva({ selector }) {
           <dl data-agent="mora" className={`grid grid-cols-2 gap-x-4 gap-y-2 border-b border-zinc-200 px-3.5 py-3 sm:grid-cols-4 ${agent.on('mora') ? 'agent-focus' : ''}`}>
             {C.resumen.map((r) => (
               <div key={r.k}>
-                <dt className="whitespace-nowrap text-[11px] font-medium text-muted">{r.k}</dt>
-                <dd className={`num text-[14px] font-semibold ${r.alerta ? 'text-amber-700' : 'text-ink'}`}>{r.v}</dd>
+                <dt className="whitespace-nowrap text-[12.5px] font-medium text-muted">{r.k}</dt>
+                <dd className={`num text-[16px] font-semibold ${r.alerta ? 'text-amber-700' : 'text-ink'}`}>{r.v}</dd>
               </div>
             ))}
           </dl>
 
           <div data-agent="historial" className={`border-b border-zinc-200 px-3.5 py-3 ${agent.on('historial') ? 'agent-focus' : ''}`}>
             <div className="flex items-baseline justify-between gap-3">
-              <p className="text-[12.5px] font-semibold text-ink">Historial de pagos</p>
-              <p className="text-[11.5px] text-zinc-600">{cuotas >= 12 ? <span className="animate-rise"><span className="num font-semibold text-ink">11 de 12</span> cuotas puntuales</span> : 'Sin revisar'}</p>
+              <p className="text-[14px] font-semibold text-ink">Historial de pagos</p>
+              <p className="text-[13px] text-zinc-600">{cuotas >= 12 ? <span className="animate-rise"><span className="num font-semibold text-ink">11 de 12</span> cuotas puntuales</span> : 'Sin revisar'}</p>
             </div>
             <ol className="mt-2 grid grid-cols-12 gap-1" aria-label="Cuotas pagadas">
               {Array.from({ length: 12 }, (_, i) => {
                 const visto = cuotas > i
                 const tarde = i === 11
                 return (
-                  <li key={i} className={`grid h-9 place-items-center rounded-md border text-[10px] transition-colors duration-200 ${!visto ? 'border-zinc-200 bg-zinc-50 text-zinc-300' : tarde ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                  <li key={i} className={`grid h-9 place-items-center rounded-md border text-[11.5px] transition-colors duration-200 ${!visto ? 'border-zinc-200 bg-zinc-50 text-zinc-300' : tarde ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
                     {visto ? tarde ? <Clock size={12} aria-label="Cuota 12 con 8 días de atraso" /> : <Check size={12} strokeWidth={3} aria-label={`Cuota ${i + 1} puntual`} /> : <span className="num">{i + 1}</span>}
                   </li>
                 )
@@ -151,23 +151,23 @@ function Preventiva({ selector }) {
 
           <div data-agent="politica" className={`flex items-start justify-between gap-3 border-b border-zinc-200 px-3.5 py-3 ${agent.on('politica') ? 'agent-focus' : ''}`}>
             <div className="min-w-0">
-              <p className="text-[12.5px] font-semibold text-ink">Política de tolerancia</p>
-              <p className="mt-0.5 text-[12px] leading-snug text-zinc-600">{C.politica}</p>
-              <p className="mt-0.5 font-mono text-[9.5px] uppercase tracking-wider text-muted">Manual de cobranza Sec. 4.1 · referencia ilustrativa</p>
+              <p className="text-[14px] font-semibold text-ink">Política de tolerancia</p>
+              <p className="mt-0.5 text-[13.5px] leading-snug text-zinc-600">{C.politica}</p>
+              <p className="mt-0.5 text-[11px] uppercase tracking-wider text-muted">Manual de cobranza Sec. 4.1 · referencia ilustrativa</p>
             </div>
             {politica ? (
-              <span className="animate-rise flex shrink-0 items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11.5px] font-medium text-emerald-700">
+              <span className="animate-rise flex shrink-0 items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[13px] font-medium text-emerald-700">
                 <Check size={12} strokeWidth={3} aria-hidden /> Cumple
               </span>
             ) : (
-              <span className="shrink-0 text-[11.5px] text-zinc-300">Pendiente</span>
+              <span className="shrink-0 text-[13px] text-zinc-300">Pendiente</span>
             )}
           </div>
 
           <div className="grid gap-3 px-3.5 py-3 sm:grid-cols-3">
             {C.acuerdo.map((f) => (
               <div key={f.id}>
-                <label htmlFor={`ac-${f.id}`} className="whitespace-nowrap text-[11.5px] font-medium text-muted">
+                <label htmlFor={`ac-${f.id}`} className="whitespace-nowrap text-[13px] font-medium text-muted">
                   {f.label}
                 </label>
                 <input
@@ -176,7 +176,7 @@ function Preventiva({ selector }) {
                   value={acuerdo[f.id] ?? ''}
                   onChange={(e) => setAcuerdo((s) => ({ ...s, [f.id]: e.target.value }))}
                   placeholder="—"
-                  className={`mt-1 h-8 w-full rounded-md border px-2.5 text-[12.5px] text-ink placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${f.mono ? 'num' : ''} ${agent.on(`ac-${f.id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}
+                  className={`mt-1 h-9 w-full rounded-md border px-2.5 text-[14px] text-ink placeholder:text-zinc-300 focus:border-zinc-400 focus:outline-none ${f.mono ? 'num' : ''} ${agent.on(`ac-${f.id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}
                 />
               </div>
             ))}
@@ -187,13 +187,13 @@ function Preventiva({ selector }) {
           <article data-agent="compromiso" className={`overflow-hidden rounded-xl border bg-white shadow-[0_12px_32px_-18px_rgba(9,9,11,0.3)] ${agent.on('compromiso') ? 'agent-focus border-brand' : 'border-zinc-300/80'}`}>
             <header className="flex items-start justify-between gap-3 border-b-2 border-ink px-4 py-2.5">
               <div>
-                <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">COAC Politécnica · Cobranza</p>
-                <h2 className="text-[14px] font-semibold text-ink">Compromiso de pago</h2>
+                <p className="text-[11px] uppercase tracking-[0.06em] text-muted">COAC Politécnica · Cobranza</p>
+                <h2 className="text-[16px] font-semibold text-ink">Compromiso de pago</h2>
               </div>
-              <p className="num whitespace-nowrap text-[11.5px] font-semibold text-ink">CP-2026-1184</p>
+              <p className="num whitespace-nowrap text-[13px] font-semibold text-ink">CP-2026-1184</p>
             </header>
             {compromiso ? (
-              <dl className="animate-rise space-y-2 px-4 py-3 text-[12.5px]">
+              <dl className="animate-rise space-y-2 px-4 py-3 text-[14px]">
                 {[
                   ['Socio', C.socio],
                   ['Pagará', '$292.52 el viernes 18/12/2026'],
@@ -201,16 +201,16 @@ function Preventiva({ selector }) {
                   ['Evidencia', 'Nota de voz 0:07 transcrita'],
                 ].map(([k, v]) => (
                   <div key={k}>
-                    <dt className="font-mono text-[9.5px] uppercase tracking-wider text-muted">{k}</dt>
+                    <dt className="text-[11px] uppercase tracking-wider text-muted">{k}</dt>
                     <dd className="font-medium text-ink">{v}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <p className="px-4 py-8 text-center text-[12px] text-muted">El compromiso aparece aquí cuando el agente calcula el acuerdo.</p>
+              <p className="px-4 py-8 text-center text-[13.5px] text-muted">El compromiso aparece aquí cuando el agente calcula el acuerdo.</p>
             )}
             <footer className="flex min-h-[44px] items-center justify-between gap-3 border-t border-zinc-200 bg-subtle px-4 py-2">
-              <p className="text-[11px] text-muted">Canal: WhatsApp</p>
+              <p className="text-[12.5px] text-muted">Canal: WhatsApp</p>
               {compromiso && (decision === 'rejected' ? <Stamp tone="red">Derivado a gestor</Stamp> : <Stamp tone={aprobado ? 'green' : 'amber'}>{aprobado ? 'Registrado' : 'Propuesto'}</Stamp>)}
             </footer>
           </article>
@@ -300,7 +300,7 @@ function NotaDeVoz({ selector }) {
       setVerificada(true)
       await a.wait(500)
 
-      await a.stage(3, 'Consultando sus productos en el Core Bancario…')
+      await a.stage(3, 'Consultando sus productos en el sistema…')
       for (let i = 1; i <= V.posicion.length; i++) {
         await a.go(`pos-${i - 1}`, 'consultando')
         setFilas(i)
@@ -332,15 +332,15 @@ function NotaDeVoz({ selector }) {
         <div>
           <div data-agent="telefono-voz" className={agent.on('telefono-voz') ? 'agent-focus !rounded-[36px]' : ''}>
             <Phone name="Coop. Politécnica" initials="CP" status="cuenta oficial" messages={msgs} typing={typing} scrollKey={vivo} className="h-[480px] max-w-[236px]">
-              {!msgs.length && <p className="mx-auto mt-6 max-w-[85%] text-center text-[10.5px] leading-snug text-zinc-500">La socia no escribe: solo envía una nota de voz, como a un familiar.</p>}
+              {!msgs.length && <p className="mx-auto mt-6 max-w-[85%] text-center text-[12px] leading-snug text-zinc-500">La socia no escribe: solo envía una nota de voz, como a un familiar.</p>}
               {vivo && (
                 <div className="animate-rise space-y-1.5 pt-1 text-center">
-                  <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-red-700">
+                  <p className="flex items-center justify-center gap-1.5 text-[12.5px] font-medium text-red-700">
                     <span className="h-2 w-2 animate-pulse-dot rounded-full bg-red-600" aria-hidden />
                     {vivo === 'escuchando' ? 'Grabando: hable ahora' : 'Preparando el micrófono…'}
                   </p>
                   {vivo === 'escuchando' && (
-                    <button type="button" onClick={() => sesion.current?.stop()} className="mx-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-medium text-ink shadow-sm transition-colors hover:bg-zinc-50">
+                    <button type="button" onClick={() => sesion.current?.stop()} className="mx-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-medium text-ink shadow-sm transition-colors hover:bg-zinc-50">
                       <Square size={10} fill="currentColor" aria-hidden /> Terminé de hablar
                     </button>
                   )}
@@ -354,11 +354,11 @@ function NotaDeVoz({ selector }) {
                 type="button"
                 onClick={() => play(true)}
                 disabled={agent.running || !!agent.blocked}
-                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-brand bg-white px-3 text-[13px] font-medium text-brand transition-colors hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-brand bg-white px-3 text-[14.5px] font-medium text-brand transition-colors hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Mic size={14} aria-hidden /> Probar con mi voz
               </button>
-              <p className="mt-1.5 text-[11px] leading-snug text-muted">{aviso || 'Diga, por ejemplo: «Buenas tardes, necesito mi certificado bancario».'}</p>
+              <p className="mt-1.5 text-[12.5px] leading-snug text-muted">{aviso || 'Diga, por ejemplo: «Buenas tardes, necesito mi certificado bancario».'}</p>
             </div>
           )}
         </div>
@@ -366,19 +366,19 @@ function NotaDeVoz({ selector }) {
         <CoreWindow url="core.coacpolitecnica.fin.ec/socios/20418/posicion" tabs={CORE_VOZ} active="soc">
           <div data-agent="otp" className={`flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-3.5 py-3 ${agent.on('otp') ? 'agent-focus' : ''}`}>
             <div>
-              <p className="text-[12.5px] font-semibold text-ink">Validación de identidad</p>
-              <p className="text-[11.5px] text-zinc-600">Código de un solo uso enviado por SMS</p>
+              <p className="text-[14px] font-semibold text-ink">Validación de identidad</p>
+              <p className="text-[13px] text-zinc-600">Código de un solo uso enviado por SMS</p>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex gap-1" aria-label="Código OTP">
                 {Array.from({ length: 6 }, (_, i) => (
-                  <span key={i} className={`num grid h-8 w-7 place-items-center rounded-md border text-[14px] font-semibold ${otp[i] ? (verificada ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-brand text-ink') : 'border-zinc-200 text-zinc-300'}`}>
+                  <span key={i} className={`num grid h-8 w-7 place-items-center rounded-md border text-[16px] font-semibold ${otp[i] ? (verificada ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-brand text-ink') : 'border-zinc-200 text-zinc-300'}`}>
                     {otp[i] ?? '·'}
                   </span>
                 ))}
               </div>
               {verificada && (
-                <span className="animate-rise flex items-center gap-1 text-[12px] font-medium text-emerald-700">
+                <span className="animate-rise flex items-center gap-1 text-[13.5px] font-medium text-emerald-700">
                   <BadgeCheck size={14} aria-hidden /> Verificada
                 </span>
               )}
@@ -388,36 +388,36 @@ function NotaDeVoz({ selector }) {
             {V.posicion.map((p, i) => (
               <li key={p.k} data-agent={`pos-${i}`} className={`flex items-center justify-between gap-4 border-b border-zinc-100 px-3.5 py-3 last:border-0 ${agent.on(`pos-${i}`) ? 'agent-focus' : ''}`}>
                 <div className="min-w-0">
-                  <p className="text-[12.5px] font-medium text-ink">{p.k}</p>
-                  <p className="text-[11.5px] text-muted">{filas > i ? p.nota : 'Requiere identidad verificada'}</p>
+                  <p className="text-[14px] font-medium text-ink">{p.k}</p>
+                  <p className="text-[13px] text-muted">{filas > i ? p.nota : 'Requiere identidad verificada'}</p>
                 </div>
-                {filas > i ? <p className="animate-rise num whitespace-nowrap text-[15px] font-semibold text-ink">{p.v}</p> : <span className="h-4 w-20 rounded bg-zinc-100" />}
+                {filas > i ? <p className="animate-rise num whitespace-nowrap text-[17px] font-semibold text-ink">{p.v}</p> : <span className="h-4 w-20 rounded bg-zinc-100" />}
               </li>
             ))}
           </ul>
-          <p className="border-t border-zinc-200 bg-subtle px-3.5 py-2 text-[11.5px] text-muted">Trámite de autoservicio: la identidad verificada por OTP reemplaza la aprobación de un funcionario.</p>
+          <p className="border-t border-zinc-200 bg-subtle px-3.5 py-2 text-[13px] text-muted">Trámite de autoservicio: la identidad verificada por OTP reemplaza la aprobación de un funcionario.</p>
         </CoreWindow>
 
         <article className="overflow-hidden rounded-xl border border-zinc-300/80 bg-white shadow-[0_12px_32px_-18px_rgba(9,9,11,0.3)] md:col-span-2 xl:col-span-1">
           <header className="flex items-center justify-between gap-3 border-b-2 border-brand px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-[14px] font-bold text-white">P</span>
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-[16px] font-bold text-white">P</span>
               <div className="leading-tight">
-                <p className="text-[12.5px] font-semibold text-ink">COAC Politécnica</p>
-                <p className="text-[10px] text-muted">Ahorro y Crédito · Seg. 2</p>
+                <p className="text-[14px] font-semibold text-ink">COAC Politécnica</p>
+                <p className="text-[11.5px] text-muted">Ahorro y Crédito · Seg. 2</p>
               </div>
             </div>
-            <p className="num shrink-0 whitespace-nowrap text-right text-[10.5px] text-muted">
+            <p className="num shrink-0 whitespace-nowrap text-right text-[12px] text-muted">
               CB-2026-08841
               <br />
               14/12/2026
             </p>
           </header>
           <div className="px-4 py-3">
-            <h2 className="text-center text-[13px] font-semibold uppercase tracking-[0.14em] text-ink">Certificado bancario</h2>
+            <h2 className="text-center text-[14.5px] font-semibold uppercase tracking-[0.14em] text-ink">Certificado bancario</h2>
             <div data-agent="cert-texto" className={`mt-2.5 min-h-[108px] rounded-md ${agent.on('cert-texto') ? 'agent-focus' : ''}`}>
               {cert ? (
-                <p className={`text-[12.5px] leading-relaxed text-ink ${agent.on('cert-texto') ? 'caret' : ''}`}>{cert.texto}</p>
+                <p className={`text-[14px] leading-relaxed text-ink ${agent.on('cert-texto') ? 'caret' : ''}`}>{cert.texto}</p>
               ) : (
                 <div className="space-y-2 pt-1" aria-label="Pendiente">
                   {[100, 94, 98, 60].map((w) => (
@@ -426,18 +426,18 @@ function NotaDeVoz({ selector }) {
                 </div>
               )}
             </div>
-            <p className="mt-2 text-[11.5px] text-zinc-600">Quito, 14 de diciembre de 2026.</p>
+            <p className="mt-2 text-[13px] text-zinc-600">Quito, 14 de diciembre de 2026.</p>
           </div>
           <footer className="flex items-end justify-between gap-3 border-t border-zinc-200 bg-subtle px-4 py-3">
             <div data-agent="cert-firma" className={`min-w-0 rounded-md ${agent.on('cert-firma') ? 'agent-focus' : ''}`}>
               <div className={cert?.firmado ? '' : 'opacity-25'}>
                 <Qr size={52} />
               </div>
-              <p className={`mt-1 flex items-center gap-1 text-[10.5px] font-medium ${cert?.firmado ? 'text-emerald-700' : 'text-zinc-400'}`}>
+              <p className={`mt-1 flex items-center gap-1 text-[12px] font-medium ${cert?.firmado ? 'text-emerald-700' : 'text-zinc-400'}`}>
                 <BadgeCheck size={12} aria-hidden /> {cert?.firmado ? 'Firma electrónica verificada' : 'Sin firmar'}
               </p>
             </div>
-            {cert?.emitido ? <Stamp tone="green">Emitido</Stamp> : <p className="font-mono text-[10px] uppercase tracking-wider text-muted">Documento simulado</p>}
+            {cert?.emitido ? <Stamp tone="green">Emitido</Stamp> : <p className="text-[11.5px] uppercase tracking-wider text-muted">Documento simulado</p>}
           </footer>
         </article>
       </div>

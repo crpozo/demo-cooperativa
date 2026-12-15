@@ -78,7 +78,7 @@ export default function CommercialTab() {
           <CardHeader title="Socios calificados" description={`Calificación de 0 a ${ESCALA.max} · Elija un socio con oferta y pulse «Ver al agente trabajar»`} />
           <div className="overflow-x-auto">
             <div className="min-w-[800px]" role="table" aria-label="Calificación de socios">
-              <div className={`${COLS} border-b border-zinc-200/80 bg-subtle py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted`} role="row">
+              <div className={`${COLS} border-b border-line bg-subtle py-1.5 text-[11.5px] font-medium uppercase tracking-[0.05em] text-muted`} role="row">
                 <span>Socio</span>
                 <span>Agencia</span>
                 <span>Oficial de cuenta</span>
@@ -99,30 +99,30 @@ export default function CommercialTab() {
                     disabled={!s.producto || agent.running}
                     onClick={() => setSel(s.id)}
                     data-agent={`fila-${s.id}`}
-                    className={`${COLS} relative w-full border-b border-zinc-100 py-3 text-left text-[12.5px] transition-colors duration-200 last:border-0 ${
+                    className={`${COLS} relative w-full border-b border-zinc-100 py-3 text-left text-[14px] transition-colors duration-200 last:border-0 ${
                       agent.on(`fila-${s.id}`) ? 'agent-focus' : on ? 'bg-brand-tint' : s.producto ? 'hover:bg-zinc-50' : ''
                     } ${s.producto ? '' : 'cursor-default'}`}
                   >
                     {on && <span className="absolute inset-y-0 left-0 w-[3px] bg-brand" />}
                     <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-medium text-ink">{s.nombre}</span>
-                      <span className="line-clamp-2 text-[11.5px] leading-snug text-muted">{s.perfil}</span>
+                      <span className="block truncate text-[14.5px] font-medium text-ink">{s.nombre}</span>
+                      <span className="line-clamp-2 text-[13px] leading-snug text-muted">{s.perfil}</span>
                     </span>
                     <span className="text-zinc-700">{s.agencia}</span>
                     <span className="text-zinc-700">{s.oficial}</span>
                     <span className="num text-right text-ink">{fmtUSD(s.saldo)}</span>
                     <span className="text-right">
-                      <span className="num text-[17px] font-semibold leading-none text-ink">{s.score}</span>
-                      <span className="num text-[11px] text-muted"> / {ESCALA.max}</span>
+                      <span className="num text-[19px] font-semibold leading-none text-ink">{s.score}</span>
+                      <span className="num text-[12.5px] text-muted"> / {ESCALA.max}</span>
                       <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-zinc-100">
                         <span className={`ml-auto block h-full rounded-full ${nv.color}`} style={{ width: `${s.score}%` }} />
                       </span>
-                      <span className={`mt-1 block text-[11px] font-medium ${nv.texto}`}>{nv.label}</span>
+                      <span className={`mt-1 block text-[12.5px] font-medium ${nv.texto}`}>{nv.label}</span>
                     </span>
                     <span data-agent={`prod-${s.id}`} className={`min-w-0 rounded-md ${agent.on(`prod-${s.id}`) ? 'agent-focus' : ''}`}>
-                      {s.producto ? <Pill tone={s.tone}>{s.producto}</Pill> : <span className="text-[11.5px] text-zinc-400">Sin oferta por ahora</span>}
-                      {s.motivo && <span className="mt-1 block text-[11px] leading-snug text-muted">{s.motivo}</span>}
-                      {c?.oferta && <span className="animate-rise mt-1 block text-[11px] leading-snug text-zinc-600">{s.oferta.detalle}</span>}
+                      {s.producto ? <Pill tone={s.tone}>{s.producto}</Pill> : <span className="text-[13px] text-zinc-400">Sin oferta por ahora</span>}
+                      {s.motivo && <span className="mt-1 block text-[12.5px] leading-snug text-muted">{s.motivo}</span>}
+                      {c?.oferta && <span className="animate-rise mt-1 block text-[12.5px] leading-snug text-zinc-600">{s.oferta.detalle}</span>}
                     </span>
                   </button>
                 )
@@ -142,20 +142,20 @@ export default function CommercialTab() {
                       type="button"
                       disabled={!enviado}
                       onClick={() => patch(sel, { respuesta: r })}
-                      className="block w-full rounded-lg bg-white px-2 py-1.5 text-center text-[11px] font-medium text-sky-700 shadow-sm transition-colors enabled:hover:bg-sky-50 disabled:text-zinc-400"
+                      className="block w-full rounded-lg bg-white px-2 py-1.5 text-center text-[12.5px] font-medium text-sky-700 shadow-sm transition-colors enabled:hover:bg-sky-50 disabled:text-zinc-400"
                     >
                       {r}
                     </button>
                   ))}
                 </div>
               )}
-              {!mensajes.length && !caso.composer && <p className="mx-auto mt-6 max-w-[80%] text-center text-[10.5px] leading-snug text-zinc-500">El agente escribirá aquí el mensaje para {socio.nombre}.</p>}
+              {!mensajes.length && !caso.composer && <p className="mx-auto mt-6 max-w-[80%] text-center text-[12px] leading-snug text-zinc-500">El agente escribirá aquí el mensaje para {socio.nombre}.</p>}
             </Phone>
           </div>
 
           <div className="space-y-3">
           {caso.borrador >= 2 && (
-            <p className="flex items-start gap-1.5 text-[11.5px] leading-snug text-muted">
+            <p className="flex items-start gap-1.5 text-[13px] leading-snug text-muted">
               <Lock size={12} className="mt-0.5 shrink-0" aria-hidden /> {socio.nota}
             </p>
           )}

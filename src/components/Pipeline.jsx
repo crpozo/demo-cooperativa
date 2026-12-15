@@ -28,19 +28,19 @@ export default function AgentHeader({ agent, title, description, stages, impact,
           <div className="flex max-w-full flex-wrap items-center gap-2 lg:shrink-0">
             {extra}
             <span
-              className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] font-medium transition-colors duration-200 ${
+              className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[13px] font-medium transition-colors duration-200 ${
                 agent.perms.auto ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-700'
               }`}
-              title="Cambia con el permiso «Ejecutar sin pedir aprobación»"
+              title="Se cambia en Ajustes"
             >
               {agent.perms.auto ? <Zap size={12} aria-hidden /> : <ShieldCheck size={12} aria-hidden />}
-              Modo: {agent.perms.auto ? 'Autónomo' : 'Con aprobación humana'}
+              {agent.perms.auto ? 'Sin revisión humana' : 'Con aprobación humana'}
             </span>
             <button
               type="button"
               onClick={onPlay}
               disabled={running || !!agent.blocked}
-              className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${paused ? 'border border-zinc-200 bg-white text-ink hover:bg-zinc-50' : 'bg-brand text-white hover:bg-zinc-800'}`}
+              className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[14.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${paused ? 'border border-zinc-200 bg-white text-ink hover:bg-zinc-50' : 'bg-brand text-white hover:bg-brand-dark'}`}
             >
               {running ? <Loader2 size={14} className="animate-spin" aria-hidden /> : again ? <RotateCcw size={14} aria-hidden /> : <Play size={14} aria-hidden />}
               {running ? 'Agente trabajando' : paused ? 'Reiniciar' : again ? 'Repetir' : 'Ver al agente trabajar'}
@@ -50,7 +50,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
       />
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
-        <div className="min-w-0 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5">
+        <div className="min-w-0 rounded-xl border border-line bg-white px-3 py-2.5">
           <ol className="no-scrollbar flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap" aria-label="Pasos del agente">
             {stages.map((label, idx) => {
               const e = estado(idx + 1)
@@ -58,7 +58,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
                 <li key={label} className="flex shrink-0 items-center gap-1">
                   {idx > 0 && <span className={`h-px w-2.5 2xl:w-5 ${e === 'todo' ? 'bg-zinc-200' : 'bg-emerald-500'}`} aria-hidden />}
                   <span
-                    className={`flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full border pl-[3px] pr-2 text-[11.5px] font-medium transition-colors duration-300 ${
+                    className={`flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full border pl-[3px] pr-2 text-[13px] font-medium transition-colors duration-300 ${
                       e === 'done'
                         ? 'border-emerald-600 bg-emerald-600 text-white'
                         : e === 'active'
@@ -69,7 +69,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
                     }`}
                   >
                     <span
-                      className={`num grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[10px] font-semibold ${
+                      className={`num grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[11.5px] font-semibold ${
                         e === 'done' ? 'bg-white/20' : e === 'active' ? 'bg-brand text-white' : e === 'wait' ? 'bg-amber-500 text-white' : 'bg-zinc-100 text-muted'
                       }`}
                     >
@@ -83,19 +83,19 @@ export default function AgentHeader({ agent, title, description, stages, impact,
           </ol>
           {paused ? (
             <div className="animate-rise mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2.5" role="status" aria-live="polite">
-              <p className="min-w-0 flex-1 basis-[260px] text-[14px] leading-snug text-ink">
+              <p className="min-w-0 flex-1 basis-[260px] text-[16px] leading-snug text-ink">
                 <span className="mr-1.5 font-semibold text-emerald-700">
                   Paso {stage} de {stages.length} listo.
                 </span>
                 {status}
               </p>
-              <button type="button" onClick={agent.next} autoFocus className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-brand px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-brand-dark">
+              <button type="button" onClick={agent.next} autoFocus className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-brand px-3.5 text-[14.5px] font-medium text-white transition-colors hover:bg-brand-dark">
                 Siguiente: {stages[stage]}
                 <ArrowRight size={14} aria-hidden />
               </button>
             </div>
           ) : (
-            <p className="mt-2.5 flex min-w-0 items-start gap-2 px-1 text-[14px] leading-snug text-zinc-700" role="status" aria-live="polite">
+            <p className="mt-2.5 flex min-w-0 items-start gap-2 px-1 text-[16px] leading-snug text-zinc-700" role="status" aria-live="polite">
               <span
                 className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${
                   agent.blocked ? 'bg-zinc-300' : running ? 'animate-pulse-dot bg-brand' : phase === 'awaiting' ? 'animate-pulse-dot bg-amber-500' : phase === 'done' ? 'bg-emerald-500' : 'bg-zinc-300'
@@ -113,15 +113,15 @@ export default function AgentHeader({ agent, title, description, stages, impact,
           )}
         </div>
 
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5">
           <div className="min-w-0">
-            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted">Hoy</p>
-            <p className="mt-0.5 text-[12.5px] leading-snug text-zinc-600">{impact.hoy}</p>
+            <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted">Hoy</p>
+            <p className="mt-0.5 text-[14px] leading-snug text-zinc-600">{impact.hoy}</p>
           </div>
           <ArrowRight size={14} className="text-zinc-400" aria-hidden />
           <div className="min-w-0 rounded-lg bg-brand-tint px-2.5 py-1.5">
-            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-brand">Con los agentes</p>
-            <p className="mt-0.5 text-[12.5px] font-medium leading-snug text-ink">{impact.agentes}</p>
+            <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-brand">Con los agentes</p>
+            <p className="mt-0.5 text-[14px] font-medium leading-snug text-ink">{impact.agentes}</p>
           </div>
         </div>
       </div>

@@ -45,7 +45,7 @@ export default function AgentCursor({ demoId, role }) {
       <svg width="20" height="22" viewBox="0 0 20 22" className="drop-shadow-[0_2px_3px_rgba(9,9,11,0.25)]">
         <path d="M2 1.5 L2 17.5 L6.6 13.6 L9.6 20.4 L12.6 19.1 L9.7 12.4 L15.8 12.2 Z" fill="var(--brand-primary)" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
       </svg>
-      <span className="absolute left-4 top-5 whitespace-nowrap rounded-md rounded-tl-none bg-brand px-1.5 py-[3px] font-mono text-[10px] font-medium leading-none text-white shadow-md">
+      <span className="absolute left-4 top-5 whitespace-nowrap rounded-md rounded-tl-none bg-brand px-1.5 py-[3px] text-[11.5px] font-medium leading-none text-white shadow-md">
         {role}
         {active.label && <span className="text-white/70"> · {active.label}</span>}
       </span>

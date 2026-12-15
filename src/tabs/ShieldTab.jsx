@@ -115,7 +115,7 @@ export default function ShieldTab() {
 
       <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3">
         <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
-        <p className="text-[14px] leading-snug text-zinc-700">
+        <p className="text-[16px] leading-snug text-zinc-700">
           <span className="font-semibold text-ink">{CASO.titulo}.</span> {CASO.texto}
         </p>
       </div>
@@ -126,13 +126,13 @@ export default function ShieldTab() {
         <CoreWindow url="core.coacpolitecnica.fin.ec/seguridad/monitor" tabs={CORE_TABS} active="mon">
           <ul>
             {RECIENTES.map((r) => (
-              <li key={r.hora} className="flex items-center gap-3 border-b border-zinc-100 px-3.5 py-2.5 text-[12.5px]">
-                <span className="num text-[11.5px] text-zinc-600">{r.hora}</span>
+              <li key={r.hora} className="flex items-center gap-3 border-b border-zinc-100 px-3.5 py-2.5 text-[14px]">
+                <span className="num text-[13px] text-zinc-600">{r.hora}</span>
                 <span className="min-w-0 flex-1">
                   <span className="font-medium text-ink">{r.detalle}</span> <span className="text-muted">· {r.canal}</span>
                 </span>
                 <span className="num text-ink">{r.monto}</span>
-                <span className="flex items-center gap-1 whitespace-nowrap text-[11.5px] font-medium text-emerald-700">
+                <span className="flex items-center gap-1 whitespace-nowrap text-[13px] font-medium text-emerald-700">
                   <Check size={13} strokeWidth={2.5} aria-hidden /> Normal
                 </span>
               </li>
@@ -140,23 +140,23 @@ export default function ShieldTab() {
           </ul>
 
           {fase === 'inicio' ? (
-            <p className="px-4 py-10 text-center text-[12.5px] text-muted">Hasta ahora, todos los movimientos de Patricio son los de siempre. El agente sigue vigilando.</p>
+            <p className="px-4 py-10 text-center text-[14px] text-muted">Hasta ahora, todos los movimientos de Patricio son los de siempre. El agente sigue vigilando.</p>
           ) : (
             <div data-agent="trx" className={`animate-rise m-3 rounded-lg border-2 p-3.5 transition-colors duration-300 ${agent.on('trx') ? 'agent-focus' : ''} ${fase === 'bloqueada' ? 'border-red-300 bg-red-50/50' : fase === 'liberada' ? 'border-emerald-300 bg-emerald-50/40' : 'border-amber-300 bg-amber-50/50'}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-amber-800">
+                  <p className="flex items-center gap-1.5 text-[13px] font-medium text-amber-800">
                     <TriangleAlert size={13} aria-hidden /> Transferencia sospechosa detectada · {T.id}
                   </p>
-                  <p className={`num mt-1 text-[28px] font-semibold leading-none text-ink ${fase === 'bloqueada' ? 'line-through decoration-red-500 decoration-2' : ''}`}>{T.monto}</p>
-                  <p className="mt-1 text-[12px] text-zinc-600">
+                  <p className={`num mt-1 text-[32px] font-semibold leading-none text-ink ${fase === 'bloqueada' ? 'line-through decoration-red-500 decoration-2' : ''}`}>{T.monto}</p>
+                  <p className="mt-1 text-[13.5px] text-zinc-600">
                     <span className="num">{T.hora}</span> · {T.destino}
                   </p>
                 </div>
                 <span
                   data-agent="sello"
                   key={fase}
-                  className={`stamp num whitespace-nowrap rounded-md border-2 bg-white px-2.5 py-1.5 text-[11.5px] font-semibold uppercase tracking-wider ${
+                  className={`stamp num whitespace-nowrap rounded-md border-2 bg-white px-2.5 py-1.5 text-[13px] font-semibold uppercase tracking-wider ${
                     estado[0] === 'red' ? 'border-red-600 text-red-700' : estado[0] === 'green' ? 'border-emerald-600 text-emerald-700' : 'border-amber-500 text-amber-700'
                   }`}
                   role="status"
@@ -174,19 +174,19 @@ export default function ShieldTab() {
                         <TriangleAlert size={9} aria-hidden />
                       </span>
                       <span className="min-w-0">
-                        <span className={`block text-[12px] font-medium leading-snug ${on ? 'text-ink' : 'text-zinc-400'}`}>{s.titulo}</span>
-                        <span className={`block text-[11px] leading-snug ${on ? 'text-zinc-600' : 'text-zinc-300'}`}>{s.detalle}</span>
+                        <span className={`block text-[13.5px] font-medium leading-snug ${on ? 'text-ink' : 'text-zinc-400'}`}>{s.titulo}</span>
+                        <span className={`block text-[12.5px] leading-snug ${on ? 'text-zinc-600' : 'text-zinc-300'}`}>{s.detalle}</span>
                       </span>
                     </li>
                   )
                 })}
               </ul>
               <div className="mt-3 flex items-center gap-3">
-                <span className="whitespace-nowrap text-[12px] font-medium text-muted">¿Qué tan sospechosa es?</span>
+                <span className="whitespace-nowrap text-[13.5px] font-medium text-muted">¿Qué tan sospechosa es?</span>
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white">
                   <span className="block h-full rounded-full bg-red-600 transition-[width] duration-500 ease-out" style={{ width: `${sospecha.pct}%` }} />
                 </span>
-                <span className={`w-[72px] whitespace-nowrap text-right text-[13px] font-semibold ${senales >= 3 ? 'text-red-700' : 'text-ink'}`}>{sospecha.nivel}</span>
+                <span className={`w-[72px] whitespace-nowrap text-right text-[14.5px] font-semibold ${senales >= 3 ? 'text-red-700' : 'text-ink'}`}>{sospecha.nivel}</span>
               </div>
             </div>
           )}
@@ -199,23 +199,23 @@ export default function ShieldTab() {
           <Phone name="Coop. Politécnica" initials="CP" status="cuenta oficial" messages={msgs} scrollKey={`${preguntando}`} className="h-[480px] max-w-[236px]">
             {preguntando && (
               <div className="animate-rise space-y-1 pt-0.5">
-                <button type="button" onClick={() => responder.current?.('si')} className="block w-full rounded-lg bg-white px-2 py-2 text-center text-[11.5px] font-medium text-sky-700 shadow-sm transition-colors hover:bg-sky-50">
+                <button type="button" onClick={() => responder.current?.('si')} className="block w-full rounded-lg bg-white px-2 py-2 text-center text-[13px] font-medium text-sky-700 shadow-sm transition-colors hover:bg-sky-50">
                   Sí, fui yo
                 </button>
-                <button type="button" onClick={() => responder.current?.('no')} className="block w-full rounded-lg bg-white px-2 py-2 text-center text-[11.5px] font-semibold text-red-700 shadow-sm transition-colors hover:bg-red-50">
+                <button type="button" onClick={() => responder.current?.('no')} className="block w-full rounded-lg bg-white px-2 py-2 text-center text-[13px] font-semibold text-red-700 shadow-sm transition-colors hover:bg-red-50">
                   No fui yo, bloquéenla
                 </button>
               </div>
             )}
-            {!msgs.length && <p className="mx-auto mt-6 max-w-[85%] text-center text-[10.5px] leading-snug text-zinc-500">Celular de Patricio. Aún no sabe lo que está pasando.</p>}
+            {!msgs.length && <p className="mx-auto mt-6 max-w-[85%] text-center text-[12px] leading-snug text-zinc-500">Celular de Patricio. Aún no sabe lo que está pasando.</p>}
           </Phone>
         </div>
         </div>
 
         <div className={`space-y-3 md:col-span-2 xl:col-span-1 ${tenue(4)}`}>
           <StepTitle n="3">Cómo queda protegido</StepTitle>
-          {!acciones && fase !== 'liberada' && <p className="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-[12.5px] text-muted">Si Patricio responde que no fue él, aquí se verá cómo el agente protege su cuenta.</p>}
-          {fase === 'liberada' && <p className="animate-rise rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-[12.5px] font-medium text-emerald-800">Patricio confirmó que fue él. La transferencia siguió su curso y no se le molestó más.</p>}
+          {!acciones && fase !== 'liberada' && <p className="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-[14px] text-muted">Si Patricio responde que no fue él, aquí se verá cómo el agente protege su cuenta.</p>}
+          {fase === 'liberada' && <p className="animate-rise rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-[14px] font-medium text-emerald-800">Patricio confirmó que fue él. La transferencia siguió su curso y no se le molestó más.</p>}
 
           {ACCIONES.slice(0, acciones).map((x) => (
             <div key={x.id} data-agent={`accion-${x.id}`} className={`animate-rise flex items-start gap-2.5 rounded-xl border bg-white p-3 ${agent.on(`accion-${x.id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}>
@@ -223,8 +223,8 @@ export default function ShieldTab() {
                 <Lock size={14} strokeWidth={1.75} aria-hidden />
               </span>
               <span>
-                <span className="block text-[13px] font-semibold leading-snug text-ink">{x.titulo}</span>
-                <span className="block text-[12px] leading-snug text-zinc-600">{x.detalle}</span>
+                <span className="block text-[14.5px] font-semibold leading-snug text-ink">{x.titulo}</span>
+                <span className="block text-[13.5px] leading-snug text-zinc-600">{x.detalle}</span>
               </span>
             </div>
           ))}
@@ -232,8 +232,8 @@ export default function ShieldTab() {
           {protegido && (
             <div className="animate-rise rounded-xl border-2 border-emerald-600 bg-emerald-50 px-4 py-3.5 text-center" role="status">
               <ShieldCheck size={22} className="mx-auto text-emerald-700" aria-hidden />
-              <p className="num mt-1 text-[22px] font-semibold leading-tight text-emerald-800">$3,800 PROTEGIDOS</p>
-              <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-emerald-700">Estafa detenida</p>
+              <p className="num mt-1 text-[28px] font-semibold leading-tight text-emerald-800">$3,800 PROTEGIDOS</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-emerald-700">Estafa detenida</p>
             </div>
           )}
 
@@ -241,13 +241,13 @@ export default function ShieldTab() {
             {ticket && (
               <article className="animate-rise rounded-xl border border-zinc-200 bg-white p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">
+                  <p className="flex items-center gap-1.5 text-[14px] font-semibold text-ink">
                     <Headset size={14} strokeWidth={1.75} aria-hidden /> Aviso a un asesor
                   </p>
-                  <span className="num text-[10.5px] text-muted">{TICKET.id}</span>
+                  <span className="num text-[12px] text-muted">{TICKET.id}</span>
                 </div>
-                <p className="mt-1 text-[12px] leading-snug text-zinc-600">{TICKET.texto}</p>
-                <p className="mt-1.5 inline-block rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700">Urgente · llamarlo en 10 minutos</p>
+                <p className="mt-1 text-[13.5px] leading-snug text-zinc-600">{TICKET.texto}</p>
+                <p className="mt-1.5 inline-block rounded-md bg-red-50 px-1.5 py-0.5 text-[12.5px] font-medium text-red-700">Urgente · llamarlo en 10 minutos</p>
               </article>
             )}
           </div>

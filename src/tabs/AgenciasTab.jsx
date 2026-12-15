@@ -56,21 +56,21 @@ export default function AgenciasTab() {
               key={a.id}
               type="button"
               onClick={() => entrar(a.id)}
-              className="group flex flex-col rounded-xl border border-zinc-200/80 bg-white p-4 text-left transition-colors hover:border-brand hover:bg-brand-tint"
+              className="group flex flex-col rounded-xl border border-line bg-white p-4 text-left transition-colors hover:border-brand hover:bg-brand-tint"
             >
               <span className="flex items-start justify-between gap-2">
-                <span className="font-display text-[14px] font-semibold leading-tight text-ink">{a.nombre}</span>
+                <span className="font-display text-[16px] font-semibold leading-tight text-ink">{a.nombre}</span>
                 <ChevronRight size={16} className="mt-0.5 shrink-0 text-zinc-400 transition-colors group-hover:text-brand" aria-hidden />
               </span>
-              <span className="mt-1 flex items-center gap-1 text-[12px] text-zinc-600">
+              <span className="mt-1 flex items-center gap-1 text-[13.5px] text-zinc-600">
                 <MapPin size={12} className="shrink-0 text-muted" aria-hidden /> {a.ciudad} · {a.provincia}
               </span>
-              <span className="mt-1 min-h-[32px] text-[11.5px] leading-snug text-muted">{a.direccion}</span>
-              <span className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-200/80 pt-2.5 text-[11.5px] text-muted">
+              <span className="mt-1 min-h-[32px] text-[13px] leading-snug text-muted">{a.direccion}</span>
+              <span className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5 text-[13px] text-muted">
                 <span className="flex items-center gap-1">
                   <Users size={12} aria-hidden /> <span className="num text-zinc-700">{fmtInt(a.socios)}</span> socios
                 </span>
-                <span className="truncate">Jefe: {a.jefe}</span>
+                <span className="truncate" title={a.jefe}>{a.jefe}</span>
               </span>
             </button>
           ))}
@@ -109,11 +109,11 @@ export default function AgenciasTab() {
                 placeholder="Ej.: 1718492031, Mendoza o 004817"
                 aria-label="Buscar socio por cédula, nombre o número de socio"
                 autoComplete="off"
-                className="h-full w-full bg-transparent text-[13.5px] text-ink placeholder:text-zinc-400 focus:outline-none"
+                className="h-full w-full bg-transparent text-[15px] text-ink placeholder:text-zinc-400 focus:outline-none"
               />
             </label>
 
-            <p className="mt-3 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted">Pruebe con un socio de esta agencia</p>
+            <p className="mt-3 text-[11.5px] font-medium uppercase tracking-[0.05em] text-muted">Pruebe con un socio de esta agencia</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {ejemplos(socios).map((ej) => (
                 <button
@@ -123,7 +123,7 @@ export default function AgenciasTab() {
                     setTexto(ej)
                     setElegido(null)
                   }}
-                  className="num rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[12px] text-zinc-700 transition-colors hover:bg-zinc-50"
+                  className="num rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[13.5px] text-zinc-700 transition-colors hover:bg-zinc-50"
                 >
                   {ej}
                 </button>
@@ -131,8 +131,8 @@ export default function AgenciasTab() {
             </div>
 
             {coincidencias.length > 1 && (
-              <div className="mt-4 border-t border-zinc-200/80 pt-3">
-                <p className="text-[12.5px] text-zinc-700">
+              <div className="mt-4 border-t border-line pt-3">
+                <p className="text-[14px] text-zinc-700">
                   <span className="num font-semibold text-ink">{coincidencias.length}</span> coincidencias. Elija una o precise la búsqueda con la cédula o el número de socio.
                 </p>
                 <ul className="mt-2 space-y-1">
@@ -141,12 +141,12 @@ export default function AgenciasTab() {
                       <button
                         type="button"
                         onClick={() => setElegido(s.numero)}
-                        className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-[12.5px] transition-colors ${
+                        className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-[14px] transition-colors ${
                           elegido === s.numero ? 'border-brand bg-brand-tint' : 'border-zinc-200 hover:bg-zinc-50'
                         }`}
                       >
                         <span className="truncate font-medium text-ink">{s.nombre}</span>
-                        <span className="num shrink-0 text-[11.5px] text-muted">
+                        <span className="num shrink-0 text-[13px] text-muted">
                           {s.cedula} · N.º {s.numero}
                         </span>
                       </button>
@@ -156,7 +156,7 @@ export default function AgenciasTab() {
               </div>
             )}
             {norm(texto).length >= 2 && !coincidencias.length && (
-              <p className="mt-4 rounded-lg border border-dashed border-zinc-200 px-3 py-2.5 text-[12.5px] text-muted">Ningún socio de {agencia.nombre} coincide con «{texto.trim()}».</p>
+              <p className="mt-4 rounded-lg border border-dashed border-zinc-200 px-3 py-2.5 text-[14px] text-muted">Ningún socio de {agencia.nombre} coincide con «{texto.trim()}».</p>
             )}
           </div>
         </Card>
@@ -165,9 +165,9 @@ export default function AgenciasTab() {
           <Card key={socio.numero} className="animate-rise">
             <CardHeader title="Socio identificado" description="Un solo registro coincide con la búsqueda" right={<Pill tone="green" icon={BadgeCheck}>Autorización de datos vigente</Pill>} />
             <div className="p-4">
-              <p className="font-display text-[17px] font-semibold leading-tight text-brand">{socio.nombre}</p>
-              <p className="mt-0.5 text-[12.5px] text-muted">{socio.actividad}</p>
-              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-zinc-200/80 pt-3">
+              <p className="font-display text-[19px] font-semibold leading-tight text-brand">{socio.nombre}</p>
+              <p className="mt-0.5 text-[14px] text-muted">{socio.actividad}</p>
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3">
                 {[
                   ['Cédula', socio.cedula, true],
                   ['Número de socio', socio.numero, true],
@@ -177,15 +177,15 @@ export default function AgenciasTab() {
                   ['Productos', socio.productos.join(' · ')],
                 ].map(([k, v, mono]) => (
                   <div key={k} className="min-w-0">
-                    <dt className="font-mono text-[9.5px] uppercase tracking-wider text-muted">{k}</dt>
-                    <dd className={`text-[13px] font-medium text-ink ${mono ? 'num' : ''}`}>{v}</dd>
+                    <dt className="text-[11px] uppercase tracking-wider text-muted">{k}</dt>
+                    <dd className={`text-[14.5px] font-medium text-ink ${mono ? 'num' : ''}`}>{v}</dd>
                   </div>
                 ))}
               </dl>
             </div>
           </Card>
         ) : (
-          <div className="grid min-h-[180px] place-items-center rounded-xl border border-dashed border-zinc-200 px-6 text-center text-[12.5px] text-muted">
+          <div className="grid min-h-[180px] place-items-center rounded-xl border border-dashed border-zinc-200 px-6 text-center text-[14px] text-muted">
             El registro del socio aparece aquí cuando la búsqueda identifica a una sola persona.
           </div>
         )}

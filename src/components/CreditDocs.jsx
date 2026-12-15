@@ -40,7 +40,7 @@ function Det({ campo, caja, ctx }) {
       {show && (
         <>
           <span className={`animate-rise pointer-events-none absolute inset-0 rounded-[3px] border-2 ${campo.alerta ? 'border-amber-500 bg-amber-400/15' : 'border-brand bg-brand/10'}`} />
-          <span className={`num animate-rise pointer-events-none absolute -top-[11px] right-0 whitespace-nowrap rounded-sm px-1 text-[9.5px] font-semibold leading-[13px] text-white ${campo.alerta ? 'bg-amber-600' : 'bg-brand'}`}>
+          <span className={`num animate-rise pointer-events-none absolute -top-[11px] right-0 whitespace-nowrap rounded-sm px-1 text-[11px] font-semibold leading-[13px] text-white ${campo.alerta ? 'bg-amber-600' : 'bg-brand'}`}>
             {campo.n} · {campo.conf}%
           </span>
         </>
@@ -67,8 +67,8 @@ function PlanillaBloqueada({ requisitos }) {
   return (
     <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-6 text-center">
       <Lock size={18} className="mx-auto text-muted" aria-hidden />
-      <p className="mt-2 text-[12px] font-semibold text-ink">Planilla no disponible</p>
-      <p className="mt-1 text-[11px] leading-snug text-muted">Falta {faltan.join(' y ')}. La planilla de servicios básicos solo se consulta para socios que cumplen ambos requisitos.</p>
+      <p className="mt-2 text-[13.5px] font-semibold text-ink">Planilla no disponible</p>
+      <p className="mt-1 text-[12.5px] leading-snug text-muted">Falta {faltan.join(' y ')}. La planilla de servicios básicos solo se consulta para socios que cumplen ambos requisitos.</p>
     </div>
   )
 }

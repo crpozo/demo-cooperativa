@@ -4,7 +4,7 @@ import { horaActual } from '../lib/format.js'
 
 export function Card({ className = '', children, ...rest }) {
   return (
-    <section className={`rounded-xl border border-zinc-200/80 bg-white ${className}`} {...rest}>
+    <section className={`rounded-xl border border-line bg-white ${className}`} {...rest}>
       {children}
     </section>
   )
@@ -12,10 +12,10 @@ export function Card({ className = '', children, ...rest }) {
 
 export function CardHeader({ title, description, right }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zinc-200/80 px-5 py-3.5">
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
       <div className="min-w-0">
-        <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
-        {description && <p className="mt-0.5 text-[12.5px] text-muted">{description}</p>}
+        <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
+        {description && <p className="mt-0.5 text-[14px] text-muted">{description}</p>}
       </div>
       {right}
     </header>
@@ -25,10 +25,9 @@ export function CardHeader({ title, description, right }) {
 export function PageHeader({ title, description, right }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:flex-nowrap">
-      <div className="min-w-0 flex-1 basis-[240px]">
-        <h1 className="text-[22px] font-bold leading-tight tracking-tight text-brand">{title}</h1>
-        <span className="mt-1.5 block h-[3px] w-10 bg-accent" aria-hidden />
-        {description && <p className="mt-1.5 text-[13px] text-muted">{description}</p>}
+      <div className="min-w-0 flex-1 basis-[380px]">
+        <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
+        {description && <p className="mt-1 text-[16px] text-muted">{description}</p>}
       </div>
       {right}
     </div>
@@ -45,7 +44,7 @@ const pillTones = {
 
 export function Pill({ tone = 'neutral', icon: Icon, children, className = '' }) {
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11.5px] font-medium ${pillTones[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[13px] font-medium ${pillTones[tone]} ${className}`}>
       {Icon && <Icon size={12} strokeWidth={2} aria-hidden />}
       {children}
     </span>
@@ -58,7 +57,7 @@ const variants = {
 }
 
 export function Button({ variant = 'primary', size = 'md', icon: Icon, loading, children, className = '', disabled, ...rest }) {
-  const sizes = size === 'sm' ? 'min-h-8 px-2.5 text-[12.5px]' : 'min-h-9 px-3.5 text-[13px]'
+  const sizes = size === 'sm' ? 'min-h-8 px-2.5 text-[14px]' : 'min-h-9 px-3.5 text-[14.5px]'
   return (
     <button
       type="button"
@@ -72,7 +71,9 @@ export function Button({ variant = 'primary', size = 'md', icon: Icon, loading, 
   )
 }
 
-export function Switch({ checked, onChange, label }) {
+export function Switch({ checked, onChange, label, tone = 'dark' }) {
+  const off = tone === 'light' ? 'bg-zinc-300' : 'bg-white/25'
+  const on = tone === 'light' ? 'bg-brand' : 'bg-accent'
   return (
     <button
       type="button"
@@ -80,9 +81,9 @@ export function Switch({ checked, onChange, label }) {
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-accent' : 'bg-white/25'}`}
+      className={`relative mt-0.5 h-[22px] w-10 shrink-0 rounded-full transition-colors duration-200 ${checked ? on : off}`}
     >
-      <span className={`absolute left-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? 'translate-x-[14px]' : ''}`} />
+      <span className={`absolute left-[3px] top-[3px] h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? 'translate-x-[18px]' : ''}`} />
     </button>
   )
 }
@@ -96,9 +97,9 @@ export function Modal({ title, onClose, children }) {
   }, [onClose])
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-ink/30 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="animate-rise w-full max-w-[560px] rounded-2xl border border-zinc-200 bg-white shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="animate-rise w-full max-w-[560px] rounded-xl border border-line bg-white shadow-[0_24px_60px_-20px_rgba(10,47,78,0.35)]">
         <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-3.5">
-          <p className="text-[14px] font-semibold text-ink">{title}</p>
+          <p className="text-[16px] font-semibold text-ink">{title}</p>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted hover:bg-zinc-100 hover:text-ink">
             <X size={15} aria-hidden />
           </button>
@@ -121,7 +122,7 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
   if (decision) {
     const ok = decision !== 'rejected'
     return (
-      <div className={`animate-rise flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] ${ok ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-zinc-200 bg-zinc-50 text-zinc-700'} ${className}`} role="status">
+      <div className={`animate-rise flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[14.5px] ${ok ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-zinc-200 bg-zinc-50 text-zinc-700'} ${className}`} role="status">
         {ok ? <Check size={15} className="mt-0.5 shrink-0" aria-hidden /> : <X size={15} className="mt-0.5 shrink-0" aria-hidden />}
         <div>
           <p className="font-medium">
@@ -130,11 +131,11 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
             {decision === 'auto' && (done ?? 'Ejecutado por el agente.')}
           </p>
           {decision === 'auto' && (
-            <p className="mt-0.5 flex items-center gap-1 text-[12px] text-amber-800">
+            <p className="mt-0.5 flex items-center gap-1 text-[13.5px] text-amber-800">
               <AlertTriangle size={12} aria-hidden /> Sin revisión humana: el permiso «Ejecutar sin pedir aprobación» está activo.
             </p>
           )}
-          <p className="num mt-0.5 text-[11px] opacity-70">{hora} · registrado en auditoría</p>
+          <p className="num mt-0.5 text-[12.5px] opacity-70">{hora} · registrado en auditoría</p>
         </div>
       </div>
     )
@@ -147,8 +148,8 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
             <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="text-[13.5px] font-semibold text-ink">El agente solicita aprobación</p>
-            <p className="mt-0.5 text-[13px] text-muted">{description}</p>
+            <p className="text-[15px] font-semibold text-ink">El agente solicita aprobación</p>
+            <p className="mt-0.5 text-[14.5px] text-muted">{description}</p>
           </div>
         </div>
         <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-2">
@@ -172,7 +173,7 @@ export function SubTabs({ options, value, onChange }) {
           role="tab"
           aria-selected={o.id === value}
           onClick={() => onChange(o.id)}
-          className={`h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-all duration-150 ${o.id === value ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'}`}
+          className={`h-8 whitespace-nowrap rounded-md px-3 text-[14.5px] font-medium transition-all duration-150 ${o.id === value ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>
@@ -184,14 +185,14 @@ export function SubTabs({ options, value, onChange }) {
 /** Sello de estado para documentos (borrador, listo para firma, emitido…). */
 export function Stamp({ tone = 'amber', children }) {
   const tones = { amber: 'border-amber-500 text-amber-700', green: 'border-emerald-600 text-emerald-700', red: 'border-red-600 text-red-700' }
-  return <span className={`stamp inline-block shrink-0 whitespace-nowrap rounded-md border-2 bg-white px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${tones[tone]}`}>{children}</span>
+  return <span className={`stamp inline-block shrink-0 whitespace-nowrap rounded-md border-2 bg-white px-2 py-1 text-[11.5px] font-semibold uppercase tracking-wider ${tones[tone]}`}>{children}</span>
 }
 
 /** Encabezado numerado de un bloque de la escena: quién hace qué, en lenguaje llano. */
 export function StepTitle({ n, children }) {
   return (
-    <p className="mb-2 flex items-center gap-2 text-[13px] font-semibold leading-snug text-ink">
-      <span className="num grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] text-white">{n}</span>
+    <p className="mb-2 flex items-center gap-2 text-[14.5px] font-semibold leading-snug text-ink">
+      <span className="num grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[12.5px] text-white">{n}</span>
       {children}
     </p>
   )
