@@ -44,8 +44,8 @@ export default function App() {
       <Sidebar active={active} onChange={go} collapsed={collapsed} open={menu} onClose={() => setMenu(false)} />
 
       <div className={`min-h-screen transition-[padding] duration-200 lg:py-2 lg:pr-2 ${collapsed ? 'lg:pl-[64px]' : 'lg:pl-[230px]'}`}>
-        <div className="min-h-screen border-zinc-200 bg-white lg:min-h-[calc(100vh-16px)] lg:rounded-2xl lg:border">
-          <header className="sticky top-0 z-30 flex h-[52px] items-center gap-3 border-b border-zinc-200 bg-white/95 px-3 backdrop-blur sm:px-5 lg:rounded-t-2xl">
+        <div className="min-h-screen bg-white lg:min-h-[calc(100vh-16px)] lg:overflow-clip lg:rounded-2xl">
+          <header className="sticky top-0 z-30 flex h-[52px] items-center gap-3 border-b border-zinc-200 bg-white/95 px-3 shadow-[inset_0_3px_0_var(--brand-accent)] backdrop-blur sm:px-5 lg:rounded-t-2xl">
             <button type="button" onClick={toggleSidebar} aria-label="Mostrar u ocultar menú" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-ink">
               <PanelLeft size={16} strokeWidth={1.75} aria-hidden />
             </button>
@@ -53,7 +53,7 @@ export default function App() {
             <nav aria-label="Ubicación" className="flex min-w-0 items-center gap-1.5 text-[13.5px]">
               <span className="hidden text-muted sm:inline">{current.grupo}</span>
               <ChevronRight size={14} className="hidden text-zinc-400 sm:inline" aria-hidden />
-              <span className="truncate font-medium text-ink">{current.label}</span>
+              <span className="truncate font-semibold text-brand">{current.label}</span>
             </nav>
             <span className="ml-auto hidden items-center gap-2 whitespace-nowrap rounded-full border border-zinc-200 bg-subtle px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-zinc-600 sm:flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />

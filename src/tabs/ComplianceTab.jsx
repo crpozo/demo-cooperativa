@@ -303,7 +303,7 @@ function Normativa() {
               key={q.id}
               type="button"
               onClick={() => preguntar(q)}
-              className={`rounded-full border px-3 py-1.5 text-left text-[12.5px] font-medium transition-colors ${activa?.id === q.id ? 'border-ink bg-ink text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'}`}
+              className={`rounded-full border px-3 py-1.5 text-left text-[12.5px] font-medium transition-colors ${activa?.id === q.id ? 'border-brand bg-brand text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'}`}
             >
               {q.pregunta}
             </button>

@@ -26,8 +26,9 @@ export function PageHeader({ title, description, right }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:flex-nowrap">
       <div className="min-w-0 flex-1 basis-[240px]">
-        <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
+        <h1 className="text-[22px] font-bold leading-tight tracking-tight text-brand">{title}</h1>
+        <span className="mt-1.5 block h-[3px] w-10 bg-accent" aria-hidden />
+        {description && <p className="mt-1.5 text-[13px] text-muted">{description}</p>}
       </div>
       {right}
     </div>
@@ -52,7 +53,7 @@ export function Pill({ tone = 'neutral', icon: Icon, children, className = '' })
 }
 
 const variants = {
-  primary: 'bg-ink text-white hover:bg-zinc-800 border border-ink',
+  primary: 'bg-brand text-white hover:bg-brand-dark border border-brand',
   secondary: 'bg-white text-ink border border-zinc-200 hover:bg-zinc-50',
 }
 
@@ -79,7 +80,7 @@ export function Switch({ checked, onChange, label }) {
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-ink' : 'bg-zinc-300'}`}
+      className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-accent' : 'bg-white/25'}`}
     >
       <span className={`absolute left-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? 'translate-x-[14px]' : ''}`} />
     </button>
@@ -142,7 +143,7 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
     <div ref={card} className={`animate-rise scroll-mb-10 scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-[0_8px_30px_-12px_rgba(9,9,11,0.18)] ${className}`} role="alertdialog" aria-label="El agente solicita aprobación">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-ink">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">
             <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
           </span>
           <div className="min-w-0">
@@ -171,7 +172,7 @@ export function SubTabs({ options, value, onChange }) {
           role="tab"
           aria-selected={o.id === value}
           onClick={() => onChange(o.id)}
-          className={`h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-all duration-150 ${o.id === value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+          className={`h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-all duration-150 ${o.id === value ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>
