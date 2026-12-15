@@ -78,6 +78,7 @@ export function useAgent(id, { needs } = {}) {
   const guiadoRef = useRef(guiado)
   guiadoRef.current = guiado
   const seguir = useRef(null)
+  const elegir = useRef(null)
 
   useEffect(() => {
     report(id, { phase: 'idle', stage: 0, status: '' })
@@ -189,11 +190,25 @@ export function useAgent(id, { needs } = {}) {
             await wait(delay)
           }
         },
-        awaiting: () => {
+        awaiting: (status = 'Esperando tu aprobación', stage = 4) => {
           ev('resultado')
           ev('aprobacion')
           setCursor(null)
-          report(id, { phase: 'awaiting', stage: 4, status: 'Esperando tu aprobación' })
+          report(id, { phase: 'awaiting', stage, status })
+        },
+        /**
+         * Decisión a mitad del flujo: se detiene en la etapa actual hasta que una persona elige
+         * (`agent.resolve(valor)`) y devuelve ese valor. El flujo continúa después.
+         */
+        decision: async (status) => {
+          ev('aprobacion')
+          setCursor(null)
+          report(id, { phase: 'awaiting', stage: etapa, status })
+          const valor = await new Promise((resolve) => (elegir.current = resolve))
+          elegir.current = null
+          if (token.current !== mine) throw CANCEL
+          report(id, { phase: 'running', stage: etapa, status: '' })
+          return valor
         },
         done: (status) => {
           ev('resultado')
@@ -207,6 +222,7 @@ export function useAgent(id, { needs } = {}) {
       if (saltarRef.current === id) saltarRef.current = null
       report(id, { repetitivo: false })
       seguir.current = null
+      elegir.current = null
       script(api).catch((e) => {
         if (e !== CANCEL) throw e
       })
@@ -222,8 +238,9 @@ export function useAgent(id, { needs } = {}) {
     [id, report, emitir],
   )
   const next = useCallback(() => seguir.current?.(), [])
+  const resolve = useCallback((valor) => elegir.current?.(valor), [])
   const on = (target) => cursor?.demo === id && cursor.target === target
   const state = states[id] ?? { phase: 'idle', stage: 0 }
   const blocked = needs && !perms[needs] ? PERMISOS.find((p) => p.id === needs).label : null
-  return { id, start, finish, next, on, state, phase: state.phase, running: state.phase === 'running', perms, blocked }
+  return { id, start, finish, next, resolve, on, state, phase: state.phase, running: state.phase === 'running', perms, blocked }
 }

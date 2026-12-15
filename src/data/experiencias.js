@@ -3,7 +3,7 @@
  * `tab`/`sub` indican el módulo que abren; `demo` es el id del agente que la barra de presentación controla.
  */
 export const EXPERIENCIAS = [
-  { id: 'credito', tab: 'credito', demo: 'credito', titulo: 'Solicitud de crédito', problema: 'Un microcrédito tarda tres días porque alguien digita y revisa cada documento a mano.', duracion: '2 min', accion: 'Ver la solicitud' },
+  { id: 'credito', tab: 'credito', demo: 'credito', titulo: 'Solicitud de crédito', problema: 'Preparar una solicitud exige leer documentos, comparar datos y digitar el expediente a mano.', duracion: '3 a 4 min', accion: 'Ver la solicitud' },
   { id: 'atencion', tab: 'cobranza', sub: 'voz', demo: 'cobranza-voz', titulo: 'Atención al socio', problema: 'El socio envía una nota de voz y hoy espera horas a que alguien la escuche y responda.', duracion: '1 min', accion: 'Ver la atención' },
   { id: 'llamada', tab: 'llamada', demo: null, titulo: 'Llamada en vivo', problema: 'Las llamadas de cobranza dependen de la disponibilidad y el tono de cada gestor.', duracion: '2 min', accion: 'Hacer la llamada' },
   { id: 'estafas', tab: 'escudo', demo: 'escudo', titulo: 'Prevención de estafas', problema: 'El socio reclama al día siguiente, cuando el dinero ya salió de su cuenta.', duracion: '1 min', accion: 'Ver el caso' },

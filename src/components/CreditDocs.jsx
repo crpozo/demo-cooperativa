@@ -41,7 +41,8 @@ function Det({ campo, caja, ctx }) {
         <>
           <span className={`animate-rise pointer-events-none absolute inset-0 rounded-[3px] border-2 ${campo.alerta ? 'border-amber-500 bg-amber-400/15' : 'border-brand bg-brand/10'}`} />
           <span className={`num animate-rise pointer-events-none absolute -top-[11px] right-0 whitespace-nowrap rounded-sm px-1 text-[11px] font-semibold leading-[13px] text-white ${campo.alerta ? 'bg-amber-600' : 'bg-brand'}`}>
-            {campo.n} · {campo.conf}%
+            {campo.n}
+            {ctx.confianza && ` · ${campo.conf}%`}
           </span>
         </>
       )}
