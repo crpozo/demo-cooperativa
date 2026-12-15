@@ -4,6 +4,8 @@ import { Card, PageHeader, Pill, StepTitle } from '../components/ui.jsx'
 import { buildCaso } from '../voice/callConfig.js'
 import { useVoiceAgent } from '../voice/useVoiceAgent.js'
 import { fmtUSD } from '../lib/format.js'
+import Orquesta, { LineaTecnica } from '../components/Orquesta.jsx'
+import { useAgentShell } from '../agent/AgentContext.jsx'
 
 /**
  * Llamada real de cobranza preventiva: el agente de voz llama al socio y el visitante
@@ -14,10 +16,14 @@ export default function CallTab({ visible }) {
   const [entendido, setEntendido] = useState({})
   const [resultado, setResultado] = useState(null) // { tipo: 'acuerdo' | 'gestor', ... }
   const fin = useRef(null)
+  const { report, emitir, tecnico } = useAgentShell()
+  // Eventos reales de la llamada para el flujo de agentes y la vista técnica.
+  const vivo = (n, extra) => emitir('llamada', { n, vivo: true, ...extra })
 
   const onToolCall = (name, args) => {
     if (name === 'consultar_historial') {
       setEntendido((e) => ({ ...e, historial: `${caso.puntuales} cuotas pagadas a tiempo` }))
+      vivo(2, { tipo: 'herramienta', nombre, texto: `${caso.puntuales} cuotas puntuales · puede acordar hasta el ${caso.limite}` })
       agent.note(`Historial consultado · ${caso.puntuales} cuotas puntuales · puede acordar hasta el ${caso.limite}`)
       return { cuotas_puntuales: caso.puntuales, dias_de_atraso: caso.diasMora, cuota_usd: caso.cuota, politica: caso.politica, fecha_maxima: caso.limite, recargo_si_cumple_usd: 0 }
     }
@@ -25,12 +31,14 @@ export default function CallTab({ visible }) {
       const id = `AC-${String(Math.floor(1000 + Math.random() * 9000))}`
       setEntendido((e) => ({ ...e, motivo: args.motivo, fecha: args.fecha_pago }))
       setResultado({ tipo: 'acuerdo', id, fecha: args.fecha_pago })
+      vivo(3, { tipo: 'herramienta', nombre, args: `"${args.fecha_pago}"`, texto: `Acuerdo ${id} registrado, sin recargo` })
       agent.note(`Acuerdo ${id} registrado en el sistema · pago el ${args.fecha_pago} · sin recargo`)
       return { acuerdo_id: id, fecha_pago: args.fecha_pago, monto_usd: caso.cuota, recargo_usd: 0, confirmacion_por_whatsapp: true }
     }
     if (name === 'derivar_a_gestor') {
       setEntendido((e) => ({ ...e, motivo: args.motivo ?? e.motivo, pedido: args.pedido }))
       setResultado({ tipo: 'gestor', pedido: args.pedido })
+      vivo(3, { tipo: 'herramienta', nombre, texto: 'Caso derivado a un gestor de cobranza' })
       agent.note('Caso derivado a un gestor de cobranza · llamará mañana')
       return { derivado: true, un_asesor_llamara: 'mañana' }
     }
@@ -55,10 +63,20 @@ export default function CallTab({ visible }) {
   const llamar = () => {
     setEntendido({})
     setResultado(null)
+    emitir('llamada', { tipo: 'inicio', n: 0, vivo: true })
+    vivo(1, { tipo: 'etapa', texto: 'Llamada iniciada: micrófono y voz reales' })
     agent.start()
   }
 
   const estado = connecting ? 'Conectando la llamada…' : live ? (agentSpeaking ? 'El agente está hablando' : 'El agente le escucha: hable ahora') : status === 'error' ? 'No se pudo conectar' : messages.length ? 'Llamada terminada' : 'Lista para empezar'
+  // Estado del flujo de agentes, derivado de lo que realmente pasa en la llamada.
+  const fase = connecting || live ? 'running' : !messages.length ? 'idle' : resultado?.tipo === 'gestor' ? 'awaiting' : 'done'
+  const etapa = resultado ? 3 : entendido.historial ? 2 : 1
+  useEffect(() => {
+    report('llamada', { phase: fase, stage: fase === 'idle' ? 0 : etapa, status: estado })
+    if (fase === 'done' || fase === 'awaiting') vivo(etapa, { tipo: fase === 'done' ? 'fin' : 'aprobacion', texto: 'Llamada terminada' })
+  }, [fase, etapa]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const filas = [
     ['Historial del socio', entendido.historial],
     ['Motivo del atraso', entendido.motivo],
@@ -106,6 +124,11 @@ export default function CallTab({ visible }) {
           )}
         </Card>
       </div>
+
+      <Card className="px-4 py-3">
+        <Orquesta demo="llamada" etapas={['Conversación', 'Historial y política', 'Registro']} />
+      </Card>
+      {tecnico && <LineaTecnica demo="llamada" />}
 
       {error && (
         <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[14.5px] text-amber-900">

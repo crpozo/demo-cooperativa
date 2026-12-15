@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { VIAJE_CURSOR, useAgentShell } from '../agent/AgentContext.jsx'
+import { agenteDelCursor } from '../agent/orquesta.js'
 
 const visible = (target) => [...document.querySelectorAll(`[data-agent="${target}"]`)].find((el) => el.offsetParent !== null)
 
@@ -8,7 +9,9 @@ const visible = (target) => [...document.querySelectorAll(`[data-agent="${target
  * marcados con `data-agent`, mantiene a la vista su destino y pulsa al hacer clic.
  */
 export default function AgentCursor({ demoId, role }) {
-  const { cursor } = useAgentShell()
+  const { cursor, states } = useAgentShell()
+  // La etiqueta nombra al agente que está actuando en la etapa actual del flujo.
+  const quien = agenteDelCursor(demoId, states[demoId]?.stage) ?? role
   const active = cursor?.demo === demoId ? cursor : null
   const [pos, setPos] = useState(null)
 
@@ -46,7 +49,7 @@ export default function AgentCursor({ demoId, role }) {
         <path d="M2 1.5 L2 17.5 L6.6 13.6 L9.6 20.4 L12.6 19.1 L9.7 12.4 L15.8 12.2 Z" fill="var(--brand-primary)" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
       </svg>
       <span className="absolute left-4 top-5 whitespace-nowrap rounded-md rounded-tl-none bg-brand px-1.5 py-[3px] text-[11.5px] font-medium leading-none text-white shadow-md">
-        {role}
+        {quien}
         {active.label && <span className="text-white/70"> · {active.label}</span>}
       </span>
     </div>

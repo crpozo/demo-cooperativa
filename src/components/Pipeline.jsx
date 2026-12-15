@@ -2,6 +2,8 @@ import { ArrowRight, Check, Loader2, Play, RotateCcw, ShieldCheck, Zap } from 'l
 import { useEffect } from 'react'
 import { PageHeader } from './ui.jsx'
 import { useAgentShell } from '../agent/AgentContext.jsx'
+import Orquesta, { LineaTecnica, fraseEjecutiva } from './Orquesta.jsx'
+import { FLUJOS } from '../agent/orquesta.js'
 
 /**
  * Cabecera de cada demo: título + botón, pipeline persistente de 4 cápsulas
@@ -9,7 +11,11 @@ import { useAgentShell } from '../agent/AgentContext.jsx'
  */
 export default function AgentHeader({ agent, title, description, stages, impact, onPlay, extra }) {
   const { phase, stage, status } = agent.state
-  const { controles, pausado } = useAgentShell()
+  const { controles, pausado, tecnico } = useAgentShell()
+  const conFlujo = Boolean(FLUJOS[agent.id])
+  const frase = fraseEjecutiva(agent.id, agent.state)
+  // En la pausa entre pasos se muestra el resultado del paso; si la coreografía no lo dio, el del flujo de agentes.
+  const hecho = status === 'Paso completado.' ? (FLUJOS[agent.id]?.etapas[stage - 1]?.resultado ?? status) : status
   // Expone «reproducir» y «siguiente paso» de esta demo a la barra de presentación.
   useEffect(() => {
     controles.current[agent.id] = { play: onPlay, next: agent.next, etapas: stages }
@@ -56,8 +62,11 @@ export default function AgentHeader({ agent, title, description, stages, impact,
         }
       />
 
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
         <div className="min-w-0 rounded-xl border border-line bg-white px-3 py-2.5">
+          {conFlujo ? (
+            <Orquesta demo={agent.id} etapas={stages} />
+          ) : (
           <ol className="no-scrollbar flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap" aria-label="Pasos del agente">
             {stages.map((label, idx) => {
               const e = estado(idx + 1)
@@ -88,13 +97,14 @@ export default function AgentHeader({ agent, title, description, stages, impact,
               )
             })}
           </ol>
+          )}
           {paused ? (
             <div className="animate-rise mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2.5" role="status" aria-live="polite">
               <p className="min-w-0 flex-1 basis-[260px] text-[16px] leading-snug text-ink">
                 <span className="mr-1.5 font-semibold text-emerald-700">
                   Paso {stage} de {stages.length} listo.
                 </span>
-                {status}
+                {hecho}
               </p>
               <button type="button" onClick={agent.next} autoFocus className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-brand px-3.5 text-[14.5px] font-medium text-white transition-colors hover:bg-brand-dark">
                 Siguiente: {stages[stage]}
@@ -114,7 +124,8 @@ export default function AgentHeader({ agent, title, description, stages, impact,
                     Paso {stage} de {stages.length}.
                   </span>
                 )}
-                {line}
+                {running && frase && <span className="mr-1.5 text-ink">{frase}</span>}
+                <span className={running && frase ? 'text-muted' : ''}>{line}</span>
               </span>
             </p>
           )}
@@ -132,6 +143,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
           </div>
         </div>
       </div>
+      {tecnico && conFlujo && <LineaTecnica demo={agent.id} />}
     </div>
   )
 }

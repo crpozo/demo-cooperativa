@@ -275,3 +275,24 @@
     display: none;
   }
 }
+
+/* Flujo de agentes: la conexión se anima mientras la información viaja de un agente al siguiente. */
+@keyframes orq-flow {
+  to {
+    background-position: 16px 0;
+  }
+}
+.orq-flow {
+  background-image: linear-gradient(90deg, var(--brand-primary) 0 55%, transparent 55% 100%);
+  background-size: 16px 2px;
+  animation: orq-flow 0.7s linear infinite;
+}
+.orq-work {
+  animation: agent-ring 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orq-flow,
+  .orq-work {
+    animation: none;
+  }
+}

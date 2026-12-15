@@ -35,11 +35,16 @@ export function AgentProvider({ children }) {
   const [pausado, setPausado] = useState(false)
   const pausadoRef = useRef(false)
   pausadoRef.current = pausado
+  // Registro de eventos de cada demo: alimenta el flujo de agentes y la vista técnica.
+  const [eventos, setEventos] = useState({})
+  const emitir = useCallback((id, ev) => setEventos((m) => ({ ...m, [id]: [...(ev.tipo === 'inicio' ? [] : (m[id] ?? []).slice(-150)), { t: Date.now(), ...ev }] })), [])
+  const [tecnico, setTecnico] = useState(false) // vista técnica: oculta por defecto
+  const toggleTecnico = useCallback(() => setTecnico((v) => !v), [])
   // Controles de cada demo ({ play, next }) para manejarla desde fuera: barra de presentación y teclado.
   const controles = useRef({})
 
-  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle, guiado, toggleGuiado, setGuiado, pausado, setPausado, pausadoRef, controles }),
-    [states, perms, cursor, report, toggle, guiado, toggleGuiado, pausado],
+  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle, guiado, toggleGuiado, setGuiado, pausado, setPausado, pausadoRef, controles, eventos, emitir, tecnico, toggleTecnico }),
+    [states, perms, cursor, report, toggle, guiado, toggleGuiado, pausado, eventos, emitir, tecnico, toggleTecnico],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
@@ -55,7 +60,7 @@ export const useAgentShell = () => useContext(Ctx)
  * (fase `paused`) y muestra el resumen de lo que acaba de hacer; `next()` la reanuda.
  */
 export function useAgent(id, { needs } = {}) {
-  const { states, perms, cursor, setCursor, report, guiado, pausadoRef } = useContext(Ctx)
+  const { states, perms, cursor, setCursor, report, guiado, pausadoRef, emitir } = useContext(Ctx)
   const token = useRef(0)
   const permsRef = useRef(perms)
   permsRef.current = perms
@@ -80,6 +85,8 @@ export function useAgent(id, { needs } = {}) {
         if (token.current !== mine) throw CANCEL
       }
       let etapa = 0
+      const ev = (tipo, extra) => emitir(id, { tipo, n: etapa, ...extra })
+      ev('inicio')
       const point = (target, label) => setCursor(target ? { demo: id, target, label, clicks: 0 } : null)
       const api = {
         wait,
@@ -90,19 +97,27 @@ export function useAgent(id, { needs } = {}) {
          */
         stage: async (n, status, hecho) => {
           if (token.current !== mine) throw CANCEL
+          if (n > etapa && etapa > 0) ev('resultado', { texto: hecho })
           if (n > etapa && etapa > 0 && guiadoRef.current) {
+            ev('pausa')
             setCursor(null)
             report(id, { phase: 'paused', stage: etapa, status: hecho ?? 'Paso completado.' })
             await new Promise((resolve) => (seguir.current = resolve))
             seguir.current = null
             if (token.current !== mine) throw CANCEL
           }
+          const nueva = n > etapa
           etapa = Math.max(etapa, n)
+          ev(nueva ? 'etapa' : 'nota', { n, texto: status })
           report(id, { phase: 'running', stage: n, status })
         },
-        say: (status) => report(id, { status }),
+        say: (status) => {
+          ev('nota', { texto: status })
+          report(id, { status })
+        },
         /** Mueve el cursor del agente hasta `target` y espera a que llegue. */
         go: async (target, label) => {
+          ev('cursor', { target, label })
           point(target, label)
           await wait(520)
         },
@@ -121,10 +136,14 @@ export function useAgent(id, { needs } = {}) {
           }
         },
         awaiting: () => {
+          ev('resultado')
+          ev('aprobacion')
           setCursor(null)
           report(id, { phase: 'awaiting', stage: 4, status: 'Esperando tu aprobación' })
         },
         done: (status) => {
+          ev('resultado')
+          ev('fin', { texto: status })
           setCursor(null)
           report(id, { phase: 'done', status })
         },
@@ -135,10 +154,16 @@ export function useAgent(id, { needs } = {}) {
         if (e !== CANCEL) throw e
       })
     },
-    [id, report, setCursor, pausadoRef],
+    [id, report, setCursor, pausadoRef, emitir],
   )
 
-  const finish = useCallback((status) => report(id, { phase: 'done', status }), [id, report])
+  const finish = useCallback(
+    (status) => {
+      emitir(id, { tipo: 'fin', texto: status, humano: true })
+      report(id, { phase: 'done', status })
+    },
+    [id, report, emitir],
+  )
   const next = useCallback(() => seguir.current?.(), [])
   const on = (target) => cursor?.demo === id && cursor.target === target
   const state = states[id] ?? { phase: 'idle', stage: 0 }
