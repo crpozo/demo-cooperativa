@@ -64,7 +64,7 @@ export default function ShieldTab() {
       await a.wait(900)
       setPreguntando(true)
       a.hide()
-      a.say('Esperando la respuesta de Patricio. Pulsa un botón en el teléfono para responder por él.')
+      a.say('Esperando la respuesta de Patricio. Pulse un botón en el teléfono para responder por él.')
       const respuesta = await Promise.race([new Promise((r) => (responder.current = r)), a.wait(7000).then(() => 'no')])
       responder.current = null
       setPreguntando(false)
@@ -73,7 +73,7 @@ export default function ShieldTab() {
 
       if (respuesta === 'si') {
         setFase('liberada')
-        setMsgs((m) => [...m, { id: 'fin', from: 'in', text: 'Gracias por confirmar. Tu transferencia ya está en camino.', time: '22:42' }])
+        setMsgs((m) => [...m, { id: 'fin', from: 'in', text: 'Gracias por confirmar. Su transferencia ya está en camino.', time: '22:42' }])
         a.done('Patricio confirmó que fue él: la transferencia siguió su curso sin molestias')
         return
       }
@@ -90,7 +90,7 @@ export default function ShieldTab() {
       a.say('El celular del estafador queda desconectado y la clave robada, suspendida.')
       await a.wait(1400)
       setProtegido(true)
-      setMsgs((m) => [...m, { id: 'fin', from: 'in', text: 'Listo, Patricio. Cancelamos la transferencia y tu dinero está seguro. Un asesor te llamará en unos minutos.', time: '22:42' }])
+      setMsgs((m) => [...m, { id: 'fin', from: 'in', text: 'Listo, Patricio. Cancelamos la transferencia y su dinero está seguro. Un asesor le llamará en unos minutos.', time: '22:42' }])
       await a.wait(1300)
       a.say('El agente avisa a un asesor para que llame a Patricio y le dé una clave nueva.')
       await a.go('ticket', 'avisando al asesor')

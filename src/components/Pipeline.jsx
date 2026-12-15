@@ -30,7 +30,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
     if (i === stage) return phase === 'awaiting' ? 'wait' : 'active'
     return 'todo'
   }
-  const line = agent.blocked ? `Permiso desactivado: ${agent.blocked}` : phase === 'idle' ? 'El agente está listo. Pulsa el botón para verlo trabajar.' : status
+  const line = agent.blocked ? `Permiso desactivado: ${agent.blocked}` : phase === 'idle' ? 'El agente está listo. Pulse el botón para verlo trabajar.' : status
 
   return (
     <div className="space-y-3" data-demo={agent.id}>

@@ -12,10 +12,10 @@ export const COBRANZA = {
   resumen: [
     { k: 'Operación', v: 'MC-2025-0931' },
     { k: 'Cuota 12 de 18', v: '$292.52' },
-    { k: 'Venció', v: '06/12/2026' },
+    { k: 'Venció', v: '03/12/2026' },
     { k: 'Días de mora', v: '8', alerta: true },
   ],
-  saludo: 'Hola, Jorge Luis. Le saludamos de la Cooperativa Politécnica. Su cuota de $292.52 venció el 6 de diciembre. ¿Tuvo algún inconveniente? Queremos ayudarle a ponerse al día.',
+  saludo: 'Hola, Jorge Luis. Le saludamos de la Cooperativa Politécnica. Su cuota de $292.52 venció el 3 de diciembre. ¿Tuvo algún inconveniente? Queremos ayudarle a ponerse al día.',
   voz: 'Tuve un atraso con un cliente, el viernes cobro y pago todo',
   politica: 'Socios con 10 o más cuotas puntuales pueden acordar hasta 7 días adicionales sin recargo moratorio.',
   acuerdo: [
@@ -27,7 +27,7 @@ export const COBRANZA = {
 }
 
 export const VOZ = {
-  etapas: ['Nota de voz', 'Validación OTP', 'Consulta al Core', 'Certificado'],
+  etapas: ['Nota de voz', 'Código de verificación', 'Consulta en el sistema', 'Certificado'],
   impacto: { hoy: 'Ir a la agencia y hacer fila por un certificado', agentes: 'Certificado en su WhatsApp en 30 segundos' },
   socia: 'Carmen Rosario Almeida',
   voz: 'Buenas tardes, necesito mi certificado bancario al día y saber cuánto me falta del crédito vehicular',

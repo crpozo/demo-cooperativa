@@ -210,7 +210,7 @@ function Excepcion({ id, hecho, onResolver, agent, children }) {
           </p>
         ) : (
           <>
-            <span className="text-[13px] text-muted">Requiere tu autorización</span>
+            <span className="text-[13px] text-muted">Requiere su autorización</span>
             <Button size="sm" onClick={() => onResolver(id)} disabled={agent.running}>
               {e.accion}
             </Button>

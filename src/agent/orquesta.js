@@ -34,7 +34,7 @@ export const ESTADOS = {
  */
 export const FLUJOS = {
   credito: {
-    pide: 'Solicitud de microcrédito de Carlos',
+    pide: 'Solicitud de microcrédito',
     persona: 'Asesor de crédito',
     etapas: [
       { agentes: ['atencion'], recibe: 'Los mensajes de Carlos por WhatsApp', hace: 'El agente de atención está leyendo la conversación y anotando lo que pide Carlos.', usa: 'WhatsApp', resultado: 'Solicitud identificada: $4,500 a 18 meses para su papelería, con dos documentos.', herramienta: 'whatsapp.leer_conversacion', fuente: 'WhatsApp Business' },
@@ -50,9 +50,9 @@ export const FLUJOS = {
     persona: 'Oficial de Cumplimiento',
     etapas: [
       { agentes: ['operaciones'], recibe: 'La alerta de la cuenta ••4471', hace: 'El agente de operaciones está revisando los movimientos de la cuenta.', usa: 'Movimientos de la cuenta', resultado: 'Movimientos de la cuenta revisados.', herramienta: 'core.listar_movimientos', fuente: 'Sistema de la Cooperativa' },
-      { agentes: ['cumplimiento'], recibe: 'Los movimientos de la cuenta', hace: 'El agente de cumplimiento está buscando depósitos partidos en montos pequeños.', usa: 'Reglas de prevención de lavado', resultado: 'Seis depósitos iguales de $1,850 en 48 horas.', alerta: true, herramienta: 'uafe.detectar_fraccionamiento', fuente: 'Movimientos de la cuenta' },
+      { agentes: ['cumplimiento'], recibe: 'Los movimientos de la cuenta', hace: 'El agente de cumplimiento está buscando depósitos partidos en montos pequeños.', usa: 'Reglas de prevención de lavado', resultado: 'Seis depósitos iguales de $1,850 en menos de dos días.', alerta: true, herramienta: 'uafe.detectar_fraccionamiento', fuente: 'Movimientos de la cuenta' },
       { agentes: ['cumplimiento', 'financiero'], recibe: 'Los seis depósitos sospechosos', hace: 'Dos agentes comparan los depósitos con el perfil de la socia y con sus ingresos habituales.', usa: 'Perfil de la socia y agencias', resultado: 'El total equivale a 7.9 veces su movimiento mensual, en cuatro ventanillas.', alerta: true, herramienta: 'socios.comparar_perfil', fuente: 'Ficha de la socia · agencias y horarios' },
-      { agentes: ['documental'], recibe: 'El análisis y la evidencia', hace: 'El agente documental está redactando el borrador del reporte.', usa: 'Formato de reporte a la UAFE', resultado: 'Borrador del reporte listo para firma del Oficial.', herramienta: 'documentos.redactar_reporte', fuente: 'Formato ROII' },
+      { agentes: ['documental'], recibe: 'El análisis y la evidencia', hace: 'El agente documental está redactando el borrador del reporte.', usa: 'Formato de reporte a la UAFE', resultado: 'Borrador del reporte listo para firma de la Oficial.', herramienta: 'documentos.redactar_reporte', fuente: 'Formato ROII' },
     ],
   },
   'operacion-conciliacion': {
@@ -100,11 +100,11 @@ export const FLUJOS = {
       { agentes: ['atencion'], recibe: 'La nota de voz de la socia', hace: 'El agente de atención está escuchando la nota de voz y pasándola a texto.', usa: 'WhatsApp', resultado: 'Pedido entendido: un certificado bancario.', herramienta: 'voz.transcribir', fuente: 'Nota de voz' },
       { agentes: ['cumplimiento'], recibe: 'El pedido de la socia', hace: 'El agente de cumplimiento está confirmando que es ella con un código.', usa: 'Código enviado a su celular', resultado: 'Identidad confirmada.', herramienta: 'identidad.validar_codigo', fuente: 'Celular registrado' },
       { agentes: ['operaciones'], recibe: 'La identidad confirmada', hace: 'El agente de operaciones está consultando sus productos.', usa: 'Sistema de la Cooperativa', resultado: 'Productos y saldos consultados.', herramienta: 'core.consultar_productos', fuente: 'Sistema de la Cooperativa' },
-      { agentes: ['documental'], recibe: 'Los productos de la socia', hace: 'El agente documental está generando el certificado.', usa: 'Plantilla de certificado', resultado: 'Certificado emitido y enviado por WhatsApp.', herramienta: 'documentos.emitir_certificado', fuente: 'Plantilla de certificado' },
+      { agentes: ['documental'], recibe: 'Los productos de la socia', hace: 'El agente documental está generando el certificado.', usa: 'Plantilla de certificado', resultado: 'Certificado emitido y enviado por WhatsApp (envío simulado).', herramienta: 'documentos.emitir_certificado', fuente: 'Plantilla de certificado' },
     ],
   },
   escudo: {
-    pide: 'Transferencia fuera de lo habitual',
+    pide: 'Transferencia inusual',
     etapas: [
       { agentes: ['operaciones', 'cumplimiento'], cursor: 'cumplimiento', recibe: 'Una transferencia de $3,800 desde otro celular', hace: 'El agente de operaciones vigila los movimientos; el de cumplimiento revisa si son normales.', usa: 'Movimientos y celulares del socio', resultado: 'Cuatro señales de que no es Patricio.', alerta: true, herramienta: 'fraude.evaluar_transferencia', fuente: 'Movimientos en vivo · celulares del socio' },
       { agentes: ['operaciones'], recibe: 'Las cuatro señales de sospecha', hace: 'El agente de operaciones puso el dinero en pausa.', usa: 'Sistema de la Cooperativa', resultado: 'El dinero sigue en la cuenta por dos minutos.', herramienta: 'core.retener_transferencia', fuente: 'Sistema de la Cooperativa' },

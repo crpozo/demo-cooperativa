@@ -83,7 +83,7 @@ export default function AgenciasTab() {
     <div className="space-y-4">
       <PageHeader
         title={agencia.nombre}
-        description={`${agencia.ciudad}, ${agencia.provincia} · ${agencia.direccion} · Jefe de agencia: ${agencia.jefe}`}
+        description={`${agencia.ciudad}, ${agencia.provincia} · ${agencia.direccion} · Responsable de agencia: ${agencia.jefe}`}
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone="amber">Datos simulados</Pill>

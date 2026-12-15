@@ -240,7 +240,7 @@ export default function GerenciaAsistente({ selector, visible }) {
 
   return (
     <div className="space-y-4">
-      <AgentHeader agent={agent} onPlay={() => preguntar(TEMAS[ORDEN[siguiente]].pregunta, ORDEN[siguiente])} extra={selector} title="Asistente gerencial" description="La gerencia pregunta en español y el agente arma la respuesta sobre los datos de la Cooperativa." stages={ETAPAS} />
+      <AgentHeader agent={agent} onPlay={() => preguntar(TEMAS[ORDEN[siguiente]].pregunta, ORDEN[siguiente])} extra={selector} title="Asistente gerencial" description="La gerencia pregunta en español y el agente arma la respuesta sobre datos simulados de la Cooperativa." stages={ETAPAS} />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,350px)_minmax(0,1fr)]">
         {/* Conversación */}

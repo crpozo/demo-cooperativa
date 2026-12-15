@@ -126,7 +126,7 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
         {ok ? <Check size={15} className="mt-0.5 shrink-0" aria-hidden /> : <X size={15} className="mt-0.5 shrink-0" aria-hidden />}
         <div>
           <p className="font-medium">
-            {decision === 'approved' && (done ?? 'Aprobado por ti.')}
+            {decision === 'approved' && (done ?? 'Aprobado por usted.')}
             {decision === 'rejected' && rejected}
             {decision === 'auto' && (done ?? 'Ejecutado por el agente.')}
           </p>
@@ -166,7 +166,7 @@ export function Approval({ description, decision, onApprove, onReject, approveLa
 /** Selector de sub-vistas (dos escenas dentro de una misma pestaña). */
 export function SubTabs({ options, value, onChange }) {
   return (
-    <div role="tablist" aria-label="Vista" className="inline-flex rounded-lg bg-zinc-100 p-0.5">
+    <div role="tablist" aria-label="Vista" className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-lg bg-zinc-100 p-0.5">
       {options.map((o) => (
         <button
           key={o.id}

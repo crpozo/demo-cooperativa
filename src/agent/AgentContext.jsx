@@ -190,7 +190,7 @@ export function useAgent(id, { needs } = {}) {
             await wait(delay)
           }
         },
-        awaiting: (status = 'Esperando tu aprobación', stage = 4) => {
+        awaiting: (status = 'Esperando su aprobación', stage = 4) => {
           ev('resultado')
           ev('aprobacion')
           setCursor(null)

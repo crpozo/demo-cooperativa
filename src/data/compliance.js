@@ -23,7 +23,7 @@ export const MOVIMIENTOS = [
   dep('m7', '11 dic', '09:05', 3),
   dep('m8', '11 dic', '12:22', 2),
   dep('m9', '11 dic', '16:40', 4),
-  { id: 'm10', dia: '12 dic', hora: '10:31', detalle: 'Compra con tarjeta', canal: 'POS', monto: -64.85 },
+  { id: 'm10', dia: '11 dic', hora: '17:31', detalle: 'Compra con tarjeta', canal: 'POS', monto: -64.85 },
 ]
 
 export const ROII = {
@@ -36,7 +36,7 @@ export const ROII = {
     { k: 'Tipología', v: 'Fraccionamiento' },
   ],
   resumen:
-    'En 48 horas la socia realizó seis depósitos en efectivo de USD 1,850.00 cada uno, en cuatro ventanillas distintas de la Matriz. El total de USD 11,100.00 equivale a 7.9 veces su movimiento mensual promedio (USD 1,400.00) y supera en conjunto el umbral de USD 10,000.00. No consta actividad económica, crédito ni venta de activos que justifique el origen de los fondos.',
+    'En menos de dos días la socia realizó seis depósitos en efectivo de USD 1,850.00 cada uno, en cuatro ventanillas distintas de la Matriz. El total de USD 11,100.00 equivale a 7.9 veces su movimiento mensual promedio (USD 1,400.00) y supera en conjunto el umbral de USD 10,000.00. No consta actividad económica, crédito ni venta de activos que justifique el origen de los fondos.',
   senales: ['Montos idénticos bajo el umbral de reporte', 'Rotación entre 4 ventanillas', 'Sin coincidencias en listas de control', 'No se contactó a la socia para no alertarla'],
 }
 
@@ -44,7 +44,7 @@ export const ROII = {
 export const REPORTE_OFICIAL = {
   numero: 'RC-2026-12-02',
   para: 'Oficial de Cumplimiento',
-  periodo: '08 al 12 de diciembre de 2026',
+  periodo: '07 al 11 de diciembre de 2026',
   cifras: [
     { k: 'Operaciones monitoreadas', v: '48,216' },
     { k: 'Operaciones inusuales', v: '9' },

@@ -22,8 +22,8 @@ export const INTERCEPTADA = {
   senales: [
     { id: 'disp', titulo: 'Celular desconocido', detalle: 'Se conectó por primera vez hace 6 minutos' },
     { id: 'dest', titulo: 'Cuenta destino nueva', detalle: 'La agregaron hace 4 minutos' },
-    { id: 'hora', titulo: 'Hora inusual', detalle: 'Patricio siempre opera de día' },
-    { id: 'monto', titulo: 'Monto muy alto', detalle: '6 veces más de lo que suele transferir' },
+    { id: 'hora', titulo: 'Hora inusual', detalle: 'Nunca opera después de las 20:00' },
+    { id: 'monto', titulo: 'Monto muy alto', detalle: 'Más de 30 veces lo que suele transferir' },
   ],
   /** Nivel de sospecha según cuántas señales lleva encontradas el agente. */
   sospecha: [
@@ -35,7 +35,7 @@ export const INTERCEPTADA = {
   ],
 }
 
-export const ALERTA = 'Hola, Patricio. Te escribe la Cooperativa Politécnica. Alguien intenta transferir $3,800 de tu cuenta a una cuenta nueva. El dinero aún no ha salido. ¿Fuiste tú?'
+export const ALERTA = 'Hola, Patricio. Le escribe la Cooperativa Politécnica. Alguien intenta transferir $3,800 de su cuenta a una cuenta nueva. El dinero aún no ha salido. ¿Fue usted?'
 
 export const ACCIONES = [
   { id: 'bloqueo', titulo: 'Transferencia cancelada', detalle: 'Los $3,800 nunca salieron de la cuenta' },

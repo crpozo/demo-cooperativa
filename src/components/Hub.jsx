@@ -73,7 +73,7 @@ export default function Hub({ onGuided, onStart, onModule, onSettings }) {
       <main id="experiencias" className="mx-auto max-w-[1400px] scroll-mt-4 px-6 pb-12 pt-8 2xl:px-8">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-[20px] font-semibold text-ink">Seis experiencias para ver a los agentes trabajar</h2>
-          <p className="hidden text-[14px] text-muted md:block">Unos 8 minutos en total</p>
+          <p className="hidden text-[14px] text-muted md:block">Unos 10 minutos en total</p>
         </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-12">

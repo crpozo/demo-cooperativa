@@ -224,7 +224,7 @@ function Preventiva({ selector }) {
               decision={decision}
               onApprove={() => decidir('approved')}
               onReject={() => decidir('rejected')}
-              done="Acuerdo registrado. El socio recibió la confirmación por WhatsApp."
+              done="Acuerdo registrado. El socio recibió la confirmación por WhatsApp (envío simulado)."
               rejected="Derivado a un gestor de cobranza. El agente no registró el acuerdo."
             />
           )}
@@ -291,14 +291,14 @@ function NotaDeVoz({ selector }) {
         voz({ playing: false })
       }
 
-      await a.stage(2, 'Validando la identidad con un código OTP…')
+      await a.stage(2, 'Validando la identidad con un código de verificación…')
       setTyping('in')
       await a.wait(700)
       setTyping(null)
       setMsgs((m) => [...m, { id: 'pide', from: 'in', text: V.pideOtp, time: '15:02' }])
       await a.wait(900)
       setMsgs((m) => [...m, { id: 'otp', from: 'out', text: V.otp, time: '15:03' }])
-      await a.go('otp', 'validando OTP')
+      await a.go('otp', 'validando el código')
       await a.type(V.otp, setOtp, 600)
       await a.wait(250)
       setVerificada(true)
@@ -324,7 +324,7 @@ function NotaDeVoz({ selector }) {
       await a.go('telefono-voz', 'enviando')
       setMsgs((m) => [...m, { id: 'doc', from: 'in', kind: 'doc', preview: 'Certificado bancario', label: 'Certificado.pdf', text: V.respuesta, time: '15:03' }])
       await a.wait(500)
-      a.done('Certificado emitido y enviado por WhatsApp · identidad verificada por OTP')
+      a.done('Certificado emitido y enviado por WhatsApp (envío simulado) · identidad verificada con un código')
     })
   }
 
@@ -374,7 +374,7 @@ function NotaDeVoz({ selector }) {
               <p className="text-[13px] text-zinc-600">Código de un solo uso enviado por SMS</p>
             </div>
             <div className="flex items-center gap-3">
-              <div className="flex gap-1" aria-label="Código OTP">
+              <div className="flex gap-1" aria-label="Código de verificación">
                 {Array.from({ length: 6 }, (_, i) => (
                   <span key={i} className={`num grid h-8 w-7 place-items-center rounded-md border text-[16px] font-semibold ${otp[i] ? (verificada ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-brand text-ink') : 'border-zinc-200 text-zinc-300'}`}>
                     {otp[i] ?? '·'}
@@ -399,7 +399,7 @@ function NotaDeVoz({ selector }) {
               </li>
             ))}
           </ul>
-          <p className="border-t border-zinc-200 bg-subtle px-3.5 py-2 text-[13px] text-muted">Trámite de autoservicio: la identidad verificada por OTP reemplaza la aprobación de un funcionario.</p>
+          <p className="border-t border-zinc-200 bg-subtle px-3.5 py-2 text-[13px] text-muted">Trámite de autoservicio: la identidad verificada con un código reemplaza la aprobación de un funcionario.</p>
         </CoreWindow>
 
         <article className="overflow-hidden rounded-xl border border-zinc-300/80 bg-white shadow-[0_12px_32px_-18px_rgba(9,9,11,0.3)] md:col-span-2 xl:col-span-1">
@@ -414,7 +414,7 @@ function NotaDeVoz({ selector }) {
             <p className="num shrink-0 whitespace-nowrap text-right text-[12px] text-muted">
               CB-2026-08841
               <br />
-              14/12/2026
+              11/12/2026
             </p>
           </header>
           <div className="px-4 py-3">
@@ -430,7 +430,7 @@ function NotaDeVoz({ selector }) {
                 </div>
               )}
             </div>
-            <p className="mt-2 text-[13px] text-zinc-600">Quito, 14 de diciembre de 2026.</p>
+            <p className="mt-2 text-[13px] text-zinc-600">Quito, 11 de diciembre de 2026.</p>
           </div>
           <footer className="flex items-end justify-between gap-3 border-t border-zinc-200 bg-subtle px-4 py-3">
             <div data-agent="cert-firma" className={`min-w-0 rounded-md ${agent.on('cert-firma') ? 'agent-focus' : ''}`}>

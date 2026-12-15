@@ -18,7 +18,7 @@ const PRODUCTOS = {
   vehicular: {
     producto: 'Crédito Vehicular 11.50%',
     tone: 'green',
-    oferta: { tag: 'Preaprobado', titulo: 'Crédito Vehicular', tasa: '11.50% anual', detalle: `Ejemplo: $18,000 a 48 meses, cuota aproximada de ${cuotaVehicular}. Sujeto a verificación final.` },
+    oferta: { tag: 'Sujeto a evaluación', titulo: 'Crédito Vehicular', tasa: '11.50% anual', detalle: `Ejemplo: $18,000 a 48 meses, cuota aproximada de ${cuotaVehicular}. Sujeto a verificación final.` },
     respuestas: ['Ver requisitos', 'Ampliar mi microcrédito', 'Ahora no'],
     nota: 'Preaprobación sujeta a verificación final y avalúo del vehículo.',
   },

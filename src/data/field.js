@@ -6,7 +6,7 @@ export const VISTAS = [
 export const VISITA = {
   etapas: ['Nota de voz', 'Fotos del negocio', 'Ficha en el sistema', 'Cuentas del negocio'],
   impacto: { hoy: '2 horas digitando la visita al volver a la oficina', agentes: 'Ficha lista antes de salir del local' },
-  voz: 'Visité la papelería en La Floresta, local propio, inventario visible de unos $6,500, atiende 2 empleados, ventas diarias promedio $140',
+  voz: 'Visité la papelería en La Floresta, local propio, inventario visible de unos $6,500, tiene 2 empleados, ventas diarias promedio $140',
   /**
    * Fotos del oficial. `src` es relativo a `public/`; `caja` es la zona de la foto
    * que el agente resalta (en % de la imagen: ajustar si se cambia la fotografía).
@@ -17,7 +17,7 @@ export const VISITA = {
       src: 'campo/fachada.jpg',
       alt: 'Fachada de la papelería',
       titulo: 'Foto 1 · Fachada del negocio',
-      hora: '14/12/2026 10:10',
+      hora: '11/12/2026 10:10',
       mirando: 'Mirando la foto de la fachada: ¿existe el negocio y cómo se llama?',
       etiqueta: 'Rótulo leído',
       caja: { left: '19.5%', top: '10%', width: '72%', height: '15.5%' },
@@ -28,7 +28,7 @@ export const VISITA = {
       src: 'campo/interior.jpg',
       alt: 'Interior de la papelería con estantes llenos de mercadería',
       titulo: 'Foto 2 · Interior e inventario',
-      hora: '14/12/2026 10:11',
+      hora: '11/12/2026 10:11',
       mirando: 'Mirando la foto del interior: ¿hay mercadería como dijo el oficial?',
       etiqueta: 'Mercadería en estantes',
       caja: { left: '3%', top: '11%', width: '94%', height: '57%' },
@@ -56,7 +56,7 @@ export const INDICADORES = {
   meses: ['Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov'],
   colocacion: { monto: 1284500, meta: 1400000, operaciones: 312, serie: [1050000, 1120000, 1095000, 1210000, 1245000, 1284500] },
   lista: [
-    { id: 'mora', label: 'Mora', detalle: 'Cartera en riesgo sobre cartera total', valor: 4.62, serie: [5.1, 4.98, 4.91, 4.8, 4.71, 4.62], ref: 'Límite interno 5.00%', menorEsMejor: true, limite: 5 },
+    { id: 'mora', label: 'Mora', detalle: 'Cartera vencida sobre cartera total', valor: 4.33, serie: [3.91, 4.0, 4.08, 4.16, 4.25, 4.33], ref: 'Límite interno 5.00%', menorEsMejor: true, limite: 5 },
     { id: 'retencion', label: 'Retención', detalle: 'Socios activos que se mantienen en 12 meses', valor: 93.4, d: 1, serie: [92.1, 92.4, 92.6, 93.0, 93.1, 93.4], ref: 'Meta 92.0%', limite: 92 },
     { id: 'solvencia', label: 'Suficiencia patrimonial', detalle: 'Solvencia: patrimonio técnico sobre activos ponderados por riesgo', valor: 17.85, serie: [17.2, 17.35, 17.4, 17.6, 17.7, 17.85], ref: 'Mínimo 9.00%', limite: 9 },
     { id: 'liquidez', label: 'Liquidez', detalle: 'Fondos disponibles sobre depósitos de corto plazo', valor: 24.3, serie: [22.8, 23.1, 23.9, 23.6, 24.0, 24.3], ref: 'Meta 20.00%', limite: 20 },

@@ -199,7 +199,7 @@ export default function CentroTab({ visible }) {
             const sel = agente === id
             return (
               <button key={id} type="button" aria-pressed={sel} onClick={() => setAgente(sel ? '' : id)} data-agente-centro={id} data-activos={a.activos.size} data-cola={a.cola.length} className={`rounded-xl border bg-white px-3 py-2.5 text-left transition-colors ${sel ? 'border-brand shadow-[0_0_0_1px_var(--brand-primary)]' : 'border-line hover:border-zinc-400'}`}>
-                <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink 2xl:gap-2 2xl:text-[14px]">
                   <Icono size={16} strokeWidth={1.75} className="shrink-0 text-brand" aria-hidden />
                   <span className="truncate capitalize" title={AGENTES[id].nombre}>{AGENTES[id].nombre.replace(/^Agente (de )?/, '')}</span>
                 </span>

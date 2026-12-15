@@ -288,7 +288,7 @@ export default function CreditTab() {
     setOficial(id)
     const textos = {
       revision: ['Tomó el caso para revisarlo.', 'El asesor tomó el caso para su revisión.'],
-      informacion: ['Solicitó más información al socio.', 'El asesor pidió más información. Carlos ya fue avisado por WhatsApp.'],
+      informacion: ['Solicitó más información al socio.', 'El asesor pidió más información. Carlos ya fue avisado por WhatsApp (envío simulado).'],
       correcciones: ['Devolvió el caso para correcciones.', 'El asesor devolvió el caso para correcciones.'],
     }
     if (id === 'informacion') setChat((c) => [...c, CHAT.masInformacion])
@@ -343,14 +343,14 @@ export default function CreditTab() {
             const actual = n === escena
             const libre = n <= alcanzada && !agent.running
             return (
-              <li key={e} className="min-w-0 flex-1">
+              <li key={e} className="min-w-0 flex-auto">
                 <button
                   type="button"
                   onClick={() => ir(n)}
                   disabled={!libre}
                   aria-current={actual ? 'step' : undefined}
                   data-escena={n}
-                  className={`flex h-9 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-[14px] font-medium transition-colors duration-200 ${
+                  className={`flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 text-[13px] font-medium 2xl:gap-2 2xl:px-2 2xl:text-[14px] transition-colors duration-200 ${
                     actual ? 'bg-brand text-white' : n <= alcanzada ? 'text-ink hover:bg-subtle disabled:hover:bg-transparent' : 'text-zinc-400'
                   }`}
                 >

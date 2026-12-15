@@ -71,7 +71,7 @@ export default function CommercialTab() {
 
   return (
     <div className="space-y-4">
-      <AgentHeader agent={agent} onPlay={play} title="Calificación de socios" description={`Score de cada socio y producto más conveniente según sus condiciones · ${CON_SENAL.length} socios con oferta hoy`} stages={ETAPAS} impact={IMPACTO} />
+      <AgentHeader agent={agent} onPlay={play} title="Calificación de socios" description={`Calificación de cada socio y producto más conveniente según sus condiciones · ${CON_SENAL.length} socios con oferta hoy`} stages={ETAPAS} impact={IMPACTO} />
 
       <div className="grid items-start gap-4 min-[1400px]:grid-cols-[minmax(0,1fr)_292px]">
         <Card data-zona="Socios calificados" className="min-w-0">
@@ -83,7 +83,7 @@ export default function CommercialTab() {
                 <span>Agencia</span>
                 <span>Oficial de cuenta</span>
                 <span className="text-right">Saldo</span>
-                <span className="text-right">Calificación del cliente</span>
+                <span className="text-right">Calificación del socio</span>
                 <span>Producto sugerido</span>
               </div>
               {SOCIOS.map((s) => {

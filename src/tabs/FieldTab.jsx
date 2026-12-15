@@ -110,7 +110,7 @@ function Visita({ selector }) {
     <div className="space-y-4">
       <AgentHeader agent={agent} onPlay={play} extra={selector} title="Visita de campo" description="Oficial de microcrédito en terreno · SOL-2026-004817 · Carlos Andrés Mendoza" stages={V.etapas} impact={V.impacto} />
 
-      <div className="grid items-start gap-4 md:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,320px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,320px)_minmax(0,1fr)]">
         <div className={tenue(1)}>
           <StepTitle n="1">El oficial dicta lo que vio</StepTitle>
           <div data-agent="telefono-campo" className={agent.on('telefono-campo') ? 'agent-focus !rounded-[36px]' : ''}>

@@ -64,7 +64,7 @@ function Atencion() {
         <Onda n={16} className="bg-emerald-700/70" />
         <span className="num text-[11px] text-zinc-600">0:18</span>
       </div>
-      <Burbuja delay={1.4}>Entendido, Rosa. Aquí está su certificado de ahorros.</Burbuja>
+      <Burbuja delay={1.4}>Con gusto, Sra. Carmen. Aquí tiene su certificado.</Burbuja>
       <p className="hub-step flex w-fit items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[12.5px] text-zinc-800" style={paso(2.3)}>
         <FileText size={12} aria-hidden /> Certificado.pdf
       </p>
@@ -101,7 +101,7 @@ function Estafas() {
         </p>
       </div>
       <div className="flex gap-2 text-[12.5px] font-medium">
-        <span className="rounded-md border border-line bg-white px-2.5 py-1 text-ink">Sí fui yo</span>
+        <span className="rounded-md border border-line bg-white px-2.5 py-1 text-ink">Sí, fui yo</span>
         <span className="rounded-md bg-[var(--brand-red)] px-2.5 py-1 text-white">No fui yo</span>
       </div>
     </div>
@@ -119,7 +119,7 @@ function Gerencial() {
         ))}
       </div>
       <p className="hub-step text-[12.5px] text-muted" style={paso(1.4)}>
-        Guayaquil concentra el 31% de la cartera vencida.
+        Guayaquil tiene la mayor morosidad: 5.83%.
       </p>
     </div>
   )

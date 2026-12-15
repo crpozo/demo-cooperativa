@@ -126,7 +126,7 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
     try {
       let tr, body;
       try { tr = await fetch(TOKEN_URL); body = await tr.json().catch(() => ({})); }
-      catch { throw Object.assign(new Error("No hay conexión con el servicio de la demostración. Revise el internet."), { tech: "fetch al servicio de tokens falló (red o CORS)" }); }
+      catch { throw Object.assign(new Error("No hay conexión con el servicio de la demostración. Revise la conexión a internet."), { tech: "fetch al servicio de tokens falló (red o CORS)" }); }
       if (!tr.ok || !body.token) throw Object.assign(new Error("El servicio de voz no está disponible en este momento."), { tech: body.error || `El servidor no entregó el token (${tr.status}).` });
 
       s.ctx = new AudioContext(); // frecuencia del dispositivo; el worklet baja a 24 kHz

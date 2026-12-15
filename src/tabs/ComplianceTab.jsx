@@ -62,7 +62,7 @@ export default function ComplianceTab() {
       await a.wait(500)
       if (a.perms().auto) {
         setDecision('auto')
-        a.done('ROII archivado sin revisión humana')
+        a.done('Borrador ROII archivado · la firma de la Oficial sigue siendo obligatoria')
       } else {
         setPidiendo(true)
         a.awaiting()
@@ -72,7 +72,7 @@ export default function ComplianceTab() {
 
   const decidir = (d) => {
     setDecision(d)
-    agent.finish(d === 'approved' ? 'ROII aprobado y archivado · pendiente de firma del Oficial' : 'Borrador rechazado · la alerta sigue abierta')
+    agent.finish(d === 'approved' ? 'ROII aprobado y archivado · pendiente de firma de la Oficial' : 'Borrador rechazado · la alerta sigue abierta')
   }
 
   return (
@@ -133,12 +133,12 @@ export default function ComplianceTab() {
           <Reporte roii={roii} decision={decision} agent={agent} />
           {(pidiendo || decision) && (
             <Approval
-              description={`Aprobar el borrador ROII de ${ALERTA.id} y archivarlo para firma del Oficial de Cumplimiento.`}
+              description={`Aprobar el borrador ROII de ${ALERTA.id} y archivarlo para firma de la Oficial de Cumplimiento.`}
               approveLabel="Aprobar y archivar"
               decision={decision}
               onApprove={() => decidir('approved')}
               onReject={() => decidir('rejected')}
-              done="ROII archivado. La remisión a la UAFE requiere la firma del Oficial."
+              done="ROII archivado. La remisión a la UAFE requiere la firma de la Oficial."
             />
           )}
         </div>
@@ -260,7 +260,7 @@ function Reporte({ roii, decision, agent }) {
         <p className="truncate text-[12.5px] text-muted">Firma: Oficial</p>
         {roii?.sello ? (
           <span className={`stamp shrink-0 whitespace-nowrap rounded-md border-2 bg-white px-2 py-1 text-[11.5px] font-semibold uppercase tracking-wider ${aprobado ? 'border-emerald-600 text-emerald-700' : 'border-amber-500 text-amber-700'}`}>
-            {aprobado ? 'Archivado · para firma' : 'Listo para firma del oficial'}
+            {aprobado ? 'Archivado · para firma' : 'Listo para firma de la Oficial'}
           </span>
         ) : (
           <p className="text-[11.5px] uppercase tracking-wider text-muted">Sin generar</p>

@@ -13,7 +13,7 @@ export default function CoreWindow({ url, tabs = [], active, onTab, className = 
           <i className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
           <i className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
         </span>
-        <span className="truncate text-[13px] font-medium text-zinc-600">Sistema de la Cooperativa</span>
+        <span className="truncate text-[13px] font-medium text-zinc-600">Sistema de la Cooperativa · simulado</span>
         <span className="ml-auto flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium text-emerald-700">
           <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-emerald-500" /> Agente trabajando aquí
         </span>
