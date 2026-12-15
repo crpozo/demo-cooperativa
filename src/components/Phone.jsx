@@ -6,7 +6,7 @@ import { CheckCheck, FileText, Image as ImageIcon, Mic, Paperclip, Phone as Phon
  * `messages`: [{ id, from: 'in' | 'out', kind?: 'text' | 'image' | 'file' | 'offer' | 'note', ... }]
  * `typing`: 'in' | 'out' | null · `composer`: texto que se está escribiendo.
  */
-export default function Phone({ name, status = 'en línea', initials, messages, typing, composer = '', composerAgentId, scrollKey, dark = false, className = '', children }) {
+export default function Phone({ name, status = 'en línea', initials, messages, typing, composer = '', composerAgentId, scrollKey, dark = false, zona = 'WhatsApp', className = '', children }) {
   const end = useRef(null)
   useEffect(() => {
     const box = end.current?.parentElement
@@ -14,7 +14,7 @@ export default function Phone({ name, status = 'en línea', initials, messages, 
   }, [messages.length, typing, composer, scrollKey])
 
   return (
-    <div className={`mx-auto w-full rounded-[34px] border-[7px] border-zinc-900 bg-zinc-900 shadow-[0_18px_40px_-20px_rgba(9,9,11,0.5)] ${className}`}>
+    <div data-zona={zona} className={`mx-auto w-full rounded-[34px] border-[7px] border-zinc-900 bg-zinc-900 shadow-[0_18px_40px_-20px_rgba(9,9,11,0.5)] ${className}`}>
       <div className="relative flex h-full flex-col overflow-hidden rounded-[26px] bg-[#EFEAE2]">
         <span className="absolute left-1/2 top-1.5 z-10 h-3.5 w-16 -translate-x-1/2 rounded-full bg-zinc-900" aria-hidden />
         <div className={`flex items-center gap-2 px-3 pb-2 pt-6 text-white ${dark ? 'bg-zinc-900' : 'bg-[#0B5D51]'}`}>

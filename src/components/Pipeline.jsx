@@ -33,7 +33,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
   const line = agent.blocked ? `Permiso desactivado: ${agent.blocked}` : phase === 'idle' ? 'El agente está listo. Pulsa el botón para verlo trabajar.' : status
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-demo={agent.id}>
       <PageHeader
         title={title}
         description={description}
@@ -55,7 +55,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
               disabled={running || !!agent.blocked}
               className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[14.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${paused ? 'border border-zinc-200 bg-white text-ink hover:bg-zinc-50' : 'bg-brand text-white hover:bg-brand-dark'}`}
             >
-              {running ? <Loader2 size={14} className="animate-spin" aria-hidden /> : again ? <RotateCcw size={14} aria-hidden /> : <Play size={14} aria-hidden />}
+              {running ? <span className={`h-2 w-2 rounded-full bg-current ${pausado ? "" : "animate-pulse-dot"}`} aria-hidden /> : again ? <RotateCcw size={14} aria-hidden /> : <Play size={14} aria-hidden />}
               {running ? (pausado ? 'En pausa' : 'Agente trabajando') : paused ? 'Reiniciar' : again ? 'Repetir' : 'Ver al agente trabajar'}
             </button>
           </div>

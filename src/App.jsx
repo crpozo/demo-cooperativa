@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ChevronRight, PanelLeft, Presentation, Settings } from 'lucide-react'
 import Sidebar from './components/Sidebar.jsx'
 import AgentCursor from './components/AgentCursor.jsx'
 import SettingsPanel from './components/SettingsPanel.jsx'
 import Hub from './components/Hub.jsx'
 import PresentationBar from './components/PresentationBar.jsx'
+import Foco from './components/Foco.jsx'
 import { AgentProvider, useAgentShell } from './agent/AgentContext.jsx'
 import { EXPERIENCIAS } from './data/experiencias.js'
 import { NAV } from './data/nav.js'
@@ -40,7 +41,11 @@ export default function App() {
 }
 
 function Shell() {
-  const { setGuiado, setPausado } = useAgentShell()
+  const { setGuiado, setPausado, reducido } = useAgentShell()
+  // Movimiento reducido: lo leen las hojas de estilo para quitar zoom, recorridos y trazos animados.
+  useEffect(() => {
+    document.documentElement.dataset.motion = reducido ? 'reducido' : 'completo'
+  }, [reducido])
   const [inicio, setInicio] = useState(true) // pantalla de inicio con las experiencias
   const [presentando, setPresentando] = useState(false) // sin menú ni cabecera, con barra de controles
   const [active, setActive] = useState('credito')
@@ -145,6 +150,7 @@ function Shell() {
         </div>
       </div>
 
+      {!inicio && <Foco fondo={presentando ? 60 : 0} />}
       {presentando && !inicio && (
         <PresentationBar
           titulo={exp?.titulo ?? current.label}

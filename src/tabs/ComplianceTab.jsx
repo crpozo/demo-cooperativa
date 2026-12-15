@@ -32,11 +32,11 @@ export default function ComplianceTab() {
       await a.wait(500)
 
       await a.stage(2, 'Buscando patrones de fraccionamiento fila por fila…')
-      for (const m of MOVIMIENTOS) {
+      await a.serie(MOVIMIENTOS, async (m) => {
         await a.go(`fila-${m.id}`, 'verificando')
         if (m.sospechoso) await a.click()
         setEstados((s) => ({ ...s, [m.id]: m.sospechoso ? 'alerta' : 'ok' }))
-      }
+      }, 3)
 
       await a.stage(3, 'Comparando con el perfil del socio y conectando agencias y horarios…')
       await a.go('mapa', 'conectando depósitos')

@@ -40,11 +40,22 @@ export function AgentProvider({ children }) {
   const emitir = useCallback((id, ev) => setEventos((m) => ({ ...m, [id]: [...(ev.tipo === 'inicio' ? [] : (m[id] ?? []).slice(-150)), { t: Date.now(), ...ev }] })), [])
   const [tecnico, setTecnico] = useState(false) // vista técnica: oculta por defecto
   const toggleTecnico = useCallback(() => setTecnico((v) => !v), [])
+  // Ritmo: velocidad de la presentación, salto de acciones repetitivas y movimiento reducido.
+  const [velocidad, setVelocidad] = useState('normal') // 'normal' | 'rapida'
+  const velRef = useRef(1)
+  velRef.current = velocidad === 'rapida' ? 0.5 : 1
+  const [reducido, setReducido] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  const reducidoRef = useRef(reducido)
+  reducidoRef.current = reducido
+  const saltarRef = useRef(null) // id de la demo cuya serie repetitiva se está saltando
+  const saltar = useCallback((id) => (saltarRef.current = id), [])
+  // Traslado de un dato: { demo, from, to, k } une el origen (documento) con su destino (campo del formulario).
+  const [traslado, setTraslado] = useState(null)
   // Controles de cada demo ({ play, next }) para manejarla desde fuera: barra de presentación y teclado.
   const controles = useRef({})
 
-  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle, guiado, toggleGuiado, setGuiado, pausado, setPausado, pausadoRef, controles, eventos, emitir, tecnico, toggleTecnico }),
-    [states, perms, cursor, report, toggle, guiado, toggleGuiado, pausado, eventos, emitir, tecnico, toggleTecnico],
+  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle, guiado, toggleGuiado, setGuiado, pausado, setPausado, pausadoRef, controles, eventos, emitir, tecnico, toggleTecnico, velocidad, setVelocidad, velRef, reducido, setReducido, reducidoRef, saltar, saltarRef, traslado, setTraslado }),
+    [states, perms, cursor, report, toggle, guiado, toggleGuiado, pausado, eventos, emitir, tecnico, toggleTecnico, velocidad, reducido, saltar, traslado],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
@@ -60,7 +71,7 @@ export const useAgentShell = () => useContext(Ctx)
  * (fase `paused`) y muestra el resumen de lo que acaba de hacer; `next()` la reanuda.
  */
 export function useAgent(id, { needs } = {}) {
-  const { states, perms, cursor, setCursor, report, guiado, pausadoRef, emitir } = useContext(Ctx)
+  const { states, perms, cursor, setCursor, report, guiado, pausadoRef, emitir, velRef, reducidoRef, saltarRef, setTraslado } = useContext(Ctx)
   const token = useRef(0)
   const permsRef = useRef(perms)
   permsRef.current = perms
@@ -79,16 +90,31 @@ export function useAgent(id, { needs } = {}) {
     (script) => {
       const mine = ++token.current
       const pausa = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-      const wait = async (ms) => {
-        await pausa(ms * RITMO)
+      let breve = false // dentro de una serie repetitiva, pasados los primeros elementos
+      const saltando = () => saltarRef.current === id
+      /** Espera en milisegundos reales: respeta la pausa y la cancelación. */
+      const real = async (ms) => {
+        await pausa(saltando() ? 0 : ms)
         while (pausadoRef.current && token.current === mine) await pausa(120)
         if (token.current !== mine) throw CANCEL
+      }
+      const wait = (ms) => real(ms * RITMO * velRef.current * (breve ? 0.45 : 1))
+      const el = (t) => [...document.querySelectorAll(`[data-agent="${t}"]`)].find((x) => x.offsetParent !== null)
+      let anterior = null
+      let traslados = 0
+      /** Duración del viaje del cursor según la distancia: los saltos cortos son rápidos. */
+      const viaje = (target) => {
+        const a = anterior && el(anterior)
+        const b = el(target)
+        if (!a || !b) return 520
+        const ra = a.getBoundingClientRect()
+        const rb = b.getBoundingClientRect()
+        return Math.min(900, Math.max(260, 200 + Math.hypot(rb.left - ra.left, rb.top - ra.top) * 0.9))
       }
       let etapa = 0
       const ev = (tipo, extra) => emitir(id, { tipo, n: etapa, ...extra })
       ev('inicio')
-      const point = (target, label) => setCursor(target ? { demo: id, target, label, clicks: 0 } : null)
-      const api = {
+            const api = {
         wait,
         perms: () => permsRef.current,
         /**
@@ -118,8 +144,32 @@ export function useAgent(id, { needs } = {}) {
         /** Mueve el cursor del agente hasta `target` y espera a que llegue. */
         go: async (target, label) => {
           ev('cursor', { target, label })
-          point(target, label)
-          await wait(520)
+          const ms = reducidoRef.current || saltando() ? 0 : Math.round(viaje(target) * velRef.current)
+          anterior = target
+          setCursor({ demo: id, target, label, clicks: 0, ms })
+          await real(ms + 160) // llegada y un instante para leer la etiqueta
+        },
+        /** Muestra un dato viajando desde su origen (`from`) hasta su destino (`to`), ambos `data-agent`. */
+        transfer: (from, to) => {
+          if (!saltando()) setTraslado({ demo: id, from, to, k: `${mine}-${++traslados}` })
+        },
+        /**
+         * Recorre una lista repetitiva: los primeros `detalle` elementos a ritmo normal y el resto
+         * en modo breve (sin tecleo y con esperas cortas). `fn(item, i, breve)` puede omitir pasos si `breve`.
+         */
+        serie: async (items, fn, detalle = 2) => {
+          for (const [i, it] of items.entries()) {
+            if (i >= detalle && !breve) {
+              breve = true
+              report(id, { repetitivo: true })
+            }
+            await fn(it, i, breve)
+          }
+          const salto = saltando()
+          breve = false
+          if (salto) saltarRef.current = null
+          report(id, { repetitivo: false })
+          if (salto) await real(350)
         },
         click: async () => {
           setCursor((c) => (c ? { ...c, clicks: c.clicks + 1 } : c))
@@ -128,6 +178,10 @@ export function useAgent(id, { needs } = {}) {
         hide: () => setCursor(null),
         /** Escribe `text` carácter por carácter llamando a `set`. */
         type: async (text, set, ms = 420) => {
+          if (breve || reducidoRef.current) {
+            set(text)
+            return wait(180)
+          }
           const delay = Math.min(34, Math.max(9, ms / text.length))
           const jump = Math.max(1, Math.ceil(text.length / (ms / delay)))
           for (let i = jump; i < text.length + jump; i += jump) {
@@ -149,12 +203,15 @@ export function useAgent(id, { needs } = {}) {
         },
       }
       setCursor(null)
+      setTraslado(null)
+      if (saltarRef.current === id) saltarRef.current = null
+      report(id, { repetitivo: false })
       seguir.current = null
       script(api).catch((e) => {
         if (e !== CANCEL) throw e
       })
     },
-    [id, report, setCursor, pausadoRef, emitir],
+    [id, report, setCursor, pausadoRef, emitir, velRef, reducidoRef, saltarRef, setTraslado],
   )
 
   const finish = useCallback(

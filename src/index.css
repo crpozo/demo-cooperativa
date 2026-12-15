@@ -142,7 +142,7 @@
   animation: agent-ring 1.3s ease-in-out infinite;
 }
 [data-agent] {
-  scroll-margin: 5rem 0 3rem;
+  scroll-margin: 5rem 0 6.5rem;
 }
 .no-scrollbar {
   scrollbar-width: none;
@@ -296,3 +296,47 @@
     animation: none;
   }
 }
+
+/* Sistema de foco: la zona donde trabaja el agente se realza y el resto se atenúa. */
+[data-zona] {
+  transition:
+    transform 480ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 380ms ease,
+    filter 380ms ease,
+    box-shadow 480ms ease;
+}
+[data-foco='activo'] {
+  transform: scale(1.025);
+  z-index: 5;
+  box-shadow: 0 22px 44px -26px rgba(10, 47, 78, 0.45);
+}
+[data-foco='fondo'] {
+  opacity: 0.55;
+  filter: saturate(0.55);
+}
+@keyframes foco-traslado {
+  0% { opacity: 0; }
+  12%, 78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes foco-linea {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes foco-punto {
+  0%, 55% { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.foco-traslado { animation: foco-traslado 980ms ease both; }
+.foco-traslado-linea { stroke-dasharray: 1; animation: foco-linea 480ms cubic-bezier(0.5, 0, 0.15, 1) both; }
+.foco-traslado-punto { transform-box: fill-box; transform-origin: center; animation: foco-punto 620ms ease-out both; }
+
+/* Movimiento reducido elegido en Ajustes: sin zoom, sin viajes ni trazos animados. */
+[data-motion='reducido'] *,
+[data-motion='reducido'] *::before,
+[data-motion='reducido'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+[data-motion='reducido'] [data-foco='activo'] { transform: none; }

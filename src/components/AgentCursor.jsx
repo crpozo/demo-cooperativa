@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { VIAJE_CURSOR, useAgentShell } from '../agent/AgentContext.jsx'
+import { useAgentShell } from '../agent/AgentContext.jsx'
 import { agenteDelCursor } from '../agent/orquesta.js'
 
 const visible = (target) => [...document.querySelectorAll(`[data-agent="${target}"]`)].find((el) => el.offsetParent !== null)
@@ -22,12 +22,23 @@ export default function AgentCursor({ demoId, role }) {
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     const place = () => {
       const r = el.getBoundingClientRect()
-      setPos({ x: r.left + Math.min(Math.max(r.width * 0.3, 12), r.width - 6, 120), y: r.top + Math.min(r.height * 0.6, 34) })
+      const x = r.left + Math.min(Math.max(r.width * 0.3, 12), r.width - 6, 120)
+      const y = r.top + Math.min(r.height * 0.6, 34)
+      setPos((p) => (p && Math.abs(p.x - x) < 0.5 && Math.abs(p.y - y) < 0.5 ? p : { x, y }))
     }
     place()
+    // El destino se desplaza unos píxeles mientras su zona se amplía: se vuelve a medir durante la transición.
+    let raf
+    const hasta = performance.now() + 650
+    const seguir = () => {
+      place()
+      if (performance.now() < hasta) raf = requestAnimationFrame(seguir)
+    }
+    raf = requestAnimationFrame(seguir)
     window.addEventListener('scroll', place, true)
     window.addEventListener('resize', place)
     return () => {
+      cancelAnimationFrame(raf)
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }
@@ -40,8 +51,8 @@ export default function AgentCursor({ demoId, role }) {
   if (!active || !pos) return null
   return (
     <div
-      className="pointer-events-none fixed left-0 top-0 z-[70] transition-transform ease-[cubic-bezier(0.22,0.8,0.24,1)] will-change-transform"
-      style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, transitionDuration: `${Math.round(VIAJE_CURSOR * 0.9)}ms` }}
+      className="pointer-events-none fixed left-0 top-0 z-[70] transition-transform ease-[cubic-bezier(0.5,0,0.15,1)] will-change-transform"
+      style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, transitionDuration: `${active.ms ?? 520}ms` }}
       aria-hidden
     >
       {active.clicks > 0 && <span key={active.clicks} className="cursor-click absolute -left-3 -top-3 h-6 w-6 rounded-full border-2 border-brand" />}

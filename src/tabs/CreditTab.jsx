@@ -41,8 +41,9 @@ export default function CreditTab() {
     setPidiendo(false)
     setDecision(null)
     agent.start(async (a) => {
-      const escribir = async (id, etiqueta = 'escribiendo') => {
+      const escribir = async (id, etiqueta = 'escribiendo', origen) => {
         const c = campo(id)
+        if (origen) a.transfer(origen, `campo-${id}`)
         await a.go(`campo-${id}`, etiqueta)
         await a.click()
         await a.type(c.valor, (v) => setValores((s) => ({ ...s, [id]: v })), 380)
@@ -78,18 +79,19 @@ export default function CreditTab() {
         setDoc(d.id)
         setScan(true)
         await a.wait(850)
-        for (const id of d.campos) {
+        // Los primeros datos se muestran con detalle; el resto se completa más rápido y sin ir y venir.
+        await a.serie(d.campos, async (id, i, breve) => {
           const c = campo(id)
-          a.say(`${c.label} leído con ${c.conf}% de certeza`)
-          await a.go(`det-${id}`, 'detectando')
+          a.say(breve ? `Completando ${c.label.toLowerCase()} desde el documento…` : `${c.label} leído con ${c.conf}% de certeza`)
+          if (!breve) await a.go(`det-${id}`, 'detectando')
           setCajas((s) => ({ ...s, [id]: true }))
           await a.wait(260)
-          await escribir(id)
-        }
+          await escribir(id, 'escribiendo', `det-${id}`)
+        }, d.id === DOCUMENTOS[0].id ? 2 : 1)
         setScan(false)
       }
       a.say('Calculando cuota y capacidad de pago…')
-      for (const id of CALCULADOS) await escribir(id, 'calculando')
+      await a.serie(CALCULADOS, (id) => escribir(id, 'calculando'), 1)
 
       await a.stage(3, 'Calculando Scoring Dual: buró y comportamiento transaccional…')
       await a.go('scoring', 'calculando')
@@ -153,7 +155,7 @@ export default function CreditTab() {
           <Phone name="Carlos Mendoza" initials="CM" status="socio · en línea" messages={chat} typing={typing} className="h-[452px] max-w-[216px]" />
         </div>
 
-        <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
+        <section data-zona="Documentos del socio" className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
           <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
             <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
               <ScanLine size={14} strokeWidth={1.75} aria-hidden /> Documentos del socio

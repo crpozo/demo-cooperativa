@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FastForward, Footprints, Gauge, LayoutGrid, Maximize, Minimize, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
 import { useAgentShell } from '../agent/AgentContext.jsx'
 
 const boton = 'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-[14.5px] font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent'
@@ -9,7 +9,9 @@ const boton = 'inline-flex h-10 shrink-0 items-center justify-center gap-2 round
  * Teclado: ← → cambian de experiencia · Espacio inicia, pausa o continúa · R reinicia · F pantalla completa · Esc vuelve al inicio.
  */
 export default function PresentationBar({ titulo, indice, total, demo, onPrev, onNext, onHub, onExit, bloqueado }) {
-  const { states, controles, pausado, setPausado } = useAgentShell()
+  const { states, controles, pausado, setPausado, velocidad, setVelocidad, guiado, toggleGuiado, saltar } = useAgentShell()
+  const repetitivo = Boolean(demo && states[demo]?.repetitivo && states[demo]?.phase === 'running')
+  const ritmo = useCallback(() => setVelocidad((v) => (v === 'rapida' ? 'normal' : 'rapida')), [setVelocidad])
   const [completa, setCompleta] = useState(Boolean(document.fullscreenElement))
   const fase = demo ? (states[demo]?.phase ?? 'idle') : null
   const ctl = () => (demo ? controles.current[demo] : null)
@@ -50,13 +52,16 @@ export default function PresentationBar({ titulo, indice, total, demo, onPrev, o
       else if (k === ' ' && !enControl) principal()
       else if (k === 'r' || k === 'R') reiniciar()
       else if (k === 'f' || k === 'F') pantalla()
+      else if (k === 'v' || k === 'V') ritmo()
+      else if (k === 'p' || k === 'P') toggleGuiado()
+      else if ((k === 's' || k === 'S') && demo) saltar(demo)
       else if (k === 'Escape') onHub()
       else return
       e.preventDefault()
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [bloqueado, onNext, onPrev, onHub, principal, reiniciar, pantalla])
+  }, [bloqueado, onNext, onPrev, onHub, principal, reiniciar, pantalla, ritmo, toggleGuiado, saltar, demo])
 
   const accion =
     fase === 'running'
@@ -107,6 +112,17 @@ export default function PresentationBar({ titulo, indice, total, demo, onPrev, o
             <button type="button" onClick={reiniciar} disabled={fase === 'idle'} className={boton} title="Reiniciar (R)" aria-label="Reiniciar">
               <RotateCcw size={16} aria-hidden />
               <span className="hidden lg:inline">Reiniciar</span>
+            </button>
+            <button type="button" onClick={() => saltar(demo)} disabled={!repetitivo} className={boton} title="Saltar las acciones repetitivas (S)" aria-label="Saltar las acciones repetitivas">
+              <FastForward size={16} aria-hidden />
+            </button>
+            <button type="button" onClick={ritmo} aria-pressed={velocidad === 'rapida'} className={`${boton} ${velocidad === 'rapida' ? 'bg-white/15 text-white' : ''}`} title="Cambiar el ritmo: normal o rápido (V)">
+              <Gauge size={16} aria-hidden />
+              <span className="hidden xl:inline">{velocidad === 'rapida' ? 'Rápido' : 'Normal'}</span>
+            </button>
+            <button type="button" onClick={toggleGuiado} aria-pressed={guiado} className={`${boton} ${guiado ? 'bg-white/15 text-white' : ''}`} title="Detenerse al terminar cada paso (P)" aria-label="Paso a paso">
+              <Footprints size={16} aria-hidden />
+              <span className="hidden xl:inline">Paso a paso</span>
             </button>
           </>
         ) : (

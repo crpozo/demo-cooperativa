@@ -6,7 +6,7 @@ import { Lock } from 'lucide-react'
  */
 export default function CoreWindow({ url, tabs = [], active, onTab, className = '', children }) {
   return (
-    <section className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-white  ${className}`}>
+    <section data-zona="Sistema de la Cooperativa" className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-white  ${className}`}>
       <div className="flex items-center gap-3 border-b border-zinc-200 bg-zinc-100/80 px-3 py-2">
         <span className="flex gap-1.5" aria-hidden>
           <i className="h-2.5 w-2.5 rounded-full bg-zinc-300" />

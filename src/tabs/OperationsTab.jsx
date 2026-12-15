@@ -54,11 +54,11 @@ function Conciliacion({ selector }) {
         await a.click()
         setTab(f.id)
         await a.wait(250)
-        for (const r of REGISTROS.filter((x) => x.tab === f.id)) {
+        await a.serie(REGISTROS.filter((x) => x.tab === f.id), async (r) => {
           await a.go(`fila-${r.id}`, r.excepcion ? 'no cuadra' : 'verificando')
           if (r.excepcion) await a.wait(350)
           setEstados((s) => ({ ...s, [r.id]: r.excepcion ? 'exc' : 'ok' }))
-        }
+        }, i === 0 ? 2 : 1)
         total += f.cuadran
         setCuadrados(total)
         await a.wait(300)

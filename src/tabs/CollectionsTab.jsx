@@ -84,11 +84,11 @@ function Preventiva({ selector }) {
       await a.wait(600)
 
       await a.stage(4, 'Calculando el acuerdo de pago para el viernes…')
-      for (const f of C.acuerdo) {
+      await a.serie(C.acuerdo, async (f) => {
         await a.go(`ac-${f.id}`, 'calculando')
         await a.click()
         await a.type(f.valor, (v) => setAcuerdo((s) => ({ ...s, [f.id]: v })), 340)
-      }
+      })
       await a.go('compromiso', 'registrando')
       setCompromiso(true)
       await a.wait(700)

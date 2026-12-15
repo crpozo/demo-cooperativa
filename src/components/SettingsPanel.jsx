@@ -23,7 +23,7 @@ function Fila({ titulo, ayuda, checked, onChange }) {
 
 /** Panel lateral de ajustes: ritmo de la presentación y permisos del agente. */
 export default function SettingsPanel({ open, onClose }) {
-  const { perms, toggle, guiado, toggleGuiado, tecnico, toggleTecnico } = useAgentShell()
+  const { perms, toggle, guiado, toggleGuiado, tecnico, toggleTecnico, velocidad, setVelocidad, reducido, setReducido } = useAgentShell()
   useEffect(() => {
     if (!open) return
     const key = (e) => e.key === 'Escape' && onClose()
@@ -50,6 +50,8 @@ export default function SettingsPanel({ open, onClose }) {
           <h3 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-muted">Presentación</h3>
           <ul className="divide-y divide-line border-b border-line">
             <Fila titulo="Avanzar paso a paso" ayuda="El agente se detiene al terminar cada paso y espera a que usted pulse «Siguiente»." checked={guiado} onChange={toggleGuiado} />
+            <Fila titulo="Ritmo rápido" ayuda="El agente trabaja al doble de velocidad. Útil para repasar una demostración que el público ya vio." checked={velocidad === 'rapida'} onChange={() => setVelocidad(velocidad === 'rapida' ? 'normal' : 'rapida')} />
+            <Fila titulo="Reducir movimiento" ayuda="Quita el zoom, los recorridos del cursor y el tecleo letra por letra. Los pasos y resultados se muestran igual." checked={reducido} onChange={() => setReducido(!reducido)} />
             <Fila titulo="Mostrar detalle técnico" ayuda="Añade una línea de tiempo con las acciones de cada agente, sus fuentes de datos y horas. Pensado para el equipo de tecnología." checked={tecnico} onChange={toggleTecnico} />
           </ul>
           <h3 className="mt-6 text-[13px] font-semibold uppercase tracking-[0.06em] text-muted">Qué puede hacer el agente</h3>

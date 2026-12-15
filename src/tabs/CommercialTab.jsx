@@ -74,7 +74,7 @@ export default function CommercialTab() {
       <AgentHeader agent={agent} onPlay={play} title="Calificación de socios" description={`Score de cada socio y producto más conveniente según sus condiciones · ${CON_SENAL.length} socios con oferta hoy`} stages={ETAPAS} impact={IMPACTO} />
 
       <div className="grid items-start gap-4 min-[1400px]:grid-cols-[minmax(0,1fr)_292px]">
-        <Card className="min-w-0">
+        <Card data-zona="Socios calificados" className="min-w-0">
           <CardHeader title="Socios calificados" description={`Calificación de 0 a ${ESCALA.max} · Elija un socio con oferta y pulse «Ver al agente trabajar»`} />
           <div className="overflow-x-auto">
             <div className="min-w-[800px]" role="table" aria-label="Calificación de socios">

@@ -68,14 +68,15 @@ function Visita({ selector }) {
       }
 
       await a.stage(3, 'El agente escribe la ficha en el sistema de la Cooperativa, dato por dato…', 'Las dos fotos confirman que el negocio existe y tiene mercadería, tal como dijo el oficial.')
-      for (const f of V.ficha) {
+      await a.serie(V.ficha, async (f) => {
         a.say(`Escribiendo «${f.label}». ${f.fuente}.`)
+        a.transfer('telefono-campo', `ficha-${f.id}`)
         await a.go(`ficha-${f.id}`, 'escribiendo')
         await a.click()
         await a.type(f.valor, (v) => setValores((s) => ({ ...s, [f.id]: v })), 520)
         setListos((s) => ({ ...s, [f.id]: true }))
         await a.wait(450)
-      }
+      })
 
       await a.stage(4, 'El agente calcula cuánto dinero le queda al negocio cada mes…', 'La ficha quedó llena sin que el oficial escribiera nada. Debajo de cada dato se ve de dónde salió.')
       await a.go('flujo', 'calculando')
@@ -198,7 +199,7 @@ function Visita({ selector }) {
 function Foto({ foto, estado, vistos, agent }) {
   const [falla, setFalla] = useState(false)
   return (
-    <figure data-agent={`foto-${foto.id}`} className={`overflow-hidden rounded-xl border bg-white ${agent.on(`foto-${foto.id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}>
+    <figure data-zona="Fotos de la visita" data-agent={`foto-${foto.id}`} className={`overflow-hidden rounded-xl border bg-white ${agent.on(`foto-${foto.id}`) ? 'agent-focus border-brand' : 'border-zinc-200'}`}>
       <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100">
         {falla ? (
           <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" role="img" aria-label={`${foto.titulo} (ilustración)`}>
