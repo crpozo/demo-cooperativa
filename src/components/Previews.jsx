@@ -21,9 +21,9 @@ function Credito() {
   return (
     <div className="grid h-full grid-cols-[minmax(0,0.9fr)_minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-4 p-5">
       <div className="space-y-2 rounded-lg bg-[#EFEAE2] p-3">
-        <Burbuja mia delay={0.2}>Quiero solicitar un microcrédito de {fmtUSD(CARLOS.solicitud.monto)} para mi papelería.</Burbuja>
+        <Burbuja mia delay={0.2}>Quiero financiar {fmtUSD(CARLOS.solicitud.monto)} de una furgoneta para mi papelería.</Burbuja>
         <p className="hub-step ml-auto flex w-fit items-center gap-1.5 rounded-lg bg-[#D9FDD3] px-2.5 py-1.5 text-[12.5px] text-zinc-800" style={paso(1.1)}>
-          <FileText size={12} aria-hidden /> Cédula y estado de cuenta
+          <FileText size={12} aria-hidden /> Cédula, RUC, contrato y proforma
         </p>
         <Burbuja delay={5.2}>Recibido, Carlos. Su solicitud ya está en revisión.</Burbuja>
       </div>

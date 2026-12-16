@@ -15,7 +15,7 @@ export const AGENCIAS = [
 const socio = (numero, cedula, nombre, agencia, desde, actividad, productos, oficial) => ({ numero, cedula, nombre, agencia, desde, actividad, productos, oficial, autorizacion: true })
 
 export const SOCIOS_AGENCIA = [
-  socio(CARLOS.numeroSocio, CARLOS.cedula, CARLOS.nombre, 'matriz', Number(CARLOS.socioDesde.slice(-4)), 'Comerciante · papelería', ['Ahorros a la vista', 'Microcrédito en trámite'], 'Sofía Almeida'),
+  socio(CARLOS.numeroSocio, CARLOS.cedula, CARLOS.nombre, 'matriz', Number(CARLOS.socioDesde.slice(-4)), 'Comerciante · papelería', ['Ahorros a la vista', 'Crédito vehicular en trámite'], 'Sofía Almeida'),
   socio('004471', '1709358842', 'Rosa Amelia Guamán', 'matriz', 2015, 'Comerciante', ['Ahorros a la vista'], 'Sofía Almeida'),
   socio('002216', '1704417265', 'María Elena Paredes', 'matriz', 2016, 'Docente', ['Ahorros a la vista'], 'Sofía Almeida'),
   socio('006093', '1715526690', 'Gabriela Cando', 'matriz', 2018, 'Empleada pública', ['Ahorros a la vista'], 'Jorge Benítez'),

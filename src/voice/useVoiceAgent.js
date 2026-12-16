@@ -5,6 +5,9 @@ import { SAMPLE_RATE, VOICE_WS_URL, buildSession } from "./callConfig.js";
 // Conecta el micrófono del navegador con la Voice Agent API de AssemblyAI.
 // Protocolo: session.update → session.ready → input.audio (PCM16 base64) ⇄ reply.audio, transcript.*, tool.call.
 
+// Colchón (s) antes de reproducir cuando la cola está vacía: absorbe la variación de la red.
+const COLCHON = 0.15;
+
 function bytesToBase64(bytes) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -47,7 +50,7 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
     const s = r.current;
     s.sources.forEach((src) => { try { src.stop(); } catch { /* ya terminó */ } });
     s.sources.clear();
-    s.nextTime = s.ctx ? s.ctx.currentTime : 0;
+    s.nextTime = 0;
     setAgentSpeaking(false);
   }, []);
 
@@ -59,9 +62,10 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
     s.sources.forEach((src) => { try { src.stop(); } catch { /* noop */ } });
     s.sources.clear();
     s.ctx?.close().catch(() => {});
+    if (s.playCtx !== s.ctx) s.playCtx?.close().catch(() => {});
     if (s.ws && s.ws.readyState <= WebSocket.OPEN) s.ws.close();
     Object.assign(s, { ws: null, ctx: null, stream: null, worklet: null, pendingResults: [] });
-    Object.assign(s, { mic: null, out: null, outMeter: null });
+    Object.assign(s, { mic: null, out: null, outMeter: null, playCtx: null, nextTime: 0 });
     setPartial("");
     setAgentSpeaking(false);
     setUserSpeaking(false);
@@ -72,15 +76,18 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
 
   const play = useCallback((b64) => {
     const s = r.current;
-    if (!s.ctx) return;
+    const ctx = s.playCtx;
+    if (!ctx) return;
     const floats = base64ToFloat32(b64);
     if (!floats.length) return;
-    const buf = s.ctx.createBuffer(1, floats.length, SAMPLE_RATE);
+    const buf = ctx.createBuffer(1, floats.length, SAMPLE_RATE);
     buf.getChannelData(0).set(floats);
-    const src = s.ctx.createBufferSource();
+    const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.connect(s.out || s.ctx.destination);
-    s.nextTime = Math.max(s.nextTime, s.ctx.currentTime);
+    src.connect(s.out || ctx.destination);
+    // Si la cola se vació (inicio de frase o red lenta), se deja un colchón antes de sonar:
+    // así los fragmentos siguientes llegan a tiempo y la voz no se entrecorta.
+    if (s.nextTime < ctx.currentTime + 0.02) s.nextTime = ctx.currentTime + COLCHON;
     src.start(s.nextTime);
     s.nextTime += buf.duration;
     s.sources.add(src);
@@ -146,8 +153,12 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
       source.connect(s.worklet); // solo captura: el micrófono no va a los parlantes
       // Medidores de nivel reales (entrada y salida) para la onda de la interfaz: no alteran el audio.
       s.mic = s.ctx.createAnalyser(); s.mic.fftSize = 512; source.connect(s.mic);
-      s.out = s.ctx.createGain(); s.outMeter = s.ctx.createAnalyser(); s.outMeter.fftSize = 512;
-      s.out.connect(s.ctx.destination); s.out.connect(s.outMeter);
+      // La voz se reproduce en un contexto propio a 24 kHz, la misma frecuencia que envía el servicio.
+      // Así el navegador no remuestrea cada fragmento por separado, que es lo que la hacía sonar metálica.
+      try { s.playCtx = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "interactive" }); await s.playCtx.resume(); }
+      catch { s.playCtx = s.ctx; }
+      s.out = s.playCtx.createGain(); s.outMeter = s.playCtx.createAnalyser(); s.outMeter.fftSize = 512;
+      s.out.connect(s.playCtx.destination); s.out.connect(s.outMeter);
 
       const url = new URL(VOICE_WS_URL);
       url.searchParams.set("token", body.token);

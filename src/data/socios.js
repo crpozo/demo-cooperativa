@@ -41,7 +41,7 @@ export function dolaresEnPalabras(valor) {
 
 const usd = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-/** Carlos: solicita un microcrédito (caso de crédito, visita de campo y consulta por agencia). */
+/** Carlos: solicita un crédito vehicular para su negocio (caso de crédito, visita de campo y consulta por agencia). */
 export const CARLOS = {
   nombre: 'Carlos Andrés Mendoza Chiluisa',
   nombreCorto: 'Carlos Andrés Mendoza',
@@ -69,7 +69,22 @@ export const CARLOS = {
   saldoInicial: 310,
   // Lo que Carlos dijo por WhatsApp. No es un ingreso comprobado.
   ingresoDeclarado: 1200,
-  solicitud: { id: 'SOL-2026-004817', producto: 'Micro acumulación simple', monto: 4500, plazo: 18, tasa: 20.5 },
+  // Su actividad económica y el contrato que respalda parte de sus ingresos (documentos ficticios).
+  trabajo: {
+    ruc: '1718492031001',
+    actividad: 'Venta al por menor de artículos de papelería',
+    inicio: '15/02/2019',
+    contrato: { contratante: 'Unidad Educativa Los Andes', objeto: 'Provisión mensual de útiles escolares y de oficina', mensual: 380, vigencia: '31/08/2027' },
+  },
+  // Crédito vehicular: financia el precio del vehículo menos la entrada.
+  solicitud: {
+    id: 'SOL-2026-004817',
+    producto: 'Crédito vehicular',
+    monto: 10000,
+    plazo: 48,
+    tasa: 11.5,
+    vehiculo: { descripcion: 'Furgoneta de carga usada, año 2021', uso: 'Reparto de pedidos de la papelería', precio: 14500, entrada: 4500, vendedor: 'AutoAndes Seminuevos', proforma: 'PF-2026-1187' },
+  },
 }
 CARLOS.domicilioCedula.completo = `${CARLOS.domicilioCedula.calle} ${CARLOS.domicilioCedula.numero}, ${CARLOS.domicilioCedula.barrio}, ${CARLOS.domicilioCedula.ciudad}`
 

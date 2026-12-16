@@ -3,7 +3,7 @@ import { AlertTriangle, Check, CircleDot, FileSearch, FileText, MessageCircle, P
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import CreditDoc from './CreditDocs.jsx'
 import { AGENTES } from '../agent/orquesta.js'
-import { CAMPOS, CORE, DATOS_SOLICITUD, DOCUMENTOS, ETAPAS, HALLAZGOS, INDICADOR, INGRESOS, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, REQUISITOS, SALDO_FINAL, SALDO_INICIAL, SOLICITUD, TOPE_CUOTA } from '../data/credit.js'
+import { CAMPOS, CHAT, CORE, DATOS_SOLICITUD, DEUDA, DOCUMENTOS, ETAPAS, HALLAZGOS, INDICADOR, INGRESOS, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, REQUISITOS, SALDO_FINAL, SALDO_INICIAL, SOLICITUD, TOPE_CUOTA } from '../data/credit.js'
 import { cuotaMensual, fmtUSD } from '../lib/format.js'
 
 const campo = (id) => CAMPOS.find((c) => c.id === id)
@@ -113,7 +113,7 @@ export function Hallazgo({ h, visto, eleccion, resuelto, agent }) {
 /* ───────────── Escena 4 · Análisis financiero ───────────── */
 
 export function Analisis({ paso, eleccion, animar, agent }) {
-  const { meses, lineas, calculo, indicador } = paso
+  const { meses, lineas, calculo, indicador, deuda } = paso
   const datos = MOVIMIENTOS.map((m, i) => (i < meses ? m : { mes: m.mes, depositos: 0, retiros: 0 }))
   const saldoFinal = SALDO_FINAL
   const diferencia = INGRESO_DECLARADO - INGRESO_OBSERVADO
@@ -228,7 +228,103 @@ export function Analisis({ paso, eleccion, animar, agent }) {
           <p className="mt-2.5 rounded-lg bg-subtle px-3 py-2 text-[13.5px] leading-snug text-muted">Ejemplo de cómo se explicaría un indicador. No es un modelo validado ni una decisión: el agente no aprueba ni rechaza créditos.</p>
         </section>
       </div>
+
+      <DetalleDeuda paso={deuda} agent={agent} />
     </div>
+  )
+}
+
+/** Cuánto pagaría Carlos: desglose del crédito, plan de pagos y la simulación que recibe por WhatsApp. */
+function DetalleDeuda({ paso, agent }) {
+  const [completo, setCompleto] = useState(false)
+  const visto = paso >= 1
+  const filas = completo ? DEUDA.tabla : [...DEUDA.tabla.slice(0, 3), null, DEUDA.tabla.at(-1)]
+  const resumen = [
+    { k: 'Precio del vehículo', v: fmtUSD(DEUDA.precio), nota: DEUDA.vehiculo },
+    { k: 'Entrada', v: `− ${fmtUSD(DEUDA.entrada)}`, nota: 'La paga Carlos al concesionario' },
+    { k: 'Monto a financiar', v: fmtUSD(DEUDA.monto), nota: `${DEUDA.plazo} meses · tasa de referencia ${DEUDA.tasa}% anual` },
+    { k: 'Intereses en todo el plazo', v: fmtUSD(DEUDA.intereses, true), nota: 'Suma de los intereses de las cuotas' },
+    { k: 'Total a pagar a la Cooperativa', v: fmtUSD(DEUDA.totalPagar, true), nota: `${DEUDA.plazo} cuotas`, fuerte: true },
+    { k: 'Costo total del vehículo', v: fmtUSD(DEUDA.costoTotal, true), nota: 'Entrada más todas las cuotas' },
+  ]
+  return (
+    <section data-zona="Detalle de la deuda" data-agent="deuda" className={`min-w-0 rounded-xl border border-line bg-white lg:col-span-2 ${foco(agent, 'deuda')}`}>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-3.5">
+        <h2 className="text-[18px] font-semibold text-ink">Detalle de la deuda</h2>
+        <p className="text-[14px] text-muted">Simulación referencial · no incluye seguros ni matrícula</p>
+      </header>
+      <div className={`grid gap-x-6 gap-y-4 p-5 transition-opacity duration-500 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)_minmax(0,1.1fr)] ${visto ? '' : 'opacity-25'}`}>
+        <div className="rounded-xl bg-brand-tint px-4 py-4">
+          <p className={titulo}>Carlos pagaría cada mes</p>
+          <p className="num mt-1 text-[34px] font-semibold leading-none text-brand">{visto ? fmtUSD(DEUDA.cuota, true) : '—'}</p>
+          <p className="mt-1.5 text-[14px] leading-snug text-zinc-700">
+            Cuota fija durante <span className="num font-semibold">{DEUDA.plazo}</span> meses. Equivale al <span className="num font-semibold">{((DEUDA.cuota / INGRESO_OBSERVADO) * 100).toFixed(1)}%</span> de sus depósitos promedio.
+          </p>
+          {paso >= 2 && (
+            <div className="animate-rise mt-3 border-t border-brand/15 pt-3" data-deuda-enviada>
+              <p className="flex items-center gap-1.5 text-[13.5px] font-semibold text-emerald-800">
+                <MessageCircle size={15} aria-hidden /> Enviado a Carlos por WhatsApp
+              </p>
+              <p className="mt-1.5 rounded-lg rounded-tl-none bg-white px-3 py-2 text-[13px] leading-snug text-zinc-700">{CHAT.detalle.text}</p>
+            </div>
+          )}
+        </div>
+
+        <dl className="divide-y divide-line self-start">
+          {resumen.map((f) => (
+            <div key={f.k} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2 first:pt-0">
+              <dt className={`text-[15px] ${f.fuerte ? 'font-semibold text-ink' : 'text-zinc-700'}`}>
+                {f.k}
+                <span className="block text-[13px] font-normal leading-snug text-muted">{f.nota}</span>
+              </dt>
+              <dd className={`num text-right font-semibold text-ink ${f.fuerte ? 'text-[20px]' : 'text-[17px]'}`}>{visto ? f.v : '—'}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-3">
+            <p className={titulo}>Plan de pagos</p>
+            <button type="button" onClick={() => setCompleto((c) => !c)} disabled={!visto} className="text-[13.5px] font-medium text-brand hover:underline disabled:opacity-40">
+              {completo ? 'Ver resumen' : `Ver las ${DEUDA.plazo} cuotas`}
+            </button>
+          </div>
+          <div className={`mt-1.5 overflow-auto rounded-lg border border-line ${completo ? 'max-h-[300px]' : ''}`}>
+            <table className="w-full text-[14px]">
+              <thead className="sticky top-0 bg-subtle text-[12px] uppercase tracking-[0.05em] text-muted">
+                <tr>
+                  <th className="px-3 py-1.5 text-left font-semibold">Cuota</th>
+                  <th className="px-3 py-1.5 text-right font-semibold">Pago</th>
+                  <th className="px-3 py-1.5 text-right font-semibold">Interés</th>
+                  <th className="px-3 py-1.5 text-right font-semibold">Capital</th>
+                  <th className="px-3 py-1.5 text-right font-semibold">Saldo</th>
+                </tr>
+              </thead>
+              <tbody className="num divide-y divide-line">
+                {filas.map((f, i) =>
+                  f ? (
+                    <tr key={f.n}>
+                      <td className="px-3 py-1.5 text-left text-muted">{f.n}</td>
+                      <td className="px-3 py-1.5 text-right font-medium text-ink">{visto ? fmtUSD(f.cuota, true) : '—'}</td>
+                      <td className="px-3 py-1.5 text-right text-zinc-700">{visto ? fmtUSD(f.interes, true) : '—'}</td>
+                      <td className="px-3 py-1.5 text-right text-zinc-700">{visto ? fmtUSD(f.capital, true) : '—'}</td>
+                      <td className="px-3 py-1.5 text-right text-zinc-700">{visto ? fmtUSD(f.saldo, true) : '—'}</td>
+                    </tr>
+                  ) : (
+                    <tr key={`salto-${i}`}>
+                      <td colSpan={5} className="px-3 py-1 text-center text-[12.5px] text-muted">
+                        … cuotas 4 a {DEUDA.plazo - 1} …
+                      </td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[13px] leading-snug text-muted">Al inicio la cuota paga más interés; al final, casi todo es capital. La última cuota ajusta el redondeo.</p>
+        </div>
+      </div>
+    </section>
   )
 }
 
