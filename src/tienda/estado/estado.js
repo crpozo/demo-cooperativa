@@ -2,6 +2,7 @@ import { producto } from '../datos/catalogo.js'
 import { socio } from '../datos/socios.js'
 import { campanaInicial, nuevaCampana, redactar } from '../motor/campana.js'
 import { ESCENARIOS, avanzar, diaSiguiente, iniciar } from '../motor/conversacion.js'
+import { demoInicial } from '../demo/guion.js'
 
 /**
  * Estado de la Tienda financiera y sus transiciones puras. La interfaz (y el recorrido guiado)
@@ -12,14 +13,19 @@ export const INSTRUCCION_EJEMPLO = 'Crea una campaña para promocionar nuestro c
 
 export function inicial() {
   return {
-    v: 3,
-    ui: { seccion: 'catalogo', vista: 'socio', productoId: null, asistente: null, envioId: null, convId: null, perspectiva: 'agente', oppId: null, crmVista: 'embudo' },
+    v: 4,
+    // vista 'coop': las herramientas avanzadas (gestor de campañas y CRM completo) se abren con todas sus funciones.
+    ui: { seccion: 'catalogo', vista: 'coop', productoId: null, asistente: null, envioId: null, convId: null, perspectiva: 'agente', oppId: null, crmVista: 'embudo', consulta: null },
     campanas: [campanaInicial()],
     convs: {},
     crm: {},
     dia: 0,
+    // Demostración comercial: una campaña, Andrés Torres y su solicitud. Ver demo/guion.js.
+    demo: demoInicial(),
   }
 }
+
+export const conDemo = (s, fn) => ({ ...s, demo: fn(s.demo) })
 
 export const ir = (s, seccion, extra = {}) => ({ ...s, ui: { ...s.ui, seccion, productoId: null, ...extra } })
 
@@ -60,6 +66,14 @@ export function consultarProducto(s, productoId) {
   let conv = s.convs[id]
   if (!conv) conv = avanzar(iniciar({ id, socio: { n: -1, nombre: 'Visitante', apellido: 'de la tienda', intereses: [] } }), { boton: `prod:${productoId}`, texto: `Hola, quiero información sobre ${p.nombre}.` })
   return ir({ ...s, convs: { ...s.convs, [id]: conv } }, 'conversaciones', { convId: id })
+}
+/** Consulta por WhatsApp desde una ficha del catálogo: se abre en un teléfono sobre la tienda. */
+export function abrirConsulta(s, productoId, entrada) {
+  const id = `p-${productoId}`
+  const p = producto(productoId)
+  let conv = s.convs[id] ?? avanzar(iniciar({ id, socio: { n: -1, nombre: 'Visitante', apellido: 'de la tienda', intereses: [] } }), { boton: `prod:${productoId}`, texto: `Hola, quiero información sobre ${p.nombre}.` })
+  if (entrada) conv = avanzar(conv, entrada)
+  return { ...s, convs: { ...s.convs, [id]: conv }, ui: { ...s.ui, consulta: id } }
 }
 export function abrirEscenario(s, escId) {
   const esc = ESCENARIOS.find((e) => e.id === escId)

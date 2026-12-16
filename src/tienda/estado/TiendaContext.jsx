@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { inicial } from './estado.js'
 
-const CLAVE = 'coac.tienda.v3'
+const CLAVE = 'coac.tienda.v4'
 const Ctx = createContext(null)
 
 function cargar() {
   try {
     const s = JSON.parse(localStorage.getItem(CLAVE))
-    if (s?.v === inicial().v) return s
+    if (s?.v === inicial().v && s.demo?.conv) return s
   } catch {
     /* sin estado guardado */
   }
@@ -17,12 +17,16 @@ function cargar() {
 /**
  * Estado compartido de la Tienda financiera. Todas las pantallas leen y escriben aquí:
  * `hacer(fn, ...args)` aplica una transición pura de `estado.js`.
- * Se guarda en el navegador para repetir la demostración; «Restablecer» vuelve al inicio.
+ * Se guarda en el navegador para repetir la demostración; «Reiniciar demo» vuelve al inicio.
+ *
+ * `reproduciendo` no se guarda: al volver a abrir la página la conversación espera al presentador.
  */
 export function TiendaProvider({ children, onSalir }) {
   const [s, setS] = useState(cargar)
-  const [recorrido, setRecorrido] = useState(null) // { escena, t, pausado, rapido, fin }
+  const [recorrido, setRecorrido] = useState(null) // compatibilidad con las vistas avanzadas anteriores
   const [aviso, setAviso] = useState(null)
+  const [reproduciendo, setReproduciendo] = useState(false)
+  const [reinicios, setReinicios] = useState(0) // cambia en cada «Reiniciar demo»: las animaciones vuelven a empezar
   const reloj = useRef()
 
   useEffect(() => {
@@ -44,12 +48,16 @@ export function TiendaProvider({ children, onSalir }) {
   }, [])
   const restablecer = useCallback(() => {
     setRecorrido(null)
-    setS(inicial())
-    avisar('Demostración restablecida.')
-    window.scrollTo({ top: 0 })
+    setReproduciendo(false)
+    setS((x) => ({ ...inicial(), ui: { ...inicial().ui, seccion: x.ui.seccion } }))
+    setReinicios((n) => n + 1)
+    avisar('Demostración reiniciada.')
   }, [avisar])
 
-  const valor = useMemo(() => ({ s, set: setS, hacer, restablecer, recorrido, setRecorrido, aviso, avisar, onSalir }), [s, hacer, restablecer, recorrido, aviso, avisar, onSalir])
+  const valor = useMemo(
+    () => ({ s, set: setS, hacer, restablecer, recorrido, setRecorrido, aviso, avisar, onSalir, reproduciendo, setReproduciendo, reinicios }),
+    [s, hacer, restablecer, recorrido, aviso, avisar, onSalir, reproduciendo, reinicios],
+  )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }
 

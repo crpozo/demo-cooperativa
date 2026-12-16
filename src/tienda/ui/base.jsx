@@ -60,8 +60,8 @@ export const Etiqueta = ({ children, tono = 'neutro', className = '' }) => (
 /** Texto pequeño de salvedad: datos simulados, tasas referenciales, supuestos. */
 export const Nota = ({ children, className = '' }) => <p className={`text-[13px] leading-relaxed text-muted ${className}`}>{children}</p>
 
-export const Dato = ({ k, v, fuerte, className = '' }) => (
-  <div className={`flex items-baseline justify-between gap-4 border-b border-[#E6EBF0] py-2 last:border-0 ${className}`}>
+export const Dato = ({ k, v, fuerte, className = '', ...rest }) => (
+  <div className={`flex items-baseline justify-between gap-4 border-b border-[#E6EBF0] py-2 last:border-0 ${className}`} {...rest}>
     <span className="text-[14px] text-muted">{k}</span>
     <span className={`num text-right ${fuerte ? 'titulo text-[19px] font-bold text-tn' : 'text-[15px] font-semibold text-ink'}`}>{v}</span>
   </div>

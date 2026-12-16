@@ -13,7 +13,7 @@ const CON_FOTO = new Set(['creditos', 'ahorros', 'inversiones', 'seguros'])
 function Tarjeta({ p, onAbrir, coop, onCampana }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-[#DCE3EA] bg-white transition-colors hover:border-tn/60" data-producto={p.id}>
-      <button type="button" onClick={() => onAbrir(p.id)} className="block text-left" aria-label={`Ver ${p.nombre}`}>
+      <button type="button" onClick={() => onAbrir(p.id)} className="block text-left" aria-label={`Ver ${p.nombre}`} data-ag-abrir>
         <Foto img={p.img} alt={p.nombre} className="aspect-[3/2] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
       </button>
       <div className="flex flex-1 flex-col p-5">
@@ -37,7 +37,7 @@ function Tarjeta({ p, onAbrir, coop, onCampana }) {
 }
 
 const Fila = ({ p, onAbrir }) => (
-  <button type="button" onClick={() => onAbrir(p.id)} data-producto={p.id} className="group flex w-full items-center gap-4 border-b border-[#E6EBF0] px-1 py-3.5 text-left last:border-0 hover:bg-white">
+  <button type="button" onClick={() => onAbrir(p.id)} data-producto={p.id} className="group flex w-full min-w-0 items-center gap-4 border-b border-[#E6EBF0] px-1 py-3.5 text-left last:border-0 hover:bg-white">
     <span className="min-w-0 flex-1">
       <span className="block text-[16px] font-semibold text-ink group-hover:text-tn">{p.nombre}</span>
       <span className="block truncate text-[14.5px] text-muted">{p.desc}</span>
@@ -48,16 +48,24 @@ const Fila = ({ p, onAbrir }) => (
   </button>
 )
 
-export default function Catalogo() {
+/**
+ * Catálogo de la tienda. Sin `control` funciona solo (pestaña Catálogo). Con `control` lo maneja el
+ * agente dentro del navegador simulado: búsqueda, producto abierto y valores del simulador vienen de fuera.
+ */
+export default function Catalogo({ control } = {}) {
   const { s, set, hacer } = useTienda()
-  const coop = s.ui.vista === 'coop'
-  const [q, setQ] = useState('')
+  // La tienda es la vista del socio: sin herramientas internas de la Cooperativa.
+  const coop = false
+  const [qLocal, setQLocal] = useState('')
+  const q = control ? control.q : qLocal
+  const setQ = control ? control.setQ ?? (() => {}) : setQLocal
   const [cat, setCat] = useState('todos')
   const [f, setF] = useState({})
   const [verFiltros, setVerFiltros] = useState(false)
   const lista = useRef(null)
-  const abrir = (id) => set((x) => ({ ...x, ui: { ...x.ui, productoId: id } }))
+  const abrir = control ? control.abrir ?? (() => {}) : (id) => set((x) => ({ ...x, ui: { ...x.ui, productoId: id } }))
   const campana = (id) => hacer(abrirAsistente, id)
+  const abierto = control ? control.productoId : s.ui.productoId
   const activos = Object.values(f).filter(Boolean).length
   const filtrando = q.trim() !== '' || cat !== 'todos' || activos > 0
   const resultados = useMemo(() => buscar({ q, categoria: cat, ...f }), [q, cat, f])
@@ -67,7 +75,7 @@ export default function Catalogo() {
     setCat('todos')
     setF({})
   }
-  if (s.ui.productoId && producto(s.ui.productoId)) return <Producto p={producto(s.ui.productoId)} onVolver={() => abrir(null)} onAbrir={abrir} />
+  if (abierto && producto(abierto)) return <Producto p={producto(abierto)} onVolver={() => abrir(null)} onAbrir={abrir} control={control} />
 
   const [principal, ...otros] = DESTACADOS
   const grupos = CATEGORIAS.map((c) => ({ c, ps: resultados.filter((p) => p.categoria === c.id) })).filter((g) => g.ps.length)

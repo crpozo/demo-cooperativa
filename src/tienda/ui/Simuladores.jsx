@@ -15,12 +15,20 @@ const Descargar = ({ sim, p }) => (
 )
 
 /** Simulador de crédito: monto o precio y entrada, plazo, tasa referencial y tipo de amortización. */
-export function SimCredito({ p }) {
+export function SimCredito({ p, valores, onValores }) {
   const ej = p.ejemplo
-  const [precio, setPrecio] = useState(ej.precio ?? 0)
-  const [entrada, setEntrada] = useState(ej.entrada ?? 0)
+  const [precioL, setPrecioL] = useState(ej.precio ?? 0)
+  const [entradaL, setEntradaL] = useState(ej.entrada ?? 0)
   const [monto, setMonto] = useState(ej.monto ?? 0)
-  const [meses, setMeses] = useState(ej.meses)
+  const [mesesL, setMesesL] = useState(ej.meses)
+  // Controlado desde fuera cuando el agente lo maneja en la demostración.
+  const precio = valores ? valores.precio : precioL
+  const entrada = valores ? valores.entrada : entradaL
+  const meses = valores ? valores.meses : mesesL
+  const cambiar = (k, local) => (v) => (valores ? onValores?.({ ...valores, [k]: v }) : local(v))
+  const setPrecio = cambiar('precio', setPrecioL)
+  const setEntrada = cambiar('entrada', setEntradaL)
+  const setMeses = cambiar('meses', setMesesL)
   const [metodo, setMetodo] = useState('frances')
   const [dpf, setDpf] = useState({ monto: 5000, dias: 181 })
   const [tabla, setTabla] = useState(false)
@@ -54,7 +62,7 @@ export function SimCredito({ p }) {
         <Campo id="sim-plazo" etiqueta="Plazo" valor={meses} onChange={setMeses} min={3} max={largo} prefijo="" sufijo="meses" />
         <div className="flex flex-wrap gap-2">
           {p.plazos.map((m) => (
-            <button key={m} type="button" onClick={() => setMeses(m)} className={`h-8 rounded-md px-3 text-[14px] font-semibold transition-colors ${m === meses ? 'bg-tn text-white' : 'bg-[#E9EEF4] text-tn hover:bg-[#dde5ee]'}`}>
+            <button key={m} type="button" data-plazo={m} onClick={() => setMeses(m)} className={`h-8 rounded-md px-3 text-[14px] font-semibold transition-colors ${m === meses ? 'bg-tn text-white' : 'bg-[#E9EEF4] text-tn hover:bg-[#dde5ee]'}`}>
               {m} meses
             </button>
           ))}
@@ -75,7 +83,7 @@ export function SimCredito({ p }) {
             </p>
             {metodo === 'aleman' && <p className="mt-1 text-[14px] text-muted">Última cuota: {usd(s.cuotaFinal, 2)}</p>}
             <div className="mt-4">
-              <Dato k="Monto a financiar" v={usd(financiado)} />
+              <Dato k="Monto a financiar" v={usd(financiado)} data-ag="financiado" />
               <Dato k="Tasa nominal anual referencial" v={pct(tasa)} />
               <Dato k="Plazo" v={`${meses} meses`} />
               <Dato k="Interés total estimado" v={usd(s.interesTotal, 2)} />

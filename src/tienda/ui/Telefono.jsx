@@ -18,15 +18,15 @@ const Isotipo = ({ lado = 34 }) => (
 const Hora = ({ m, propio }) => (
   <span className="num float-right ml-2 mt-1.5 inline-flex translate-y-0.5 items-center gap-0.5 text-[10.5px] text-[#667781]">
     {m.hora}
-    {propio && <CheckCheck size={14} className="text-[#53BDEB]" aria-label="Leído" />}
+    {propio && <CheckCheck size={14} className={m.leido === false ? 'text-[#8696A0]' : 'text-[#53BDEB]'} aria-label={m.leido === false ? 'Entregado' : 'Leído'} />}
   </span>
 )
 
 const ONDA = [5, 9, 14, 8, 12, 16, 10, 6, 13, 17, 9, 12, 7, 15, 11, 6, 10, 14, 8, 12, 16, 9, 6, 11, 13, 7, 10, 5]
 
-function Burbuja({ m, onDoc, compacto }) {
+export function Burbuja({ m, onDoc, compacto, tam }) {
   const propio = m.de === 'socio'
-  const t = compacto ? 'text-[12.5px]' : 'text-[14.5px]'
+  const t = tam ?? (compacto ? 'text-[12.5px]' : 'text-[14.5px]')
   if (m.de === 'sistema') return <p className="mx-auto my-1 w-fit rounded-md bg-white/90 px-2.5 py-1 text-[11.5px] font-medium text-[#54656F] shadow-sm">{m.texto}</p>
   const p = m.productoId && producto(m.productoId)
   return (
@@ -80,7 +80,7 @@ function Burbuja({ m, onDoc, compacto }) {
                 <tr className="bg-tn text-[11.5px] text-white">
                   <th className="px-2.5 py-1.5 text-left font-semibold">Plazo</th>
                   <th className="px-2.5 py-1.5 font-semibold">Cuota</th>
-                  <th className="px-2.5 py-1.5 font-semibold">Interés total</th>
+                  {!m.soloCuota && <th className="px-2.5 py-1.5 font-semibold">Interés total</th>}
                 </tr>
               </thead>
               <tbody>
@@ -88,7 +88,7 @@ function Burbuja({ m, onDoc, compacto }) {
                   <tr key={f.etiqueta} className="border-t border-[#E6EBF0]">
                     <td className="px-2.5 py-1.5 text-left">{f.etiqueta}</td>
                     <td className="px-2.5 py-1.5 text-[13.5px] font-bold text-tn">{usd(f.cuota, 2)}</td>
-                    <td className="px-2.5 py-1.5">{usd(f.interes, 2)}</td>
+                    {!m.soloCuota && <td className="px-2.5 py-1.5">{usd(f.interes, 2)}</td>}
                   </tr>
                 ))}
               </tbody>

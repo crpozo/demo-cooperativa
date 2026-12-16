@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Calculator, Check, ExternalLink, GitCompareArrows, Megaphone, MessageCircle, Share2, UserRound } from 'lucide-react'
+import { ArrowLeft, Calculator, Check, ClipboardList, ExternalLink, GitCompareArrows, MessageCircle, Share2, UserRound } from 'lucide-react'
 import { CONSULTE, categoria, comparables, producto } from '../datos/catalogo.js'
 import { SEGURO_VIDA } from '../datos/tasas.js'
 import { usd } from '../calc/finanzas.js'
-import { abrirAsistente, consultarProducto, enviar } from '../estado/estado.js'
+import { abrirConsulta } from '../estado/estado.js'
 import { useTienda } from '../estado/TiendaContext.jsx'
 import { Btn, Dato, Dialogo, Etiqueta, Foto, Nota } from './base.jsx'
 import { Comparador, MatrizDpf, SimAhorro, SimCredito, SimInversion } from './Simuladores.jsx'
+import { useVentana } from './ventana.js'
 
 const Seccion = ({ titulo, children, id }) => (
   <section id={id} className="scroll-mt-[80px] border-t border-[#DCE3EA] py-8">
@@ -16,23 +17,21 @@ const Seccion = ({ titulo, children, id }) => (
 )
 
 /** Ficha de producto: fotografía, condiciones de referencia, simulador, preguntas y acciones. */
-export default function Producto({ p, onVolver, onAbrir }) {
-  const { s, hacer, set, avisar } = useTienda()
-  const coop = s.ui.vista === 'coop'
+export default function Producto({ p, onVolver, onAbrir, control }) {
+  const { set, avisar } = useTienda()
+  const ventana = useVentana()
   const [comparar, setComparar] = useState(false)
   const sim = useRef(null)
   useEffect(() => {
-    window.scrollTo({ top: 0 })
-  }, [p.id])
+    if (ventana) ventana.arriba()
+    else window.scrollTo({ top: 0 })
+  }, [p.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const destino = p.accion === 'simular-credito' ? producto('cred-consumo') : p.accion === 'simular-inversion' ? producto('inv-dpf') : p
   const conSim = !!destino.sim
   const puedeComparar = conSim && (destino.sim !== 'ahorro' || comparables(destino).length > 0)
-  const whatsapp = () => hacer(consultarProducto, p.id)
-  const asesoria = () =>
-    set((x) => {
-      const y = consultarProducto(x, p.id)
-      return enviar(y, y.ui.convId, { boton: 'asesor', texto: 'Quisiera hablar con un asesor.' })
-    })
+  // Consultas del socio desde la tienda: se abren en un teléfono simulado, sin salir del catálogo.
+  const whatsapp = () => (control ? undefined : set((x) => abrirConsulta(x, p.id)))
+  const asesoria = () => (control ? undefined : set((x) => abrirConsulta(x, p.id, { boton: 'asesor', texto: 'Quisiera hablar con un asesor.' })))
   const compartir = async () => {
     const texto = `${p.nombre} · Cooperativa Politécnica: ${p.desc}`
     try {
@@ -99,7 +98,7 @@ export default function Producto({ p, onVolver, onAbrir }) {
                   {puedeComparar && <Btn variante="linea" tam="sm" icono={GitCompareArrows} onClick={() => setComparar(true)}>Comparar</Btn>}
                 </div>
                 <div className="mt-4">
-                  {destino.sim === 'credito' && <SimCredito key={destino.id} p={destino} />}
+                  {destino.sim === 'credito' && <SimCredito key={destino.id} p={destino} valores={destino === p ? control?.sim : undefined} onValores={destino === p ? control?.setSim : undefined} />}
                   {destino.sim === 'ahorro' && <SimAhorro key={destino.id} p={destino} />}
                   {destino.sim === 'inversion' && <SimInversion p={destino} />}
                 </div>
@@ -148,7 +147,7 @@ export default function Producto({ p, onVolver, onAbrir }) {
               {p.tasaTexto && (
                 <>
                   <p className="text-[14px] text-muted">Tasa de referencia</p>
-                  <p className="titulo num mt-0.5 text-[26px] font-extrabold leading-tight text-tn">{p.tasaTexto}</p>
+                  <p className="titulo num mt-0.5 text-[26px] font-extrabold leading-tight text-tn" data-ag="tasa">{p.tasaTexto}</p>
                 </>
               )}
               <div className={p.tasaTexto ? 'mt-4' : ''}>
@@ -160,6 +159,7 @@ export default function Producto({ p, onVolver, onAbrir }) {
               </Nota>
 
               <div className="mt-5 grid gap-2.5">
+                {control?.solicitar && <Btn variante="primario" tam="lg" icono={ClipboardList} onClick={control.solicitar} data-accion="solicitar">Iniciar solicitud</Btn>}
                 <Btn variante="whatsapp" tam="lg" icono={MessageCircle} onClick={whatsapp} data-accion="whatsapp">Consultar por WhatsApp</Btn>
                 <div className="grid grid-cols-2 gap-2.5">
                   {conSim && <Btn variante="linea" icono={Calculator} onClick={irSim} data-accion="simular">Simular</Btn>}
@@ -167,9 +167,6 @@ export default function Producto({ p, onVolver, onAbrir }) {
                   {p.asesor && <Btn variante="linea" icono={UserRound} onClick={asesoria} data-accion="asesoria">Solicitar asesoría</Btn>}
                   <Btn variante="linea" icono={Share2} onClick={compartir} data-accion="compartir">Compartir producto</Btn>
                 </div>
-                {coop && (p.disponibilidad === 'comercial' || p.disponibilidad === 'cotizacion') && (
-                  <Btn variante="primario" icono={Megaphone} onClick={() => hacer(abrirAsistente, p.id)} data-accion="campana">Crear campaña con este producto</Btn>
-                )}
               </div>
             </div>
             <p className="mt-4 px-1 text-[13.5px] leading-relaxed text-muted">

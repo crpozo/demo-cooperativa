@@ -85,11 +85,16 @@ function Shell() {
     setArea('tienda')
     window.scrollTo({ top: 0 })
   }, [setPausado])
-  const cerrarTienda = useCallback(() => {
-    setPausado(false)
-    setArea('agentes')
-    window.scrollTo({ top: 0 })
-  }, [setPausado])
+  // Al volver desde la tienda se puede pedir una demostración concreta (por ejemplo, el análisis de crédito).
+  const cerrarTienda = useCallback(
+    (destino) => {
+      setPausado(false)
+      setArea('agentes')
+      if (destino?.tab) abrir({ tab: destino.tab })
+      window.scrollTo({ top: 0 })
+    },
+    [setPausado, abrir],
+  )
   const volver = useCallback(() => {
     setPausado(false)
     setInicio(true)

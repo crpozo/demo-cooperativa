@@ -481,3 +481,142 @@
 [data-motion='reducido'] .tn-viaje {
   animation: none;
 }
+
+/* ───────── Demostración comercial de la tienda ───────── */
+/* Teléfono: proporción fija de un teléfono moderno; nunca se estira a lo ancho. */
+.movil {
+  --mv-h: var(--mv-alto, clamp(470px, calc(100dvh - 172px), 680px));
+  height: var(--mv-h);
+  width: calc(var(--mv-h) * 9 / 19.5);
+}
+@keyframes mv-notif {
+  from {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mv-notif {
+  animation: mv-notif 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes mv-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.mv-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.18em;
+  background: #00a884;
+  animation: mv-caret 0.9s steps(1) infinite;
+}
+
+/* Agente en la tienda: elemento que mira o sobre el que actúa, y valor que acaba de cambiar. */
+[data-ag-foco] {
+  outline: 3px solid rgba(244, 180, 0, 0.85);
+  outline-offset: 3px;
+  border-radius: 8px;
+  transition: outline-color 0.2s;
+}
+[data-ag-foco='observa'] {
+  outline-color: rgba(7, 59, 99, 0.45);
+}
+@keyframes ag-cambio {
+  0% {
+    background-color: rgba(244, 180, 0, 0.42);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+[data-ag-cambio] {
+  animation: ag-cambio 1.3s ease-out;
+  border-radius: 6px;
+}
+@keyframes ag-clic {
+  from {
+    opacity: 0.95;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.ag-clic {
+  animation: ag-clic 0.5s ease-out forwards;
+}
+@keyframes ag-carga {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+.ag-carga {
+  transform-origin: left;
+  animation: ag-carga 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ag-latido {
+  50% {
+    opacity: 0.35;
+  }
+}
+.ag-latido {
+  animation: ag-latido 1.1s ease-in-out infinite;
+}
+
+/* Envío de la campaña: la pieza viaja hacia la muestra de socios. */
+@keyframes env-pieza {
+  0% {
+    opacity: 0;
+    transform: translate(0, -50%) scale(0.9);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(150px, -50%) scale(0.6);
+  }
+}
+.env-pieza {
+  animation: env-pieza 1.1s ease-in infinite;
+}
+
+/* Tablero: las barras del embudo crecen al abrir la pestaña. */
+@keyframes emb-barra {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+.emb-barra {
+  transform-origin: left;
+  animation: emb-barra 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-notif,
+  .env-pieza,
+  .emb-barra,
+  .ag-carga,
+  [data-ag-cambio] {
+    animation: none;
+  }
+}
+[data-motion='reducido'] .mv-notif,
+[data-motion='reducido'] .env-pieza,
+[data-motion='reducido'] .emb-barra,
+[data-motion='reducido'] [data-ag-cambio] {
+  animation: none;
+}
