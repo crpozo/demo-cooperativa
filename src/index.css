@@ -399,3 +399,85 @@
   scroll-margin-top: calc(var(--barra, 0px) + 150px);
   scroll-margin-bottom: 76px;
 }
+
+/* ───────── Tienda financiera ───────── */
+.tienda {
+  --tn: #073b63;
+  --tn-deep: #082b49;
+  --ty: #f4b400;
+  color: #172b3a;
+  background: #f5f7fa;
+}
+.tienda h1,
+.tienda h2,
+.tienda h3,
+.tienda .titulo {
+  font-family: Manrope, Inter, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.tienda :focus-visible {
+  outline: 2px solid #073b63;
+  outline-offset: 2px;
+}
+.tienda input[type='range'] {
+  accent-color: #073b63;
+}
+@keyframes tn-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tn-campo {
+  0% {
+    background: #fff3c4;
+  }
+  100% {
+    background: transparent;
+  }
+}
+@keyframes tn-viaje {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(var(--viaje, 120px));
+    opacity: 0;
+  }
+}
+.tn-entra {
+  animation: tn-entra 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.tn-campo {
+  animation: tn-campo 1.6s ease-out both;
+}
+.tn-viaje {
+  animation: tn-viaje 1.5s ease-in-out infinite;
+}
+.tn-wa-fondo {
+  background-color: #efeae2;
+  background-image: radial-gradient(rgba(7, 59, 99, 0.045) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-entra,
+  .tn-campo,
+  .tn-viaje {
+    animation: none;
+  }
+}
+[data-motion='reducido'] .tn-entra,
+[data-motion='reducido'] .tn-campo,
+[data-motion='reducido'] .tn-viaje {
+  animation: none;
+}

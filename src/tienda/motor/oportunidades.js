@@ -125,7 +125,7 @@ export function indicadores(estado) {
   for (const o of ops) {
     if (!o.productoId) continue
     const g = agrupa.get(o.productoId) ?? { p: producto(o.productoId), respuestas: 0, simulaciones: 0, oportunidades: 0, monto: 0 }
-    g.respuestas++
+    if (o.eventos.includes('respondio')) g.respuestas++
     if (o.sim) g.simulaciones++
     if (o.autorizado) g.oportunidades++
     if (o.sim) g.monto += o.monto ?? 0

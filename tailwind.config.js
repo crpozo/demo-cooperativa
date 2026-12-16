@@ -14,10 +14,16 @@ export default {
         muted: '#5B6B79',
         line: '#DFE4EA',
         subtle: '#F5F7FA',
+        // Tienda financiera: paleta institucional propia de esa área.
+        tn: '#073B63',
+        'tn-deep': '#082B49',
+        ty: '#F4B400',
+        tr: '#C8102E',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         display: ['Inter', 'system-ui', 'sans-serif'],
+        manrope: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
         // Sin tipografía monoespaciada en la interfaz: las cifras usan Inter con números tabulares (.num).
         mono: ['Inter', 'system-ui', 'sans-serif'],
       },

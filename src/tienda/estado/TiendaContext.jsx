@@ -1,0 +1,56 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { inicial } from './estado.js'
+
+const CLAVE = 'coac.tienda.v3'
+const Ctx = createContext(null)
+
+function cargar() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CLAVE))
+    if (s?.v === inicial().v) return s
+  } catch {
+    /* sin estado guardado */
+  }
+  return inicial()
+}
+
+/**
+ * Estado compartido de la Tienda financiera. Todas las pantallas leen y escriben aquí:
+ * `hacer(fn, ...args)` aplica una transición pura de `estado.js`.
+ * Se guarda en el navegador para repetir la demostración; «Restablecer» vuelve al inicio.
+ */
+export function TiendaProvider({ children, onSalir }) {
+  const [s, setS] = useState(cargar)
+  const [recorrido, setRecorrido] = useState(null) // { escena, t, pausado, rapido, fin }
+  const [aviso, setAviso] = useState(null)
+  const reloj = useRef()
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        localStorage.setItem(CLAVE, JSON.stringify(s))
+      } catch {
+        /* almacenamiento no disponible */
+      }
+    }, 300)
+    return () => clearTimeout(id)
+  }, [s])
+
+  const hacer = useCallback((fn, ...args) => setS((x) => fn(x, ...args)), [])
+  const avisar = useCallback((texto) => {
+    setAviso(texto)
+    clearTimeout(reloj.current)
+    reloj.current = setTimeout(() => setAviso(null), 3200)
+  }, [])
+  const restablecer = useCallback(() => {
+    setRecorrido(null)
+    setS(inicial())
+    avisar('Demostración restablecida.')
+    window.scrollTo({ top: 0 })
+  }, [avisar])
+
+  const valor = useMemo(() => ({ s, set: setS, hacer, restablecer, recorrido, setRecorrido, aviso, avisar, onSalir }), [s, hacer, restablecer, recorrido, aviso, avisar, onSalir])
+  return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
+}
+
+export const useTienda = () => useContext(Ctx)

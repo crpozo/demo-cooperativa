@@ -98,8 +98,8 @@ export function extraerDatos(texto) {
 
 const INTENTOS_PRODUCTO = [
   [/(asegurar|un seguro|el seguro|seguro (de|para|del)|seguros)/, 'seguro'],
-  [/\b(casa|departamento|depa|vivienda|terreno|inmueble)\b/, 'cred-inmobiliario'],
-  [/\b(carro|auto|automovil|vehiculo|camioneta|kia|suv|camion)\b/, 'cred-vehicular'],
+  [/\b(casas?|departamentos?|depa|vivienda|terreno|inmueble|inmobiliario|hipotecario)\b/, 'cred-inmobiliario'],
+  [/\b(carros?|autos?|automovil|vehiculos?|vehicular|camioneta|kia|suv|camion)\b/, 'cred-vehicular'],
   [/\b(negocio|emprendimiento|panaderia|local|taller|horno|mercaderia|maquinaria|microcredito)\b/, 'micro-minorista'],
   [/\b(computadora|laptop|portatil)\b/, 'cred-pc'],
   [/\b(solar|paneles|ecologico)\b/, 'cred-ecologico'],

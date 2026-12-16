@@ -31,7 +31,7 @@ const Iniciar = ({ exp, onStart, primary }) => (
 const tarjeta = 'group overflow-hidden rounded-xl border border-line bg-white transition-colors hover:border-brand/50'
 
 /** Pantalla de inicio: qué hacen los agentes y las seis experiencias de la demostración. */
-export default function Hub({ onGuided, onStart, onModule, onSettings }) {
+export default function Hub({ onGuided, onStart, onModule, onSettings, onTienda }) {
   const [destacada, ...resto] = EXPERIENCIAS
   const laterales = resto.slice(0, 2)
   const inferiores = resto.slice(2)
@@ -40,7 +40,13 @@ export default function Hub({ onGuided, onStart, onModule, onSettings }) {
       <div className="bg-brand-dark text-white">
         <div className="mx-auto max-w-[1400px] px-6 2xl:px-8">
           <header className="flex h-[64px] items-center justify-between gap-4">
-            <Logo />
+            <div className="flex min-w-0 items-center gap-5">
+              <Logo />
+              <nav aria-label="Áreas de la demostración" className="hidden rounded-lg bg-white/10 p-0.5 md:inline-flex">
+                <span aria-current="page" className="inline-flex h-8 items-center rounded-md bg-white px-3 text-[14px] font-semibold text-brand-dark">Agentes inteligentes</span>
+                <button type="button" onClick={onTienda} data-area="tienda" className="inline-flex h-8 items-center rounded-md px-3 text-[14px] font-semibold text-white/80 transition-colors hover:text-white">Tienda financiera</button>
+              </nav>
+            </div>
             <div className="flex items-center gap-4">
               <span className="hidden text-[13.5px] text-white/60 sm:inline">Demostración con datos simulados</span>
               <button type="button" onClick={onSettings} className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/20 px-3 text-[14.5px] font-medium text-white/90 transition-colors hover:bg-white/10">
@@ -64,6 +70,9 @@ export default function Hub({ onGuided, onStart, onModule, onSettings }) {
                 <a href="#experiencias" className="inline-flex h-11 items-center rounded-lg border border-white/30 px-5 text-[16px] font-medium text-white transition-colors hover:bg-white/10">
                   Explorar experiencias
                 </a>
+                <button type="button" onClick={onTienda} className="inline-flex h-11 items-center rounded-lg border border-white/30 px-5 text-[16px] font-medium text-white transition-colors hover:bg-white/10 md:hidden">
+                  Tienda financiera
+                </button>
               </div>
             </div>
           </div>

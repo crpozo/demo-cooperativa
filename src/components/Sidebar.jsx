@@ -1,10 +1,10 @@
-import { LayoutGrid, Settings, X } from 'lucide-react'
+import { LayoutGrid, Settings, Store, X } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { GRUPOS, NAV } from '../data/nav.js'
 
 const seccion = 'px-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-white/45'
 
-export default function Sidebar({ active, onChange, collapsed, open, onClose, onSettings, onHome }) {
+export default function Sidebar({ active, onChange, collapsed, open, onClose, onSettings, onHome, onTienda }) {
   const slim = collapsed && !open
   return (
     <>
@@ -29,10 +29,20 @@ export default function Sidebar({ active, onChange, collapsed, open, onClose, on
             type="button"
             onClick={onHome}
             title={slim ? 'Inicio' : undefined}
-            className={`mb-3 flex h-10 w-full items-center gap-2.5 rounded-lg text-[15px] text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white ${slim ? 'justify-center' : 'px-2.5'}`}
+            className={`flex h-10 w-full items-center gap-2.5 rounded-lg text-[15px] text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white ${slim ? 'justify-center' : 'px-2.5'}`}
           >
             <LayoutGrid size={17} strokeWidth={1.75} aria-hidden />
             {!slim && <span>Inicio</span>}
+          </button>
+          <button
+            type="button"
+            onClick={onTienda}
+            title={slim ? 'Tienda financiera' : undefined}
+            data-area="tienda"
+            className={`mb-3 flex h-10 w-full items-center gap-2.5 rounded-lg text-[15px] text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white ${slim ? 'justify-center' : 'px-2.5'}`}
+          >
+            <Store size={17} strokeWidth={1.75} aria-hidden />
+            {!slim && <span>Tienda financiera</span>}
           </button>
           {GRUPOS.map((grupo, g) => (
             <div key={grupo} className={g ? (slim ? 'mt-2 border-t border-white/10 pt-2' : 'mt-4') : ''}>

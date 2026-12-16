@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { ChevronRight, PanelLeft, Presentation, Settings } from 'lucide-react'
 import Sidebar from './components/Sidebar.jsx'
 import AgentCursor from './components/AgentCursor.jsx'
@@ -20,6 +20,9 @@ import AgenciasTab from './tabs/AgenciasTab.jsx'
 import FieldTab from './tabs/FieldTab.jsx'
 import CentroTab from './tabs/CentroTab.jsx'
 import ImpactoTab from './tabs/ImpactoTab.jsx'
+
+// La Tienda financiera es un área independiente: se carga solo cuando se abre.
+const TiendaApp = lazy(() => import('./tienda/TiendaApp.jsx'))
 
 const VIEWS = {
   credito: CreditTab,
@@ -50,6 +53,7 @@ function Shell() {
   useEffect(() => {
     document.documentElement.dataset.motion = reducido ? 'reducido' : 'completo'
   }, [reducido])
+  const [area, setArea] = useState('agentes') // 'agentes' (demostración original) | 'tienda' (Tienda financiera)
   const [inicio, setInicio] = useState(true) // pantalla de inicio con las experiencias
   const [presentando, setPresentando] = useState(false) // sin menú ni cabecera, con barra de controles
   const [active, setActive] = useState('credito')
@@ -74,6 +78,18 @@ function Shell() {
     [setPausado],
   )
   const go = (id) => abrir({ tab: id })
+  const abrirTienda = useCallback(() => {
+    setPausado(true)
+    setPresentando(false)
+    setMenu(false)
+    setArea('tienda')
+    window.scrollTo({ top: 0 })
+  }, [setPausado])
+  const cerrarTienda = useCallback(() => {
+    setPausado(false)
+    setArea('agentes')
+    window.scrollTo({ top: 0 })
+  }, [setPausado])
   const volver = useCallback(() => {
     setPausado(false)
     setInicio(true)
@@ -108,10 +124,17 @@ function Shell() {
 
   return (
     <>
-      {inicio && <Hub onGuided={guiada} onStart={presentar} onModule={abrir} onSettings={() => setAjustes(true)} />}
+      {area === 'tienda' && (
+        <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#F5F7FA] text-[16px] text-muted">Abriendo la Tienda financiera…</div>}>
+          <TiendaApp onSalir={cerrarTienda} />
+        </Suspense>
+      )}
+      {/* El área de Agentes inteligentes sigue montada y conserva su estado mientras se visita la tienda. */}
+      <div className={area === 'tienda' ? 'hidden' : 'contents'}>
+      {inicio && <Hub onGuided={guiada} onStart={presentar} onModule={abrir} onSettings={() => setAjustes(true)} onTienda={abrirTienda} />}
 
       {!inicio && !presentando && (
-        <Sidebar active={active} onChange={go} onHome={volver} collapsed={collapsed} open={menu} onClose={() => setMenu(false)} onSettings={() => { setMenu(false); setAjustes(true) }} />
+        <Sidebar active={active} onChange={go} onHome={volver} collapsed={collapsed} open={menu} onClose={() => setMenu(false)} onSettings={() => { setMenu(false); setAjustes(true) }} onTienda={abrirTienda} />
       )}
 
       {/* Los módulos permanecen montados aunque se muestre el inicio: cada uno conserva su estado. */}
@@ -169,6 +192,7 @@ function Shell() {
       )}
       <SettingsPanel open={ajustes} onClose={() => setAjustes(false)} />
       {!inicio && <AgentCursor demoId={demoId} role={current.rol} />}
+      </div>
     </>
   )
 }
