@@ -7,6 +7,30 @@ import { SAMPLE_RATE, VOICE_WS_URL, buildSession } from "./callConfig.js";
 
 // Colchón (s) antes de reproducir cuando la cola está vacía: absorbe la variación de la red.
 const COLCHON = 0.15;
+// Tono de llamada: timbre de 425 Hz que suena al menos dos veces antes de que conteste el agente.
+const TONO = { hz: 425, suena: 0.9, pausa: 1.3 };
+const TIMBRE_MINIMO = (TONO.suena * 2 + TONO.pausa) * 1000;
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+function sonarTimbre() {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.frequency.value = TONO.hz; g.gain.value = 0;
+    osc.connect(g); g.connect(ctx.destination);
+    const ciclo = TONO.suena + TONO.pausa;
+    for (let i = 0; i < 30; i++) { // hasta ~1 min; se corta al conectar
+      const t = ctx.currentTime + 0.05 + i * ciclo;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.12, t + 0.03);
+      g.gain.setValueAtTime(0.12, t + TONO.suena - 0.03);
+      g.gain.linearRampToValueAtTime(0, t + TONO.suena);
+    }
+    osc.start();
+    ctx.resume().catch(() => {});
+    return () => { try { osc.stop(); } catch { /* noop */ } ctx.close().catch(() => {}); };
+  } catch { return () => {}; }
+}
 
 function bytesToBase64(bytes) {
   let binary = "";
@@ -57,6 +81,7 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
   const cleanup = useCallback(() => {
     const s = r.current;
     s.ready = false;
+    s.timbre?.(); s.timbre = null;
     if (s.worklet) s.worklet.port.onmessage = null;
     s.stream?.getTracks().forEach((t) => t.stop());
     s.sources.forEach((src) => { try { src.stop(); } catch { /* noop */ } });
@@ -98,7 +123,7 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
   const handle = useCallback(async (msg) => {
     const s = r.current;
     switch (msg.type) {
-      case "session.ready": s.ready = true; setStatus("live"); emit("connected"); break;
+      case "session.ready": s.timbre?.(); s.timbre = null; s.ready = true; setStatus("live"); emit("connected"); break;
       case "input.speech.started": if (s.sources.size) emit("interrupted"); stopPlayback(); setUserSpeaking(true); break; // el cliente interrumpe
       case "input.speech.stopped": setUserSpeaking(false); break;
       case "transcript.user.delta": setPartial((p) => p + (msg.delta || "")); break;
@@ -130,6 +155,8 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
     if (status === "connecting" || status === "live") return;
     setError(null); setDetail(null); setMessages([]); setPartial(""); setStatus("connecting");
     const s = r.current;
+    s.timbre?.(); s.timbre = sonarTimbre(); // dentro del clic, para que el navegador deje sonar
+    const marcado = Date.now();
     try {
       let tr, body;
       try { tr = await fetch(TOKEN_URL); body = await tr.json().catch(() => ({})); }
@@ -159,6 +186,10 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
       catch { s.playCtx = s.ctx; }
       s.out = s.playCtx.createGain(); s.outMeter = s.playCtx.createAnalyser(); s.outMeter.fftSize = 512;
       s.out.connect(s.playCtx.destination); s.out.connect(s.outMeter);
+
+      // El agente contesta después de que el timbre sonó dos veces.
+      await espera(Math.max(0, TIMBRE_MINIMO - (Date.now() - marcado)));
+      if (!s.timbre) { cleanup(); return; } // colgaron mientras sonaba
 
       const url = new URL(VOICE_WS_URL);
       url.searchParams.set("token", body.token);
