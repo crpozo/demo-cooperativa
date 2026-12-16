@@ -4,6 +4,15 @@ import { agenteDelCursor } from '../agent/orquesta.js'
 
 const visible = (target) => [...document.querySelectorAll(`[data-agent="${target}"]`)].find((el) => el.offsetParent !== null)
 
+// Momento del último desplazamiento hecho a mano (rueda, toque o teclado).
+const manual = { t: -1e9 }
+if (typeof window !== 'undefined') {
+  const marcar = () => (manual.t = performance.now())
+  window.addEventListener('wheel', marcar, { passive: true })
+  window.addEventListener('touchmove', marcar, { passive: true })
+  window.addEventListener('keydown', (e) => ['PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp'].includes(e.key) && marcar())
+}
+
 /**
  * Cursor del agente: flecha con etiqueta de rol que viaja entre los elementos
  * marcados con `data-agent`, mantiene a la vista su destino y pulsa al hacer clic.
@@ -19,7 +28,8 @@ export default function AgentCursor({ demoId, role }) {
     if (!active) return
     const el = visible(active.target)
     if (!el) return
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    // Mantiene a la vista el elemento activo, salvo que la persona acabe de desplazar la página por su cuenta.
+    if (performance.now() - manual.t > 4000) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
     const place = () => {
       const r = el.getBoundingClientRect()
       const x = r.left + Math.min(Math.max(r.width * 0.3, 12), r.width - 6, 120)

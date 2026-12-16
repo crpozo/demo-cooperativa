@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAgentShell } from '../agent/AgentContext.jsx'
 import { AGENTES, ESTADOS, FLUJOS, entregaA, estadoFlujo } from '../agent/orquesta.js'
 
@@ -10,43 +11,63 @@ const CAJA = {
   atencion: 'border-amber-500 bg-amber-50 text-amber-700',
   aprobacion: 'border-amber-500 bg-amber-500 text-white',
 }
-const TEXTO = {
-  espera: 'text-zinc-400',
-  trabajando: 'font-semibold text-brand',
-  recibido: 'font-medium text-brand',
-  completado: 'text-emerald-700',
-  atencion: 'font-medium text-amber-700',
-  aprobacion: 'font-semibold text-amber-700',
+const corto = (id) => {
+  const n = AGENTES[id].nombre.replace(/^Agente (de )?/, '')
+  return n.charAt(0).toUpperCase() + n.slice(1)
 }
 
-function Nodo({ id, nombre, estado, etapa }) {
-  const A = AGENTES[id]
-  return (
-    <div className="flex w-[78px] shrink-0 flex-col items-center text-center" data-estado={estado} data-agente={id} data-etapa={etapa}>
-      <span className={`grid h-8 w-8 place-items-center rounded-lg border transition-colors duration-300 ${CAJA[estado]}`}>
-        <A.icon size={16} strokeWidth={1.75} aria-hidden />
+/**
+ * Un paso del flujo: icono(s) del agente con su estado en color, el nombre del paso y el rol.
+ * Con `nav` el paso es además un botón para ir a esa escena.
+ */
+function Paso({ agentes, estado, titulo, rol, n, nav }) {
+  const activo = estado === 'trabajando' || estado === 'recibido' || estado === 'aprobacion'
+  const actual = nav && n === nav.actual
+  const libre = nav && n && n <= nav.alcanzada && !nav.bloqueado
+  const cuerpo = (
+    <>
+      <span className="relative flex">
+        {agentes.map((id, i) => {
+          const Icono = AGENTES[id].icon
+          return (
+            <span key={id} className={`grid h-7 w-7 place-items-center rounded-lg border transition-colors duration-300 ${CAJA[estado]} ${i ? '-ml-1.5' : ''}`}>
+              <Icono size={15} strokeWidth={1.75} aria-hidden />
+            </span>
+          )
+        })}
+        {estado === 'completado' && (
+          <span className="absolute -right-1.5 -top-1.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-emerald-600 text-white">
+            <Check size={9} strokeWidth={3.5} aria-hidden />
+          </span>
+        )}
       </span>
-      <span className={`mt-1 text-[12px] leading-[1.2] ${estado === 'espera' ? 'text-muted' : 'font-medium text-ink'}`}>{nombre ?? A.nombre}</span>
-      <span className={`mt-0.5 text-[11px] leading-[1.2] transition-colors duration-300 ${TEXTO[estado]}`}>{ESTADOS[estado]}</span>
+      <span className={`mt-1 block max-w-full truncate text-[12.5px] leading-[15px] ${activo || actual ? 'font-semibold text-ink' : estado === 'espera' ? 'text-muted' : 'font-medium text-ink'}`}>{titulo}</span>
+      <span className={`block max-w-full truncate text-[11.5px] leading-[14px] ${estado === 'aprobacion' || estado === 'atencion' ? 'font-medium text-amber-700' : activo ? 'font-medium text-brand' : 'text-muted'}`}>{rol}</span>
+    </>
+  )
+  const comun = {
+    role: nav ? undefined : 'listitem',
+    title: `${titulo} · ${agentes.map((a) => AGENTES[a].nombre).join(' y ')} · ${ESTADOS[estado]}`,
+    'data-estado': estado,
+    'data-agente': agentes.join(' '),
+    'data-etapa': n,
+  }
+  const cls = `flex min-w-0 ${agentes.length > 1 ? 'flex-[1.6_1_0]' : 'flex-[1_1_0]'} flex-col items-center rounded-lg px-0.5 pb-0.5 pt-1.5 text-center transition-colors duration-200 ${actual ? 'bg-brand-tint' : ''}`
+  if (nav && n)
+    return (
+      <button type="button" onClick={() => nav.ir(n)} disabled={!libre} aria-current={actual ? 'step' : undefined} data-escena={n} {...comun} className={`${cls} ${libre ? 'hover:bg-subtle' : 'cursor-default'}`}>
+        {cuerpo}
+      </button>
+    )
+  return (
+    <div {...comun} className={cls}>
+      {cuerpo}
     </div>
   )
 }
 
-/** Conexión entre dos columnas: gris (pendiente), animada (la información está viajando) o verde (entregada). */
-const Enlace = ({ estado }) => (
-  <span aria-hidden className={`mt-[31px] h-[2px] min-w-[6px] flex-1 rounded-full ${estado === 'activo' ? 'orq-flow' : estado === 'hecho' ? 'bg-emerald-500' : 'bg-line'}`} />
-)
-
-const Columna = ({ titulo, children, paralelo }) => (
-  <div className="flex shrink-0 flex-col items-center">
-    <span className="mb-1 h-[14px] max-w-[168px] truncate text-[11px] leading-[14px] text-muted" title={titulo}>
-      {titulo}
-    </span>
-    <div className={`flex ${paralelo ? 'rounded-lg outline-dashed outline-1 outline-offset-[3px] outline-zinc-300' : ''}`} title={paralelo ? 'Trabajan al mismo tiempo' : undefined}>
-      {children}
-    </div>
-  </div>
-)
+/** Conexión entre dos pasos: gris (pendiente), animada (la información está viajando) o verde (entregada). */
+const Enlace = ({ estado }) => <span aria-hidden className={`mt-[19px] h-[2px] w-2 shrink-0 rounded-full 2xl:w-6 ${estado === 'activo' ? 'orq-flow' : estado === 'hecho' ? 'bg-emerald-500' : 'bg-line'}`} />
 
 /** `true` durante un instante cada vez que empieza una etapa: el agente acaba de recibir la información. */
 function useRecienRecibido(phase, stage) {
@@ -60,73 +81,101 @@ function useRecienRecibido(phase, stage) {
   return v
 }
 
-/**
- * Flujo de agentes de una demo, sincronizado con su simulación (o con sus eventos reales).
- * Reutilizable: `demo` es el id del agente; el flujo se declara en `agent/orquesta.js`.
- */
-export default function Orquesta({ demo, etapas = [], className = '' }) {
+function useFlujo(demo) {
   const { states, eventos } = useAgentShell()
   const flujo = FLUJOS[demo]
+  const st = states[demo] ?? { phase: 'idle', stage: 0 }
   // «En vivo» si el flujo es una integración real o si esta ejecución usó una (por ejemplo, el micrófono).
   const vivo = Boolean(flujo?.vivo || eventos[demo]?.some((x) => x.vivo))
-  const st = states[demo] ?? { phase: 'idle', stage: 0 }
+  return { flujo, st, vivo }
+}
+
+/**
+ * Flujo de agentes de una demo en una sola franja: quién ya terminó, quién trabaja ahora y quién sigue.
+ * Sincronizado con la simulación (o con sus eventos reales). El flujo se declara en `agent/orquesta.js`.
+ * `nav` ({ actual, alcanzada, ir, bloqueado }) convierte los pasos en la navegación entre escenas.
+ */
+export default function Orquesta({ demo, etapas = [], nav }) {
+  const { flujo, st } = useFlujo(demo)
   const recien = useRecienRecibido(st.phase, st.stage)
   if (!flujo) return null
   const e = estadoFlujo(flujo, st, recien)
-  const foco = st.phase === 'idle' ? -1 : Math.min(Math.max(st.stage, 1), e.n) - 1
+  const flecha = 'grid h-8 w-7 shrink-0 place-items-center self-center rounded-lg text-muted transition-colors hover:bg-subtle hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent'
+
+  return (
+    <div className="no-scrollbar flex items-start overflow-x-auto" role={nav ? 'navigation' : 'list'} aria-label={nav ? 'Escenas del caso y agentes del flujo' : 'Agentes del flujo'} data-orq="flujo">
+      {nav && (
+        <button type="button" onClick={() => nav.ir(nav.actual - 1)} disabled={nav.bloqueado || nav.actual === 1} aria-label="Escena anterior" className={flecha}>
+          <ChevronLeft size={17} aria-hidden />
+        </button>
+      )}
+      <Paso agentes={['coordinador']} estado={e.coordinador} titulo="Inicio" rol="Coordinador" />
+      {flujo.etapas.map((et, i) => (
+        <Fragment key={i}>
+          <Enlace estado={e.enlaces[i]} />
+          <Paso agentes={et.agentes} estado={e.etapas[i]} titulo={etapas[i] ?? `Paso ${i + 1}`} rol={et.agentes.map(corto).join(' + ')} n={i + 1} nav={nav} />
+        </Fragment>
+      ))}
+      {flujo.persona && (
+        <>
+          <Enlace estado={e.enlacePersona} />
+          <Paso agentes={['persona']} estado={e.persona} titulo="Decisión" rol={flujo.persona} />
+        </>
+      )}
+      {nav && (
+        <button type="button" onClick={() => nav.ir(nav.actual + 1)} disabled={nav.bloqueado || nav.actual >= nav.alcanzada} aria-label="Escena siguiente" className={flecha}>
+          <ChevronRight size={17} aria-hidden />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Quién actúa ahora en la demo, para la línea de acción: «Agente documental». */
+export function agenteActivo(demo, st) {
+  const flujo = FLUJOS[demo]
+  if (!flujo || !st || !st.stage) return null
+  const et = flujo.etapas[Math.min(st.stage, flujo.etapas.length) - 1]
+  if (!et) return null
+  if (et.cursor || et.agentes.length === 1) return AGENTES[et.cursor ?? et.agentes[0]].nombre
+  return `Agentes ${et.agentes.map((a) => corto(a).toLowerCase()).join(' y ')}`
+}
+
+/** Panel secundario: lo que el paso recibió, usó, produjo y a quién lo entrega. */
+export function Ficha({ demo }) {
+  const { flujo, st, vivo } = useFlujo(demo)
+  if (!flujo) return null
+  const n = flujo.etapas.length
+  const foco = st.phase === 'idle' ? -1 : Math.min(Math.max(st.stage, 1), n) - 1
   const etapa = flujo.etapas[foco]
   const terminada = etapa && (st.phase !== 'running' || foco + 1 < st.stage)
   const pideDecision = st.phase === 'awaiting' && flujo.persona
-
+  const dato = 'text-[11.5px] text-muted'
   return (
-    <div className={className}>
-      <div className="mb-1.5 flex items-center justify-between gap-3">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Agentes que colaboran</p>
-        <p className="flex items-center gap-1.5 text-[12px] text-muted" title={vivo ? 'Usa micrófono y voz reales' : 'Los agentes trabajan sobre datos ficticios'}>
+    <div data-orq="ficha">
+      <p className="flex items-center justify-between gap-3 text-[12px] text-muted">
+        <span className="font-semibold uppercase tracking-[0.05em]">{etapa ? `Paso ${foco + 1} de ${n} · ${etapa.agentes.map((a) => AGENTES[a].nombre).join(' y ')}` : 'El flujo aún no empieza'}</span>
+        <span className="flex items-center gap-1.5" title={vivo ? 'Usa micrófono y voz reales' : 'Los agentes trabajan sobre datos ficticios'}>
           <span className={`h-1.5 w-1.5 rounded-full ${vivo ? 'bg-emerald-500' : 'bg-zinc-300'}`} />
           {vivo ? 'Conexión real de voz' : 'Simulación'}
-        </p>
-      </div>
-      <div className="no-scrollbar flex items-start overflow-x-auto pb-1 pt-0.5" role="list" aria-label="Agentes del flujo">
-        <Columna titulo={flujo.pide}>
-          <Nodo id="coordinador" estado={e.coordinador} />
-        </Columna>
-        {flujo.etapas.map((et, i) => (
-          <Fragment key={i}>
-            <Enlace estado={e.enlaces[i]} />
-            <Columna titulo={etapas[i] ?? ''} paralelo={et.agentes.length > 1}>
-              {et.agentes.map((a) => (
-                <Nodo key={a} id={a} estado={e.etapas[i]} etapa={i + 1} />
-              ))}
-            </Columna>
-          </Fragment>
-        ))}
-        {flujo.persona && (
-          <>
-            <Enlace estado={e.enlacePersona} />
-            <Columna titulo="Decisión humana">
-              <Nodo id="persona" nombre={flujo.persona} estado={e.persona} />
-            </Columna>
-          </>
-        )}
-      </div>
-
+        </span>
+      </p>
       {etapa && (
-        <dl key={`${foco}-${terminada}`} className="animate-rise mt-2 grid gap-x-4 gap-y-1.5 border-t border-line pt-2 text-[13px] leading-snug sm:grid-cols-2 xl:grid-cols-4" data-orq="ficha">
+        <dl className="mt-1.5 grid gap-x-4 gap-y-1.5 text-[13.5px] leading-snug sm:grid-cols-2 xl:grid-cols-4">
           <div>
-            <dt className="text-[11.5px] text-muted">Recibió</dt>
+            <dt className={dato}>Recibió</dt>
             <dd className="text-ink">{etapa.recibe}</dd>
           </div>
           <div>
-            <dt className="text-[11.5px] text-muted">Usa</dt>
+            <dt className={dato}>Usa</dt>
             <dd className="text-ink">{etapa.usa}</dd>
           </div>
           <div>
-            <dt className="text-[11.5px] text-muted">Resultado</dt>
+            <dt className={dato}>Resultado</dt>
             <dd className={terminada ? (etapa.alerta ? 'font-medium text-amber-800' : 'font-medium text-ink') : 'text-muted'}>{terminada ? etapa.resultado : etapa.interviene ? `${etapa.interviene}…` : 'En curso…'}</dd>
           </div>
           <div>
-            <dt className="text-[11.5px] text-muted">Entrega</dt>
+            <dt className={dato}>Entrega</dt>
             <dd className={pideDecision ? 'font-medium text-amber-800' : 'text-ink'}>{pideDecision ? `Requiere la decisión de: ${flujo.persona}` : entregaA(flujo, foco)}</dd>
           </div>
         </dl>
@@ -179,23 +228,17 @@ function fila(flujo, demo, ev) {
 
 /** Vista técnica: línea de tiempo de eventos con llamadas (simuladas o reales), fuentes, horas y resultados. */
 export function LineaTecnica({ demo }) {
-  const { eventos, toggleTecnico } = useAgentShell()
+  const { eventos } = useAgentShell()
   const flujo = FLUJOS[demo]
   if (!flujo) return null
   const lista = eventos[demo] ?? []
   const t0 = lista[0]?.t
   return (
-    <section className="rounded-xl border border-line bg-white" aria-label="Detalle técnico" data-orq="tecnica">
-      <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-        <div>
-          <h2 className="text-[14.5px] font-semibold text-ink">Detalle técnico</h2>
-          <p className="text-[12.5px] text-muted">{flujo.vivo || lista.some((x) => x.vivo) ? 'Eventos reales de la llamada; las consultas usan datos de la demo.' : 'Llamadas a herramientas simuladas: no se consulta ningún sistema real.'}</p>
-        </div>
-        <button type="button" onClick={toggleTecnico} className="h-8 shrink-0 rounded-lg border border-line px-2.5 text-[13px] font-medium text-ink hover:bg-subtle">
-          Ocultar
-        </button>
-      </header>
-      <div className="max-h-[230px] overflow-auto">
+    <section aria-label="Eventos técnicos" data-orq="tecnica">
+      <p className="text-[12px] text-muted">
+        <span className="font-semibold uppercase tracking-[0.05em]">Historial de ejecución</span> · {flujo.vivo || lista.some((x) => x.vivo) ? 'Eventos reales de la llamada; las consultas usan datos de la demo.' : 'Llamadas a herramientas simuladas: no se consulta ningún sistema real.'}
+      </p>
+      <div className="mt-1.5 max-h-[190px] overflow-auto rounded-lg border border-line">
         <table className="num w-full min-w-[760px] text-left text-[12.5px]">
           <thead className="sticky top-0 bg-subtle text-[11.5px] text-muted">
             <tr>

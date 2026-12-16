@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, Headphones, Mic, MicOff, PhoneCall, PhoneOff, PlayCircle, RotateCcw, Stethoscope, UserRound } from 'lucide-react'
+import { AlertTriangle, Check, Headphones, Mic, MicOff, ChevronDown, PhoneCall, PhoneOff, PlayCircle, RotateCcw, Stethoscope, UserRound } from 'lucide-react'
 import { Card, PageHeader, Pill, StepTitle } from '../components/ui.jsx'
 import { GREETING, buildCaso } from '../voice/callConfig.js'
 import { useVoiceAgent } from '../voice/useVoiceAgent.js'
@@ -7,7 +7,7 @@ import { ENTENDIDO_INICIAL, SISTEMA_INICIAL, ejecutar, entender, faltantes, resu
 import { opciones, turno } from '../voice/simulacion.js'
 import { VOZ_REAL } from '../lib/assembly.js'
 import { fmtUSD } from '../lib/format.js'
-import Orquesta, { LineaTecnica } from '../components/Orquesta.jsx'
+import Orquesta, { Ficha, LineaTecnica } from '../components/Orquesta.jsx'
 import { Diagnostico, Onda, ResumenLlamada, SistemaCobranza, reloj, useDiagnostico } from '../components/CallParts.jsx'
 import { useAgentShell } from '../agent/AgentContext.jsx'
 
@@ -27,7 +27,7 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms))
  */
 export default function CallTab({ visible }) {
   const caso = useMemo(() => buildCaso(), [])
-  const { report, emitir, tecnico } = useAgentShell()
+  const { report, emitir, tecnico, toggleTecnico } = useAgentShell()
   const diag = useDiagnostico()
 
   const [modo, setModo] = useState(null) // null | 'real' | 'sim'
@@ -315,6 +315,7 @@ export default function CallTab({ visible }) {
   return (
     <div className="space-y-4" data-llamada={fase} data-modo={modo ?? 'ninguno'}>
       <PageHeader
+        compacto={fase !== 'previa'}
         title="Llamada en vivo con el agente"
         description="Cobranza preventiva por teléfono: el agente llama, escucha y actúa en el sistema mientras conversa."
         right={
@@ -401,10 +402,22 @@ export default function CallTab({ visible }) {
 
       {fase !== 'previa' && (
         <>
-          <Card className="px-4 py-3">
-            <Orquesta demo="llamada" etapas={['Conversación', 'Historial y regla', 'Registro']} />
+          <Card className="sticky top-[var(--barra,0px)] z-20" data-demo-llamada>
+            <div className="flex items-start gap-2 px-2 pt-1">
+              <div className="min-w-0 flex-1">
+                <Orquesta demo="llamada" etapas={['Conversación', 'Historial y regla', 'Registro']} />
+              </div>
+              <button type="button" onClick={toggleTecnico} aria-expanded={tecnico} className="mt-2 inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[13.5px] font-medium text-muted transition-colors hover:bg-subtle hover:text-ink">
+                Detalle <ChevronDown size={14} className={`transition-transform duration-200 ${tecnico ? 'rotate-180' : ''}`} aria-hidden />
+              </button>
+            </div>
+            {tecnico && (
+              <div className="max-h-[40dvh] space-y-3 overflow-y-auto rounded-b-xl border-t border-line bg-subtle/60 px-3 py-2.5">
+                <Ficha demo="llamada" />
+                <LineaTecnica demo="llamada" />
+              </div>
+            )}
           </Card>
-          {tecnico && <LineaTecnica demo="llamada" />}
         </>
       )}
 
@@ -475,7 +488,7 @@ export default function CallTab({ visible }) {
                 </p>
               )}
 
-              <ol className="no-scrollbar flex h-[300px] flex-col gap-2 overflow-y-auto px-4 py-3" data-transcripcion>
+              <ol className="no-scrollbar flex h-[clamp(150px,calc(100dvh-560px),440px)] flex-col gap-2 overflow-y-auto px-4 py-3" data-transcripcion>
                 {eventos.map((e, i) =>
                   e.quien === 'Agente' || e.quien === 'Socio' ? (
                     <li key={i} className={`animate-rise flex ${e.quien === 'Socio' ? 'justify-end' : ''}`}>

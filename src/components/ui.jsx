@@ -22,7 +22,18 @@ export function CardHeader({ title, description, right }) {
   )
 }
 
-export function PageHeader({ title, description, right }) {
+export function PageHeader({ title, description, right, compacto }) {
+  // Compacto: título y descripción en una línea, para dejar la pantalla al área de trabajo.
+  if (compacto)
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 lg:flex-nowrap">
+        <div className="flex min-w-0 flex-1 basis-[320px] items-baseline gap-x-3">
+          <h1 className="shrink-0 text-[26px] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
+          {description && <p className="hidden min-w-0 truncate text-[15.5px] text-muted xl:block">{description}</p>}
+        </div>
+        {right}
+      </div>
+    )
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:flex-nowrap">
       <div className="min-w-0 flex-1 basis-[380px]">

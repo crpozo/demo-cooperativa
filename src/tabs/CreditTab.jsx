@@ -331,42 +331,8 @@ export default function CreditTab() {
           </>
         }
         stages={ETAPAS}
+        nav={{ actual: escena, alcanzada, ir, bloqueado: agent.running }}
       />
-
-      <nav className="flex items-center gap-1 rounded-xl border border-line bg-white p-1.5" aria-label="Escenas del caso">
-        <button type="button" onClick={() => ir(escena - 1)} disabled={agent.running || escena === 1} aria-label="Escena anterior" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-subtle hover:text-ink disabled:opacity-30">
-          <ChevronLeft size={17} aria-hidden />
-        </button>
-        <ol className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-          {ETAPAS.map((e, i) => {
-            const n = i + 1
-            const actual = n === escena
-            const libre = n <= alcanzada && !agent.running
-            return (
-              <li key={e} className="min-w-0 flex-auto">
-                <button
-                  type="button"
-                  onClick={() => ir(n)}
-                  disabled={!libre}
-                  aria-current={actual ? 'step' : undefined}
-                  data-escena={n}
-                  className={`flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 text-[13px] font-medium 2xl:gap-2 2xl:px-2 2xl:text-[14px] transition-colors duration-200 ${
-                    actual ? 'bg-brand text-white' : n <= alcanzada ? 'text-ink hover:bg-subtle disabled:hover:bg-transparent' : 'text-zinc-400'
-                  }`}
-                >
-                  <span className={`num grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-semibold ${actual ? 'bg-white/20' : n < alcanzada ? 'bg-emerald-600 text-white' : 'bg-zinc-100 text-muted'}`}>
-                    {n < alcanzada && !actual ? <Check size={12} strokeWidth={3} aria-hidden /> : n}
-                  </span>
-                  <span className="hidden truncate lg:inline">{e}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-        <button type="button" onClick={() => ir(escena + 1)} disabled={agent.running || escena >= alcanzada} aria-label="Escena siguiente" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-subtle hover:text-ink disabled:opacity-30">
-          <ChevronRight size={17} aria-hidden />
-        </button>
-      </nav>
 
       <div key={escena} className="escena-entra" data-escena-actual={escena}>
         {escena === 1 && (

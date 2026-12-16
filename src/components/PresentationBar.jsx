@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, FastForward, Footprints, Gauge, LayoutGrid, Maximize, Minimize, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
 import { useAgentShell } from '../agent/AgentContext.jsx'
 
-const boton = 'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-[14.5px] font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent'
+const boton = 'inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-[14.5px] font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent'
 
 /**
  * Barra del modo presentación: cambia de experiencia, inicia, pausa, continúa y reinicia la demo en curso.
@@ -77,7 +77,7 @@ export default function PresentationBar({ titulo, indice, total, demo, onPrev, o
             : { label: 'Iniciar', icon: Play }
 
   return (
-    <div role="toolbar" aria-label="Controles de la presentación" className="fixed inset-x-0 bottom-0 z-[60] flex h-[60px] items-center gap-2 border-t border-white/10 bg-brand-dark px-3 sm:px-5">
+    <div role="toolbar" aria-label="Controles de la presentación" className="fixed inset-x-0 bottom-0 z-[60] flex h-[52px] items-center gap-2 border-t border-white/10 bg-brand-dark px-3 sm:px-5">
       <button type="button" onClick={onHub} className={boton} title="Volver al inicio (Esc)">
         <LayoutGrid size={17} strokeWidth={1.75} aria-hidden />
         <span className="hidden md:inline">Inicio</span>
@@ -104,7 +104,7 @@ export default function PresentationBar({ titulo, indice, total, demo, onPrev, o
               onClick={principal}
               disabled={accion.off}
               title="Espacio"
-              className="inline-flex h-10 min-w-[168px] shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[15px] font-semibold text-brand-dark transition-colors hover:bg-[#f0bb33] disabled:cursor-default disabled:bg-white/15 disabled:text-white/70"
+              className="inline-flex h-9 min-w-[168px] shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[15px] font-semibold text-brand-dark transition-colors hover:bg-[#f0bb33] disabled:cursor-default disabled:bg-white/15 disabled:text-white/70"
             >
               <accion.icon size={16} aria-hidden />
               {accion.label}

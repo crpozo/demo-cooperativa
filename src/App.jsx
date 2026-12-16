@@ -115,10 +115,10 @@ function Shell() {
       )}
 
       {/* Los módulos permanecen montados aunque se muestre el inicio: cada uno conserva su estado. */}
-      <div className={`min-h-screen transition-[padding] duration-200 ${lateral} ${inicio ? 'hidden' : ''}`}>
+      <div className={`min-h-screen transition-[padding] duration-200 ${lateral} ${inicio ? 'hidden' : ''}`} style={{ '--barra': presentando ? '0px' : '60px' }}>
         <div className="min-h-screen">
           {!presentando && (
-            <header className="sticky top-0 z-30 flex h-[64px] items-center gap-3 border-b border-line bg-white px-3 sm:px-6">
+            <header className="sticky top-0 z-30 flex h-[60px] items-center gap-3 border-b border-line bg-white px-3 sm:px-6">
               <button type="button" onClick={toggleSidebar} aria-label="Mostrar u ocultar menú" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-zinc-600 transition-colors hover:bg-subtle hover:text-ink">
                 <PanelLeft size={18} strokeWidth={1.75} aria-hidden />
               </button>
@@ -140,7 +140,7 @@ function Shell() {
             </header>
           )}
 
-          <main className={`mx-auto px-4 pt-6 sm:px-6 2xl:px-8 ${presentando ? 'max-w-[1720px] pb-[84px]' : 'max-w-[1560px] pb-8'}`}>
+          <main className={`mx-auto px-4 sm:px-6 2xl:px-8 ${presentando ? 'max-w-[1720px] pb-[68px] pt-3' : 'max-w-[1560px] pb-4 pt-4'}`}>
             {NAV.map((n) => {
               const View = VIEWS[n.id]
               return (
@@ -149,12 +149,11 @@ function Shell() {
                 </div>
               )
             })}
-            {!presentando && <p className="mt-8 text-[13px] text-muted">Prototipo conceptual con datos ficticios · Uso exclusivo para demostración</p>}
           </main>
         </div>
       </div>
 
-      {!inicio && <Foco fondo={presentando ? 60 : 0} />}
+      {!inicio && <Foco />}
       {presentando && !inicio && (
         <PresentationBar
           titulo={exp?.titulo ?? current.label}
