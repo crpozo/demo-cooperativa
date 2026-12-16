@@ -7,7 +7,7 @@ import CreditDoc from '../components/CreditDocs.jsx'
 import { Analisis, CUOTA, FichaSolicitud, Hallazgo, Inspeccion, Resultado, SistemaCentral, duracionTexto, pendientes } from '../components/CreditScenes.jsx'
 import { Pill } from '../components/ui.jsx'
 import { useAgent, useAgentShell } from '../agent/AgentContext.jsx'
-import { CAMPOS, CHAT, CORE, DATOS_SOLICITUD, DOCUMENTOS, ETAPAS, HALLAZGOS, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, REQUISITOS, SOLICITUD, planillaDisponible } from '../data/credit.js'
+import { CAMPOS, CHAT, CORE, DATOS_SOLICITUD, DEUDA, DOCUMENTOS, ETAPAS, HALLAZGOS, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, REQUISITOS, SOLICITUD, planillaDisponible } from '../data/credit.js'
 import { fmtUSD } from '../lib/format.js'
 
 const campo = (id) => CAMPOS.find((c) => c.id === id)
@@ -16,7 +16,10 @@ const FORMULARIO = CAMPOS.filter((c) => c.doc)
 const ORIGEN = Object.fromEntries(DOCUMENTOS.map((d) => [d.id, d]))
 const CORE_TABS = [{ id: 'exp', label: 'Datos del socio' }, { id: 'gar', label: 'Garantías' }, { id: 'his', label: 'Historial' }]
 const CORE_INICIAL = { pantalla: 'buscar', busqueda: '', resultados: false, registros: 0, campos: {}, adjuntos: 0, obs: '', estado: null }
-const ANALISIS_INICIAL = { meses: 0, lineas: false, calculo: 0, indicador: false }
+const ANALISIS_INICIAL = { meses: 0, lineas: false, calculo: 0, indicador: false, deuda: 0 }
+const RELACION = `${Math.round((CUOTA / INGRESO_OBSERVADO) * 100)}%`
+const PEDIDO = `${fmtUSD(SOLICITUD.monto)} a ${SOLICITUD.plazo} meses para una furgoneta de ${fmtUSD(DEUDA.precio)}`
+const N_DOCS = DOCUMENTOS.length
 const PREGUNTA = 'Encontramos información que requiere confirmación.'
 
 /**
@@ -103,11 +106,11 @@ export default function CreditTab() {
         setDatos(i + 1)
         await a.wait(420)
       }
-      anotar(1, 'atencion', 'Identificó la solicitud: $4,500 a 18 meses para mercadería de la papelería.')
-      anotar(1, 'atencion', 'Recibió la cédula y el estado de cuenta de seis meses.')
+      anotar(1, 'atencion', `Identificó la solicitud: ${PEDIDO}, con ${fmtUSD(DEUDA.entrada)} de entrada.`)
+      anotar(1, 'atencion', 'Recibió la cédula, el estado de cuenta, el RUC, el contrato de provisión y la proforma del vehículo.')
 
       // ── Escena 2 · Revisión documental ──
-      await a.stage(2, 'El agente documental abre los documentos de Carlos…', 'Carlos pide $4,500 a 18 meses para surtir su papelería. Envió su cédula y su estado de cuenta.')
+      await a.stage(2, 'El agente documental abre los documentos de Carlos…', `Carlos pide ${PEDIDO}. Envió cinco documentos: identidad, finanzas, trabajo y vehículo.`)
       await abrir(2)
       for (const d of DOCUMENTOS) {
         const planilla = d.id === 'planilla'
@@ -143,7 +146,7 @@ export default function CreditTab() {
       anotar(2, 'cumplimiento', 'Verificó que la autorización de tratamiento de datos está vigente.')
 
       // ── Escena 3 · Detección de inconsistencias ──
-      await a.stage(3, 'El agente de cumplimiento compara los datos entre documentos…', 'Siete datos leídos de tres documentos y copiados al formulario. Cada uno indica de qué documento salió.')
+      await a.stage(3, 'El agente de cumplimiento compara los datos entre documentos…', `${FORMULARIO.length} datos leídos de ${N_DOCS} documentos y copiados al formulario. Cada uno indica de qué documento salió.`)
       await abrir(3)
       for (const [i, h] of HALLAZGOS.entries()) {
         a.say(h.buscando)
@@ -217,11 +220,21 @@ export default function CreditTab() {
       await a.go('indicador', 'explicando')
       setAnalisis((s) => ({ ...s, indicador: true }))
       await a.wait(1700)
+      a.say('Arma el detalle de la deuda: cuánto pagaría Carlos cada mes y en total…')
+      await a.go('deuda', 'detallando la deuda')
+      setAnalisis((s) => ({ ...s, deuda: 1 }))
+      await a.evidencia(1500)
+      a.say('El agente de atención envía a Carlos la simulación por WhatsApp…')
+      setChat((c) => [...c, CHAT.detalle])
+      setAnalisis((s) => ({ ...s, deuda: 2 }))
+      await a.wait(1500)
+      anotar(4, 'financiero', `Detalló la deuda: ${DEUDA.plazo} cuotas de ${fmtUSD(DEUDA.cuota, true)}, ${fmtUSD(DEUDA.intereses, true)} de intereses y ${fmtUSD(DEUDA.totalPagar, true)} en total.`)
+      anotar(4, 'atencion', 'Envió a Carlos la simulación referencial por WhatsApp, sin prometer aprobación.')
       anotar(4, 'financiero', `Analizó seis meses de movimientos: depósitos promedio de ${fmtUSD(INGRESO_OBSERVADO)} al mes.`)
-      anotar(4, 'financiero', `Estimó una cuota de ${fmtUSD(CUOTA, true)}, el 27% de los depósitos. No emitió ninguna decisión.`)
+      anotar(4, 'financiero', `Estimó una cuota de ${fmtUSD(CUOTA, true)}, el ${RELACION} de los depósitos. No emitió ninguna decisión.`)
 
       // ── Escena 5 · Preparación del expediente ──
-      await a.stage(5, 'El agente de operaciones abre el sistema de la Cooperativa…', `Cuota estimada de ${fmtUSD(CUOTA, true)}, el 27% de sus depósitos promedio. Es un análisis ilustrativo: la decisión es del asesor.`)
+      await a.stage(5, 'El agente de operaciones abre el sistema de la Cooperativa…', `Cuota estimada de ${fmtUSD(CUOTA, true)}, el ${RELACION} de sus depósitos promedio, y ${fmtUSD(DEUDA.totalPagar, true)} a pagar en total. Es un análisis ilustrativo: la decisión es del asesor.`)
       await abrir(5)
       await a.go('core-buscar', 'buscando al socio')
       await a.click()
@@ -253,13 +266,13 @@ export default function CreditTab() {
         await a.type(f.valor, (v) => setCore((s) => ({ ...s, campos: { ...s.campos, [f.id]: v } })), 380)
       })
       anotar(5, 'operaciones', `Completó ${CORE.campos.length} campos de la solicitud.`)
-      a.say('Adjunta los tres documentos…')
+      a.say(`Adjunta los ${CORE.adjuntos.length} documentos…`)
       await a.go('core-adjuntos', 'adjuntando')
       for (let i = 1; i <= CORE.adjuntos.length; i++) {
         setCore((s) => ({ ...s, adjuntos: i }))
         await a.wait(420)
       }
-      anotar(5, 'operaciones', 'Adjuntó la cédula, la planilla de luz y el estado de cuenta.')
+      anotar(5, 'operaciones', `Adjuntó los ${CORE.adjuntos.length} documentos: identidad, domicilio, finanzas, trabajo y vehículo.`)
       a.say('Escribe las observaciones para el asesor, con los pendientes…')
       await a.go('core-obs', 'escribiendo')
       await a.click()
@@ -272,7 +285,7 @@ export default function CreditTab() {
       anotar(5, 'operaciones', 'Dejó el expediente en revisión del asesor, sin decisión de crédito.')
 
       // ── Escena 6 · Resultado ──
-      await a.stage(6, 'El agente de seguimiento resume el caso para el asesor…', 'Expediente completo en el sistema: datos, tres documentos adjuntos y observaciones.')
+      await a.stage(6, 'El agente de seguimiento resume el caso para el asesor…', `Expediente completo en el sistema: datos, ${CORE.adjuntos.length} documentos adjuntos y observaciones.`)
       await abrir(6)
       await a.go('resumen', 'resumiendo el caso')
       setDuracion(Date.now() - inicio.current)
@@ -320,7 +333,7 @@ export default function CreditTab() {
       <AgentHeader
         agent={agent}
         onPlay={play}
-        title="Solicitud de microcrédito"
+        title="Solicitud de crédito vehicular"
         description={
           <>
             {SOLICITUD.socio} · Socio N.º <span className="num">{SOLICITUD.numeroSocio}</span>{' '}
@@ -357,7 +370,7 @@ export default function CreditTab() {
                   <FileSearch size={14} aria-hidden /> Inspeccionar
                 </button>
               </div>
-              <div className="flex gap-1 border-b border-line bg-subtle p-1.5" role="tablist" aria-label="Documentos">
+              <div className="flex flex-wrap gap-1 border-b border-line bg-subtle p-1.5" role="tablist" aria-label="Documentos">
                 {DOCUMENTOS.map((d) => (
                   <button
                     key={d.id}
@@ -413,7 +426,7 @@ export default function CreditTab() {
                         {listo && (
                           <button type="button" onClick={() => !agent.running && setInspeccion(c.doc)} className="animate-rise inline-flex items-center gap-1.5 hover:text-ink" title="Ver el dato en el documento">
                             <span className="num grid h-4 w-4 place-items-center rounded-sm bg-brand text-[10.5px] font-semibold text-white">{c.n}</span>
-                            Tomado de {ORIGEN[c.doc].origen}
+                            Tomado {`de ${ORIGEN[c.doc].origen}`.replace('de el ', 'del ')}
                           </button>
                         )}
                       </p>

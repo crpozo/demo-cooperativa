@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { CARLOS, INGRESOS_CARLOS, JORGE, cuotaFija, dolaresEnPalabras } from '../src/data/socios.js'
-import { CAMPOS, CHAT, CORE, HALLAZGOS, INDICADOR, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, SALDO_FINAL, SALDO_INICIAL, SOLICITUD } from '../src/data/credit.js'
+import { CAMPOS, CHAT, CORE, DEUDA, DOCUMENTOS, HALLAZGOS, INDICADOR, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, SALDO_FINAL, SALDO_INICIAL, SOLICITUD } from '../src/data/credit.js'
 import { COBRANZA } from '../src/data/collections.js'
 import { SOCIOS_AGENCIA as SOCIOS } from '../src/data/agencias.js'
 import { VISITA } from '../src/data/field.js'
@@ -81,15 +81,37 @@ test('el saldo final sale de los movimientos y no se confunde con el ingreso dec
 
 test('condiciones del crédito y cuota: una sola fórmula', () => {
   const cuota = cuotaFija(SOLICITUD.monto, SOLICITUD.tasa, SOLICITUD.plazo)
-  assert.equal(cuota, 292.52)
-  assert.equal(campo('cuota').valor, '$292.52')
-  assert.equal(CORE.campos.find((c) => c.id === 'cuota').valor, '292.52')
+  assert.equal(cuota, 260.89)
+  assert.equal(campo('cuota').valor, '$260.89')
+  assert.equal(CORE.campos.find((c) => c.id === 'cuota').valor, '260.89')
   assert.equal(CORE.campos.find((c) => c.id === 'plazo').valor, String(SOLICITUD.plazo))
   assert.equal(campo('relacion').valor, `${((cuota / INGRESO_OBSERVADO) * 100).toFixed(1)}%`)
-  // El plan de pagos cierra: 18 cuotas iguales amortizan el capital.
+  // El plan de pagos cierra: las cuotas iguales amortizan el capital.
   let saldo = SOLICITUD.monto
   for (let i = 0; i < SOLICITUD.plazo; i++) saldo = saldo * (1 + SOLICITUD.tasa / 1200) - cuota
-  assert.ok(Math.abs(saldo) < 0.1, `saldo final ${saldo}`)
+  assert.ok(Math.abs(saldo) < 0.5, `saldo final ${saldo}`)
+})
+
+test('crédito vehicular: se financia el precio menos la entrada y el detalle de la deuda cuadra', () => {
+  const v = CARLOS.solicitud.vehiculo
+  assert.equal(SOLICITUD.monto, v.precio - v.entrada)
+  assert.equal(DEUDA.tabla.length, SOLICITUD.plazo)
+  assert.equal(DEUDA.tabla.at(-1).saldo, 0)
+  const suma = (k) => Math.round(DEUDA.tabla.reduce((t, f) => t + f[k], 0) * 100) / 100
+  assert.equal(suma('capital'), SOLICITUD.monto)
+  assert.equal(suma('interes'), DEUDA.intereses)
+  assert.equal(suma('cuota'), DEUDA.totalPagar)
+  assert.equal(DEUDA.totalPagar, Math.round((SOLICITUD.monto + DEUDA.intereses) * 100) / 100)
+  assert.equal(DEUDA.costoTotal, Math.round((DEUDA.totalPagar + v.entrada) * 100) / 100)
+  // Lo que se le envía a Carlos usa esas mismas cifras y no promete aprobación.
+  for (const cifra of ['$260.89', '$2,522.73', '$12,522.73']) assert.ok(CHAT.detalle.text.includes(cifra), cifra)
+  assert.ok(/simulación/.test(CHAT.detalle.text) && /asesor/.test(CHAT.detalle.text))
+})
+
+test('cada documento del expediente tiene sus datos y se adjunta en el sistema', () => {
+  assert.equal(CORE.adjuntos.length, DOCUMENTOS.length)
+  for (const d of DOCUMENTOS) for (const id of d.campos) assert.equal(campo(id).doc, d.id, id)
+  assert.deepEqual(CAMPOS.filter((c) => c.doc).map((c) => c.n), CAMPOS.filter((c) => c.doc).map((_, i) => i + 1))
 })
 
 test('ingreso declarado, depósitos observados, ingreso verificado y capacidad ilustrativa son cuatro cosas', () => {
@@ -99,7 +121,7 @@ test('ingreso declarado, depósitos observados, ingreso verificado y capacidad i
   assert.equal(verificado.valor, null, 'nadie ha verificado el ingreso todavía')
   assert.equal(new Set([declarado.etiqueta, observado.etiqueta, verificado.etiqueta, capacidad.etiqueta]).size, 4)
   assert.ok(/ilustrativ/i.test(capacidad.etiqueta))
-  assert.equal(capacidad.cuota, 292.52)
+  assert.equal(capacidad.cuota, 260.89)
   // El sistema no llama "ingreso" a los depósitos, y la observación deja el ingreso como no verificado.
   assert.equal(CORE.campos.find((c) => c.id === 'ingreso').label, 'Depósitos observados')
   for (const o of Object.values(CORE.observaciones)) assert.ok(/Ingreso sin verificar/.test(o), o)

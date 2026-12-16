@@ -492,18 +492,25 @@ export default function CallTab({ visible }) {
               <Diagnostico d={diag} errorTecnico={voz.detail} />
             </div>
             {diag.hecho && !diag.apto && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[14px] leading-snug text-amber-900">Este equipo no está listo para la voz real. Puede mostrar la simulación guiada.</p>}
-            <fieldset className="mt-4" data-voces>
-              <legend className="text-[14px] font-semibold text-ink">Voz del agente</legend>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {VOCES.map((v) => (
-                  <label key={v.id} className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[14.5px] font-medium transition-colors focus-within:ring-2 focus-within:ring-brand/40 ${per.id === v.id ? 'border-brand bg-brand text-white' : 'border-line text-ink hover:bg-subtle'}`}>
-                    <input type="radio" name="voz-agente" value={v.id} checked={per.id === v.id} onChange={() => cambiarVoz(v.id)} className="sr-only" />
-                    {v.etiqueta} · {v.nombre}
-                  </label>
-                ))}
-              </div>
-              <p className="mt-1.5 text-[13.5px] leading-snug text-muted">{per.nota} Solo cambia en la llamada con voz real.</p>
-            </fieldset>
+            <div className="mt-4" data-voces>
+              <label className="flex flex-wrap items-center gap-2 text-[14.5px] text-ink">
+                <span className="font-semibold">Voz del agente</span>
+                <select value={per.id} onChange={(e) => cambiarVoz(e.target.value)} className="h-9 rounded-lg border border-line bg-white px-2 text-[14.5px]" data-voz>
+                  {[['m', 'Voz de hombre'], ['f', 'Voz de mujer']].map(([g, titulo]) => (
+                    <optgroup key={g} label={titulo}>
+                      {VOCES.filter((v) => v.genero === g).map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.id[0].toUpperCase() + v.id.slice(1)} · {v.nota}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <p className="mt-1.5 text-[13.5px] leading-snug text-muted">
+                El agente se presenta como {per.nombre}. {per.genero === 'm' ? 'El servicio no tiene una voz de hombre nativa de español: estas pueden sonar con acento.' : per.id === 'lola' ? 'Es la única voz nativa de español.' : 'Puede sonar con acento.'} Se aplica a la próxima llamada.
+              </p>
+            </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={llamarReal} disabled={!VOZ_REAL || diag.corriendo || (diag.hecho && !diag.apto)} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-600 px-5 text-[16px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40" data-accion="llamar">
                 <PhoneCall size={16} aria-hidden /> Iniciar llamada con voz real

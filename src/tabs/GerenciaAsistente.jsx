@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { BarChart3, CornerDownLeft, Download, FileText, Table2 } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
@@ -136,6 +136,15 @@ export default function GerenciaAsistente({ selector, visible }) {
   const t = vista ? TEMAS[vista.tema] : null
   const f = vista?.filtros
 
+  // La caja de la pregunta crece con el texto para que siempre se lea completa.
+  const cajaRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = cajaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`
+  }, [escrito])
+
   const preguntar = (texto, tema, filtros = {}) => {
     const destino = normalizar(tema, filtros)
     const respuesta = responder(tema, destino)
@@ -259,8 +268,24 @@ export default function GerenciaAsistente({ selector, visible }) {
               ))}
             </ol>
           )}
-          <form onSubmit={enviar} data-agent="consulta" className={`m-3 flex items-center gap-2 rounded-lg border bg-white px-3 py-2 ${agent.on('consulta') ? 'agent-focus border-brand' : 'border-line focus-within:border-brand'}`}>
-            <input value={escrito} readOnly={enCurso} onChange={(e) => setEscrito(e.target.value)} placeholder={vista ? 'Pregunte algo más sobre esta respuesta…' : 'Escriba su pregunta…'} aria-label="Pregunta de la gerencia" className="min-w-0 flex-1 bg-transparent text-[15.5px] text-ink outline-none placeholder:text-zinc-400" data-pregunta />
+          <form onSubmit={enviar} data-agent="consulta" className={`m-3 flex items-end gap-2 rounded-lg border bg-white px-3 py-2 ${agent.on('consulta') ? 'agent-focus border-brand' : 'border-line focus-within:border-brand'}`}>
+            <textarea
+              ref={cajaRef}
+              rows={1}
+              value={escrito}
+              readOnly={enCurso}
+              onChange={(e) => setEscrito(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  e.currentTarget.form.requestSubmit()
+                }
+              }}
+              placeholder={vista ? 'Pregunte algo más sobre esta respuesta…' : 'Escriba su pregunta…'}
+              aria-label="Pregunta de la gerencia"
+              className="min-w-0 flex-1 resize-none self-center overflow-hidden bg-transparent text-[15.5px] leading-snug text-ink outline-none placeholder:text-zinc-400"
+              data-pregunta
+            />
             <button type="submit" disabled={ocupado || !escrito.trim()} aria-label="Enviar la pregunta" className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand text-white transition-colors hover:bg-brand-dark disabled:opacity-30">
               <CornerDownLeft size={15} aria-hidden />
             </button>

@@ -230,6 +230,7 @@ test('la llamada con voz real recibe la misma regla: herramienta y guion de conf
 
 test('voz del agente: por defecto de hombre, y el nombre acompaña a la voz elegida', () => {
   assert.equal(persona().genero, 'm')
+  assert.deepEqual(VOCES.filter((v) => v.nota === 'español nativo').map((v) => v.id), ['lola'])
   for (const v of VOCES) {
     const p = elegirVoz(v.id)
     const s = buildSession()

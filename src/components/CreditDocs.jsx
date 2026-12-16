@@ -1,5 +1,6 @@
 import { Lock } from 'lucide-react'
 import { planillaDisponible } from '../data/credit.js'
+import { CARLOS } from '../data/socios.js'
 
 /**
  * Fotografías de los documentos (generadas para la demo, con datos ficticios) en `public/credito/`.
@@ -74,11 +75,107 @@ function PlanillaBloqueada({ requisitos }) {
   )
 }
 
+/** Dato leído dentro de un documento en papel: el recuadro rodea el propio texto. */
+function Leido({ id, ctx, children, className = '' }) {
+  return (
+    <span className={`relative inline-block ${className}`}>
+      {children}
+      <Det campo={ctx.campo(id)} caja={{ inset: '-3px -6px' }} ctx={ctx} />
+    </span>
+  )
+}
+
+/** Hoja de un documento escaneado (RUC, contrato, proforma), con datos ficticios. */
+function Papel({ emisor, titulo, numero, children }) {
+  return (
+    <div className="rounded-lg bg-white px-5 py-4 text-[13px] leading-snug text-zinc-800 shadow-[0_6px_18px_-8px_rgba(9,9,11,0.45)]">
+      <div className="flex items-start justify-between gap-3 border-b-2 border-zinc-800 pb-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{emisor}</p>
+          <p className="text-[16px] font-bold uppercase leading-tight text-zinc-900">{titulo}</p>
+        </div>
+        {numero && <p className="num shrink-0 text-[12px] text-zinc-600">{numero}</p>}
+      </div>
+      <dl className="mt-3 space-y-2.5">{children}</dl>
+      <p className="mt-4 border-t border-zinc-200 pt-2 text-[11px] italic text-zinc-400">Documento ficticio para demostración</p>
+    </div>
+  )
+}
+const Fila = ({ k, children }) => (
+  <div>
+    <dt className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-zinc-500">{k}</dt>
+    <dd className="mt-0.5 font-medium text-zinc-900">{children}</dd>
+  </div>
+)
+
+const T = CARLOS.trabajo
+const V = CARLOS.solicitud.vehiculo
+const usd = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+const NOMBRE_DOC = 'MENDOZA CHILUISA CARLOS ANDRÉS'
+
+const Ruc = ({ ctx }) => (
+  <Papel emisor="Registro Único de Contribuyentes" titulo="Certificado de RUC" numero={`RUC ${T.ruc}`}>
+    <Fila k="Razón social">{NOMBRE_DOC}</Fila>
+    <Fila k="Actividad económica principal">
+      <Leido id="actividad" ctx={ctx}>{T.actividad}</Leido>
+    </Fila>
+    <div className="grid grid-cols-2 gap-3">
+      <Fila k="Inicio de actividades">
+        <Leido id="inicio" ctx={ctx} className="num">{T.inicio}</Leido>
+      </Fila>
+      <Fila k="Estado">ACTIVO</Fila>
+    </div>
+    <Fila k="Establecimiento">Papelería · La Floresta, Quito</Fila>
+  </Papel>
+)
+
+const Contrato = ({ ctx }) => (
+  <Papel emisor="Contrato privado" titulo="Contrato de provisión" numero="N.º 014-2026">
+    <div className="grid grid-cols-2 gap-3">
+      <Fila k="Contratante">
+        <Leido id="contratante" ctx={ctx}>{T.contrato.contratante}</Leido>
+      </Fila>
+      <Fila k="Proveedor">{CARLOS.nombreCorto}</Fila>
+    </div>
+    <Fila k="Objeto">{T.contrato.objeto}</Fila>
+    <div className="grid grid-cols-2 gap-3">
+      <Fila k="Valor mensual">
+        <Leido id="mensual" ctx={ctx} className="num">{usd(T.contrato.mensual)}</Leido>
+      </Fila>
+      <Fila k="Vigente hasta">
+        <Leido id="vigencia" ctx={ctx} className="num">{T.contrato.vigencia}</Leido>
+      </Fila>
+    </div>
+    <p className="pt-1 text-[12px] text-zinc-500">Firmado por las dos partes · Pagos por transferencia a la cuenta {CARLOS.cuenta}</p>
+  </Papel>
+)
+
+const Proforma = ({ ctx }) => (
+  <Papel emisor={V.vendedor} titulo="Proforma de vehículo" numero={V.proforma}>
+    <Fila k="Cliente">{NOMBRE_DOC}</Fila>
+    <Fila k="Vehículo">
+      <Leido id="vehiculo" ctx={ctx}>{V.descripcion}</Leido>
+    </Fila>
+    <div className="grid grid-cols-3 gap-3">
+      <Fila k="Precio">
+        <Leido id="precio" ctx={ctx} className="num">{usd(V.precio)}</Leido>
+      </Fila>
+      <Fila k="Entrada">
+        <Leido id="entrada" ctx={ctx} className="num">{usd(V.entrada)}</Leido>
+      </Fila>
+      <Fila k="Saldo a financiar">
+        <span className="num">{usd(V.precio - V.entrada)}</span>
+      </Fila>
+    </div>
+    <p className="pt-1 text-[12px] text-zinc-500">Proforma válida por 15 días · No incluye matrícula ni seguro</p>
+  </Papel>
+)
+
 const Cedula = ({ ctx }) => <Foto doc="cedula" ctx={ctx} />
 const Planilla = ({ ctx }) => (planillaDisponible(ctx.requisitos) ? <Foto doc="planilla" ctx={ctx} /> : <PlanillaBloqueada requisitos={ctx.requisitos} />)
 const Estado = ({ ctx }) => <Foto doc="estado" ctx={ctx} />
 
-const VISTAS = { cedula: Cedula, planilla: Planilla, estado: Estado }
+const VISTAS = { cedula: Cedula, planilla: Planilla, estado: Estado, ruc: Ruc, contrato: Contrato, proforma: Proforma }
 
 /** Documento activo del visor con sus cajas OCR. `ctx`: { shown(id), campo(id) }. */
 export default function CreditDoc({ doc, ctx }) {
