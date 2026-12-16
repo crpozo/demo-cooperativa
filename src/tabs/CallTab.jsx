@@ -496,7 +496,7 @@ export default function CallTab({ visible }) {
               <label className="flex flex-wrap items-center gap-2 text-[14.5px] text-ink">
                 <span className="font-semibold">Voz del agente</span>
                 <select value={per.id} onChange={(e) => cambiarVoz(e.target.value)} className="h-9 rounded-lg border border-line bg-white px-2 text-[14.5px]" data-voz>
-                  {[['m', 'Voz de hombre'], ['f', 'Voz de mujer']].map(([g, titulo]) => (
+                  {[['f', 'Voz de mujer'], ['m', 'Voz de hombre']].map(([g, titulo]) => (
                     <optgroup key={g} label={titulo}>
                       {VOCES.filter((v) => v.genero === g).map((v) => (
                         <option key={v.id} value={v.id}>

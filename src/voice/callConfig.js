@@ -12,11 +12,11 @@ export const VOICE_WS_URL = 'wss://agents.assemblyai.com/v1/ws'
 const H = { nombre: 'Mateo', genero: 'm' }
 const M = { nombre: 'Sofía', genero: 'f' }
 export const VOCES = [
+  { id: 'lola', ...M, nota: 'español nativo' },
   { id: 'rafael', ...H, nota: 'acento portugués' },
   { id: 'giovanni', ...H, nota: 'acento italiano' },
   { id: 'michael', ...H, nota: 'acento de EE. UU.' },
   { id: 'george', ...H, nota: 'acento de EE. UU.' },
-  { id: 'lola', ...M, nota: 'español nativo' },
   { id: 'alba', ...M, nota: 'acento de EE. UU.' },
   { id: 'jane', ...M, nota: 'acento de EE. UU.' },
   { id: 'eve', ...M, nota: 'acento de EE. UU.' },
@@ -24,10 +24,10 @@ export const VOCES = [
   { id: 'anna', ...M, nota: 'acento británico' },
   { id: 'vera', ...M, nota: 'acento británico' },
 ]
-const CLAVE_VOZ = 'coac.voz.v2' // clave nueva: la voz por defecto pasó a ser de hombre
+const CLAVE_VOZ = 'coac.voz.v3' // clave nueva: la voz por defecto vuelve a ser Lola (Sofía), nativa de español
 const guardada = () => { try { return globalThis.localStorage?.getItem(CLAVE_VOZ) } catch { return null } }
 let vozId = guardada()
-/** La voz elegida (por defecto, la primera de hombre) con el nombre del agente. */
+/** La voz elegida (por defecto Lola: Sofía, en español nativo) con el nombre del agente. */
 export const persona = () => VOCES.find((v) => v.id === vozId) ?? VOCES[0]
 export function elegirVoz(id) {
   vozId = VOCES.some((v) => v.id === id) ? id : VOCES[0].id

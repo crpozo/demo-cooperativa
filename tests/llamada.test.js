@@ -228,8 +228,9 @@ test('la llamada con voz real recibe la misma regla: herramienta y guion de conf
   assert.ok(!/AssemblyAI|API|token/i.test(saludo()))
 })
 
-test('voz del agente: por defecto de hombre, y el nombre acompaña a la voz elegida', () => {
-  assert.equal(persona().genero, 'm')
+test('voz del agente: por defecto Sofía en español nativo, y el nombre acompaña a la voz elegida', () => {
+  assert.equal(persona().id, 'lola')
+  assert.equal(persona().nombre, 'Sofía')
   assert.deepEqual(VOCES.filter((v) => v.nota === 'español nativo').map((v) => v.id), ['lola'])
   for (const v of VOCES) {
     const p = elegirVoz(v.id)
