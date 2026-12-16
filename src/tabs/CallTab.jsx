@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Check, ChevronDown, Headphones, Mic, MicOff, PhoneCall, PhoneOff, PlayCircle, RotateCcw, Stethoscope, UserRound } from 'lucide-react'
 import { Card, PageHeader, Pill } from '../components/ui.jsx'
-import { GREETING, buildCaso } from '../voice/callConfig.js'
+import { GREETING, VOICES, buildCaso, elegirVoz, vozElegida } from '../voice/callConfig.js'
 import { useVoiceAgent } from '../voice/useVoiceAgent.js'
 import { ENTENDIDO_INICIAL, SISTEMA_INICIAL, cerrarLlamada, ejecutar, entender, faltantes, montoActual, oir, resumir } from '../voice/casoLlamada.js'
 import { opciones, turno } from '../voice/simulacion.js'
@@ -95,6 +95,7 @@ export default function CallTab({ visible }) {
   const diag = useDiagnostico()
 
   const [modo, setModo] = useState(null) // null | 'real' | 'sim'
+  const [vozId, setVozId] = useState(vozElegida)
   const [fase, setFase] = useState('previa') // previa | llamada | fin
   const [ent, setEnt] = useState(ENTENDIDO_INICIAL)
   const [sis, setSis] = useState(SISTEMA_INICIAL)
@@ -490,7 +491,14 @@ export default function CallTab({ visible }) {
               <Diagnostico d={diag} errorTecnico={voz.detail} />
             </div>
             {diag.hecho && !diag.apto && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[14px] leading-snug text-amber-900">Este equipo no está listo para la voz real. Puede mostrar la simulación guiada.</p>}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <label className="mt-4 flex flex-wrap items-center gap-2 text-[14.5px] text-ink">
+              <span className="font-medium">Voz de Sofía</span>
+              <select value={vozId} onChange={(e) => { setVozId(e.target.value); elegirVoz(e.target.value) }} className="h-9 rounded-lg border border-line bg-white px-2 text-[14.5px]" data-voz>
+                {VOICES.map((v) => <option key={v.id} value={v.id}>{v.id} · {v.nota}</option>)}
+              </select>
+              <span className="text-[13px] text-muted">Se aplica a la próxima llamada.</span>
+            </label>
+            <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" onClick={llamarReal} disabled={!VOZ_REAL || diag.corriendo || (diag.hecho && !diag.apto)} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-600 px-5 text-[16px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40" data-accion="llamar">
                 <PhoneCall size={16} aria-hidden /> Iniciar llamada con voz real
               </button>

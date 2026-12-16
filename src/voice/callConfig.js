@@ -4,8 +4,30 @@
 import { JORGE } from '../data/socios.js'
 
 export const VOICE_WS_URL = 'wss://agents.assemblyai.com/v1/ws'
-// "lola" es la voz en español de AssemblyAI.
-export const VOICE = 'lola'
+// Voces de la Voice Agent API. Solo "lola" tiene acento nativo en español (de España);
+// las demás hablan español con el acento de su idioma. Se elige en la pantalla de la llamada.
+export const VOICES = [
+  { id: 'alba', nota: 'acento de EE. UU.' },
+  { id: 'jane', nota: 'acento de EE. UU.' },
+  { id: 'eve', nota: 'acento de EE. UU.' },
+  { id: 'mary', nota: 'acento de EE. UU.' },
+  { id: 'michael', nota: 'acento de EE. UU.' },
+  { id: 'george', nota: 'acento de EE. UU.' },
+  { id: 'anna', nota: 'acento británico' },
+  { id: 'vera', nota: 'acento británico' },
+  { id: 'rafael', nota: 'acento portugués' },
+  { id: 'giovanni', nota: 'acento italiano' },
+  { id: 'lola', nota: 'español de España' },
+]
+export const VOICE = 'alba'
+const CLAVE_VOZ = 'coac.voz'
+export function vozElegida() {
+  try { const v = localStorage.getItem(CLAVE_VOZ); if (VOICES.some((x) => x.id === v)) return v } catch { /* sin almacenamiento */ }
+  return VOICE
+}
+export function elegirVoz(id) {
+  try { localStorage.setItem(CLAVE_VOZ, id) } catch { /* sin almacenamiento */ }
+}
 // Pausa del socio (ms) que el agente espera antes de responder: holgada, para no pisarlo.
 export const TURN_DETECTION = { min_silence: 900, max_silence: 2600 }
 export const SAMPLE_RATE = 24000
@@ -199,7 +221,7 @@ export function buildSession() {
     system_prompt: buildSystemPrompt(),
     greeting: GREETING,
     input: { format: { encoding: 'audio/pcm' }, language_codes: ['es'], keyterms: KEYTERMS, turn_detection: TURN_DETECTION },
-    output: { voice: VOICE, format: { encoding: 'audio/pcm' } },
+    output: { voice: vozElegida(), format: { encoding: 'audio/pcm' } },
     tools: TOOLS,
   }
 }
