@@ -3,7 +3,7 @@ import { AlertTriangle, Check, CircleDot, FileSearch, FileText, MessageCircle, P
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import CreditDoc from './CreditDocs.jsx'
 import { AGENTES } from '../agent/orquesta.js'
-import { CAMPOS, CORE, DATOS_SOLICITUD, DOCUMENTOS, ETAPAS, HALLAZGOS, INDICADOR, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, REQUISITOS, SALDO_INICIAL, SOLICITUD, TOPE_CUOTA } from '../data/credit.js'
+import { CAMPOS, CORE, DATOS_SOLICITUD, DOCUMENTOS, ETAPAS, HALLAZGOS, INDICADOR, INGRESOS, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, REQUISITOS, SALDO_FINAL, SALDO_INICIAL, SOLICITUD, TOPE_CUOTA } from '../data/credit.js'
 import { cuotaMensual, fmtUSD } from '../lib/format.js'
 
 const campo = (id) => CAMPOS.find((c) => c.id === id)
@@ -115,13 +115,13 @@ export function Hallazgo({ h, visto, eleccion, resuelto, agent }) {
 export function Analisis({ paso, eleccion, animar, agent }) {
   const { meses, lineas, calculo, indicador } = paso
   const datos = MOVIMIENTOS.map((m, i) => (i < meses ? m : { mes: m.mes, depositos: 0, retiros: 0 }))
-  const saldoFinal = SALDO_INICIAL + MOVIMIENTOS.reduce((t, m) => t + m.depositos - m.retiros, 0)
+  const saldoFinal = SALDO_FINAL
   const diferencia = INGRESO_DECLARADO - INGRESO_OBSERVADO
   const filas = [
     { k: 'Monto y plazo', v: `${fmtUSD(SOLICITUD.monto)} a ${SOLICITUD.plazo} meses`, nota: 'De la conversación con Carlos' },
     { k: 'Tasa de referencia', v: `${SOLICITUD.tasa}% anual`, nota: 'Valor ilustrativo de la demostración' },
     { k: 'Cuota fija estimada', v: fmtUSD(CUOTA, true), nota: 'Cuotas iguales cada mes' },
-    { k: 'Cuota frente a los depósitos', v: `${((CUOTA / INGRESO_OBSERVADO) * 100).toFixed(1)}%`, nota: `Con el ingreso declarado sería ${((CUOTA / INGRESO_DECLARADO) * 100).toFixed(1)}%. Referencia usada aquí: hasta ${TOPE_CUOTA}%` },
+    { k: 'Cuota frente a los depósitos', v: `${((CUOTA / INGRESO_OBSERVADO) * 100).toFixed(1)}%`, nota: `Cálculo ilustrativo. Con el ingreso declarado, sin verificar, sería ${((CUOTA / INGRESO_DECLARADO) * 100).toFixed(1)}%. Referencia usada aquí: hasta ${TOPE_CUOTA}%` },
   ]
   const pct = ((INDICADOR.valor - INDICADOR.min) / (INDICADOR.max - INDICADOR.min)) * 100
   return (
@@ -159,7 +159,7 @@ export function Analisis({ paso, eleccion, animar, agent }) {
         </div>
         <div className={`border-t border-line px-5 py-3.5 text-[15.5px] leading-snug text-zinc-700 transition-opacity duration-500 ${lineas ? '' : 'opacity-0'}`}>
           <p>
-            Carlos dijo que gana <span className="num font-semibold text-ink">{fmtUSD(INGRESO_DECLARADO)}</span> al mes. En su cuenta entran <span className="num font-semibold text-ink">{fmtUSD(INGRESO_OBSERVADO)}</span> en promedio:{' '}
+            Carlos declaró que gana <span className="num font-semibold text-ink">{fmtUSD(INGRESO_DECLARADO)}</span> al mes. En su cuenta entran <span className="num font-semibold text-ink">{fmtUSD(INGRESO_OBSERVADO)}</span> en promedio:{' '}
             <span className="num font-semibold text-ink">{fmtUSD(diferencia)}</span> menos.
           </p>
           <p className="mt-1.5 text-muted">
@@ -167,6 +167,20 @@ export function Analisis({ paso, eleccion, animar, agent }) {
               ? 'Él explica que parte de sus ventas son en efectivo. Mientras no haya sustento, el análisis usa lo que sí se puede comprobar: los depósitos.'
               : 'No se pidió aclaración al socio. El análisis usa lo que sí se puede comprobar: los depósitos.'}
           </p>
+          <dl className="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4" data-ingresos>
+            {[
+              ['declarado', INGRESOS.declarado.etiqueta, fmtUSD(INGRESOS.declarado.valor), INGRESOS.declarado.fuente],
+              ['observado', INGRESOS.observado.etiqueta, fmtUSD(INGRESOS.observado.valor), INGRESOS.observado.fuente],
+              ['verificado', INGRESOS.verificado.etiqueta, 'Pendiente', INGRESOS.verificado.fuente],
+              ['capacidad', INGRESOS.capacidad.etiqueta, `${INGRESOS.capacidad.relacion.toFixed(1)}%`, INGRESOS.capacidad.fuente],
+            ].map(([id, k, v, fuente]) => (
+              <div key={id} data-ingreso={id} className={`rounded-lg border px-3 py-2 ${id === 'verificado' ? 'border-amber-200 bg-amber-50/60' : 'border-line bg-subtle/60'}`}>
+                <dt className="text-[12.5px] font-medium leading-tight text-muted">{k}</dt>
+                <dd className={`num mt-0.5 text-[17px] font-semibold leading-tight ${id === 'verificado' ? 'text-amber-800' : 'text-ink'}`}>{v}</dd>
+                <dd className="mt-0.5 text-[12px] leading-snug text-muted">{fuente}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

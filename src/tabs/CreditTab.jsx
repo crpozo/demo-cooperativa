@@ -7,7 +7,7 @@ import CreditDoc from '../components/CreditDocs.jsx'
 import { Analisis, CUOTA, FichaSolicitud, Hallazgo, Inspeccion, Resultado, SistemaCentral, duracionTexto, pendientes } from '../components/CreditScenes.jsx'
 import { Pill } from '../components/ui.jsx'
 import { useAgent, useAgentShell } from '../agent/AgentContext.jsx'
-import { CAMPOS, CHAT, CORE, DATOS_SOLICITUD, DOCUMENTOS, ETAPAS, HALLAZGOS, MOVIMIENTOS, REQUISITOS, SOLICITUD, planillaDisponible } from '../data/credit.js'
+import { CAMPOS, CHAT, CORE, DATOS_SOLICITUD, DOCUMENTOS, ETAPAS, HALLAZGOS, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, REQUISITOS, SOLICITUD, planillaDisponible } from '../data/credit.js'
 import { fmtUSD } from '../lib/format.js'
 
 const campo = (id) => CAMPOS.find((c) => c.id === id)
@@ -127,7 +127,7 @@ export default function CreditTab() {
         // Los primeros datos se muestran con detalle; el resto se completa más rápido y sin ir y venir.
         await a.serie(d.campos, async (id, i, breve) => {
           const c = campo(id)
-          a.say(`${c.label}: lo toma de ${d.origen} y lo escribe en el formulario.`)
+          a.say(`${c.label}: se toma de ${d.origen} y se escribe en el formulario.`.replace(' de el ', ' del '))
           if (!breve) await a.go(`det-${id}`, 'leyendo')
           setCajas((s) => ({ ...s, [id]: true }))
           await a.wait(260)
@@ -147,14 +147,13 @@ export default function CreditTab() {
       await abrir(3)
       for (const [i, h] of HALLAZGOS.entries()) {
         a.say(h.buscando)
-        await a.go(`ev-${h.id}-a`, 'comparando')
-        await a.wait(550)
-        await a.go(`ev-${h.id}-b`, 'comparando')
-        await a.wait(450)
+        await a.observar(`ev-${h.id}-a`, 'leyendo la fuente', 480)
+        await a.observar(`ev-${h.id}-b`, 'comparando', 380)
         setHallazgos(i + 1)
         a.say(`${h.titulo}.`)
         anotar(3, 'cumplimiento', `Detectó una diferencia: ${h.titulo.toLowerCase()}.`)
-        await a.wait(900)
+        // Momento clave: el público necesita tiempo para ver las dos fuentes que no coinciden.
+        await a.evidencia(1100)
       }
       a.hide()
       let opcion
@@ -168,7 +167,7 @@ export default function CreditTab() {
       }
       setEleccion(opcion)
       if (opcion === 'whatsapp') {
-        a.say('El agente de atención vuelve a la conversación y pide una aclaración a Carlos…')
+        a.say('Pide al agente de atención que consulte a Carlos por WhatsApp…')
         await a.wait(500)
         await a.go('telefono', 'escribiendo a Carlos')
         await decir(CHAT.aclaracion.slice(0, 1), 900)
@@ -176,16 +175,19 @@ export default function CreditTab() {
         a.say('Carlos responde…')
         await decir(CHAT.aclaracion.slice(1, 2), 900)
         anotar(3, 'atencion', 'Carlos respondió: se mudó hace dos meses y parte de sus ventas son en efectivo.')
+        await a.evidencia(900) // la aclaración del socio se lee con calma
         await decir(CHAT.aclaracion.slice(2), 600)
         a.say('La explicación queda registrada. Los respaldos siguen pendientes.')
-        await a.go('caso', 'actualizando el caso')
+        await a.actuar('caso', 'actualizando el caso')
         setResuelto(true)
+        a.resultado('caso')
         await a.wait(1500)
         anotar(3, 'cumplimiento', 'Registró la explicación y mantuvo pendientes los dos respaldos documentales.')
       } else {
         a.say('Las dos diferencias quedan anotadas para que el asesor las verifique.')
-        await a.go('caso', 'anotando para el asesor')
+        await a.actuar('caso', 'anotando para el asesor')
         setResuelto(true)
+        a.resultado('caso')
         await a.wait(1500)
         anotar(3, 'cumplimiento', 'Dejó las dos diferencias para verificación del asesor, sin consultar al socio.')
       }
@@ -202,7 +204,7 @@ export default function CreditTab() {
         setAnalisis((s) => ({ ...s, meses: i }))
         await a.wait(300)
       }
-      a.say('En la cuenta entran $1,085 al mes en promedio. Carlos declaró $1,200.')
+      a.say(`En la cuenta entran ${fmtUSD(INGRESO_OBSERVADO)} al mes en promedio. Carlos declaró ${fmtUSD(INGRESO_DECLARADO)}, sin respaldo todavía.`)
       setAnalisis((s) => ({ ...s, lineas: true }))
       await a.wait(1700)
       a.say('Calcula la cuota con los depósitos que sí se pueden comprobar…')
@@ -215,7 +217,7 @@ export default function CreditTab() {
       await a.go('indicador', 'explicando')
       setAnalisis((s) => ({ ...s, indicador: true }))
       await a.wait(1700)
-      anotar(4, 'financiero', 'Analizó seis meses de movimientos: depósitos promedio de $1,085 al mes.')
+      anotar(4, 'financiero', `Analizó seis meses de movimientos: depósitos promedio de ${fmtUSD(INGRESO_OBSERVADO)} al mes.`)
       anotar(4, 'financiero', `Estimó una cuota de ${fmtUSD(CUOTA, true)}, el 27% de los depósitos. No emitió ninguna decisión.`)
 
       // ── Escena 5 · Preparación del expediente ──

@@ -1,4 +1,6 @@
 import { Check, FileText, Mic, PauseCircle, Phone } from 'lucide-react'
+import { CARLOS, INGRESOS_CARLOS, JORGE } from '../data/socios.js'
+import { fmtUSD } from '../lib/format.js'
 
 /** Miniaturas animadas de cada experiencia para la pantalla de inicio. Son decorativas (aria-hidden). */
 
@@ -11,15 +13,15 @@ const Burbuja = ({ mia, children, delay = 0 }) => (
 
 function Credito() {
   const campos = [
-    ['Nombres', 'Carlos Andrés Mendoza'],
-    ['Cédula', '1718492031'],
-    ['Domicilio', 'La Floresta, Quito'],
-    ['Ingresos', '$1,085.00'],
+    ['Nombres', CARLOS.nombreCorto],
+    ['Cédula', CARLOS.cedula],
+    ['Domicilio', `${CARLOS.domicilioCedula.barrio}, ${CARLOS.domicilioCedula.ciudad}`],
+    ['Depósitos', fmtUSD(INGRESOS_CARLOS.observado.valor, true)],
   ]
   return (
     <div className="grid h-full grid-cols-[minmax(0,0.9fr)_minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-4 p-5">
       <div className="space-y-2 rounded-lg bg-[#EFEAE2] p-3">
-        <Burbuja mia delay={0.2}>Quiero solicitar un microcrédito de $4,500 para mi papelería.</Burbuja>
+        <Burbuja mia delay={0.2}>Quiero solicitar un microcrédito de {fmtUSD(CARLOS.solicitud.monto)} para mi papelería.</Burbuja>
         <p className="hub-step ml-auto flex w-fit items-center gap-1.5 rounded-lg bg-[#D9FDD3] px-2.5 py-1.5 text-[12.5px] text-zinc-800" style={paso(1.1)}>
           <FileText size={12} aria-hidden /> Cédula y estado de cuenta
         </p>
@@ -137,7 +139,7 @@ function Cobranza() {
         ))}
       </div>
       <p className="hub-step w-fit rounded-lg border border-line bg-white px-2.5 py-1.5 text-[12.5px] text-ink" style={paso(1.2)}>
-        Acuerdo: paga <span className="num font-semibold">$292.52</span> el viernes, sin recargo
+        Acuerdo: paga <span className="num font-semibold">{JORGE.cuotaUsd}</span> el viernes, sin recargo
       </p>
     </div>
   )

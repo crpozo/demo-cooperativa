@@ -1,3 +1,5 @@
+import { JORGE } from './socios.js'
+
 export const VISTAS = [
   { id: 'preventiva', label: 'Cobranza preventiva' },
   { id: 'voz', label: 'Atención por nota de voz' },
@@ -6,24 +8,24 @@ export const VISTAS = [
 export const COBRANZA = {
   etapas: ['Día 8 de mora', 'WhatsApp', 'Historial y política', 'Acuerdo de pago'],
   impacto: { hoy: 'Llamada fría al día 30 y provisión SEPS', agentes: 'Acuerdo amigable al día 8 en 40 segundos' },
-  socio: 'Jorge Luis Paredes',
-  operacion: 'MC-2025-0931',
-  cuota: '$292.52',
+  socio: JORGE.nombre,
+  operacion: JORGE.operacion,
+  cuota: JORGE.cuotaUsd,
   resumen: [
-    { k: 'Operación', v: 'MC-2025-0931' },
-    { k: 'Cuota 12 de 18', v: '$292.52' },
+    { k: 'Operación', v: JORGE.operacion },
+    { k: `Cuota ${JORGE.numeroCuota}`, v: JORGE.cuotaUsd },
     { k: 'Venció', v: '03/12/2026' },
-    { k: 'Días de mora', v: '8', alerta: true },
+    { k: 'Días de mora', v: String(JORGE.diasMora), alerta: true },
   ],
-  saludo: 'Hola, Jorge Luis. Le saludamos de la Cooperativa Politécnica. Su cuota de $292.52 venció el 3 de diciembre. ¿Tuvo algún inconveniente? Queremos ayudarle a ponerse al día.',
+  saludo: `Hola, ${JORGE.trato}. Le saludamos de la Cooperativa Politécnica. Su cuota de ${JORGE.cuotaUsd} venció el 3 de diciembre. ¿Tuvo algún inconveniente? Queremos ayudarle a ponerse al día.`,
   voz: 'Tuve un atraso con un cliente, el viernes cobro y pago todo',
-  politica: 'Socios con 10 o más cuotas puntuales pueden acordar hasta 7 días adicionales sin recargo moratorio.',
+  politica: JORGE.politica,
   acuerdo: [
     { id: 'fecha', label: 'Fecha de pago', valor: 'Viernes 18/12/2026' },
-    { id: 'monto', label: 'Monto', valor: '$292.52', mono: true },
+    { id: 'monto', label: 'Monto', valor: JORGE.cuotaUsd, mono: true },
     { id: 'recargo', label: 'Recargo moratorio', valor: '$0.00 · exonerado', mono: true },
   ],
-  confirmacion: 'Listo, Jorge Luis. Registramos su compromiso de pago para el viernes 18 de diciembre por $292.52, sin recargo por mora. Gracias por avisarnos.',
+  confirmacion: `Listo, ${JORGE.trato}. Registramos su compromiso de pago para el viernes 18 de diciembre por ${JORGE.cuotaUsd}, sin recargo por mora. Gracias por avisarnos.`,
 }
 
 export const VOZ = {

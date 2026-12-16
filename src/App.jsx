@@ -115,7 +115,7 @@ function Shell() {
       )}
 
       {/* Los módulos permanecen montados aunque se muestre el inicio: cada uno conserva su estado. */}
-      <div className={`min-h-screen transition-[padding] duration-200 ${lateral} ${inicio ? 'hidden' : ''}`} style={{ '--barra': presentando ? '0px' : '60px' }}>
+      <div className={`min-h-screen transition-[padding] duration-200 ${lateral} ${inicio ? 'hidden' : ''}`} style={{ '--barra': presentando ? '0px' : '60px', '--margen': presentando ? '80px' : '32px' }}>
         <div className="min-h-screen">
           {!presentando && (
             <header className="sticky top-0 z-30 flex h-[60px] items-center gap-3 border-b border-line bg-white px-3 sm:px-6">

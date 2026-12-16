@@ -6,6 +6,7 @@ import Phone from '../components/Phone.jsx'
 import { Approval, Card, PageHeader, Pill, StepTitle, SubTabs } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
 import { INDICADORES as I, VISITA as V, VISTAS } from '../data/field.js'
+import { CARLOS, INGRESOS_CARLOS } from '../data/socios.js'
 import { fmtPct, fmtUSD } from '../lib/format.js'
 
 export default function FieldTab({ view, onView }) {
@@ -108,7 +109,7 @@ function Visita({ selector }) {
 
   return (
     <div className="space-y-4">
-      <AgentHeader agent={agent} onPlay={play} extra={selector} title="Visita de campo" description="Oficial de microcrédito en terreno · SOL-2026-004817 · Carlos Andrés Mendoza" stages={V.etapas} impact={V.impacto} />
+      <AgentHeader agent={agent} onPlay={play} extra={selector} title="Visita de campo" description={`Oficial de microcrédito en terreno · ${CARLOS.solicitud.id} · ${CARLOS.nombreCorto}`} stages={V.etapas} impact={V.impacto} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,320px)_minmax(0,1fr)]">
         <div className={tenue(1)}>
@@ -172,7 +173,7 @@ function Visita({ selector }) {
               </table>
               {flujo >= V.flujo.length && (
                 <p className="animate-rise border-t border-zinc-200 px-3 py-2 text-[13.5px] text-zinc-700">
-                  Le alcanza para pagar <span className="num font-semibold text-ink">3.7 veces</span> la cuota solicitada de <span className="num">$292.52</span>.
+                  Con ese margen estimado alcanzaría para <span className="num font-semibold text-ink">{(V.flujo.at(-1).valor / INGRESOS_CARLOS.capacidad.cuota).toFixed(1)} veces</span> la cuota solicitada de <span className="num">{fmtUSD(INGRESOS_CARLOS.capacidad.cuota, true)}</span>. Es un cálculo ilustrativo con lo dictado en la visita.
                 </p>
               )}
             </div>

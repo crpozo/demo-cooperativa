@@ -119,7 +119,7 @@ export const FLUJOS = {
       { agentes: ['atencion'], recibe: 'La nota de voz del oficial', hace: 'El agente de atención está pasando a texto lo que dictó el oficial.', usa: 'Nota de voz', resultado: 'Negocio, inventario, empleados y ventas en texto.', herramienta: 'voz.transcribir', fuente: 'Nota de voz del oficial' },
       { agentes: ['documental'], recibe: 'Lo que dictó el oficial y dos fotos', hace: 'El agente documental está revisando las fotos del negocio.', usa: 'Fotos del local', resultado: 'Las fotos confirman lo que dijo el oficial.', herramienta: 'imagenes.verificar', fuente: 'Fotos con fecha y ubicación' },
       { agentes: ['operaciones'], recibe: 'Los datos confirmados', hace: 'El agente de operaciones está llenando la ficha en el sistema.', usa: 'Sistema de la Cooperativa', resultado: 'Ficha de verificación llena.', herramienta: 'core.llenar_ficha', fuente: 'Sistema de la Cooperativa' },
-      { agentes: ['financiero'], recibe: 'Las ventas y los gastos del negocio', hace: 'El agente financiero está calculando cuánto le queda al negocio cada mes.', usa: 'Cuentas del negocio', resultado: 'Le quedan $1,085 al mes: 3.7 veces la cuota.', herramienta: 'finanzas.flujo_de_caja', fuente: 'Datos de la ficha' },
+      { agentes: ['financiero'], recibe: 'Las ventas y los gastos del negocio', hace: 'El agente financiero está calculando cuánto le queda al negocio cada mes.', usa: 'Cuentas del negocio', resultado: 'Margen estimado de $1,085 al mes: 3.7 veces la cuota (ilustrativo).', herramienta: 'finanzas.flujo_de_caja', fuente: 'Datos de la ficha' },
     ],
   },
   llamada: {

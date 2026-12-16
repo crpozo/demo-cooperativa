@@ -46,11 +46,11 @@ export default function ShieldTab() {
       await a.wait(900)
       for (const [i, s] of T.senales.entries()) {
         a.say(`Señal ${i + 1} de ${T.senales.length}: ${s.titulo.toLowerCase()}. ${s.detalle}.`)
-        await a.go(`senal-${s.id}`, 'revisando')
+        await a.observar(`senal-${s.id}`, 'revisando', 0)
         setSenales(i + 1)
         await a.wait(1000)
       }
-      await a.wait(400)
+      await a.evidencia(700) // las cuatro señales juntas
 
       await a.stage(2, 'El agente pone el dinero en pausa: no sale de la cuenta hasta confirmar con el socio…', 'El agente encontró 4 señales de que esta transferencia no la está haciendo Patricio.')
       await a.go('sello', 'pausando')

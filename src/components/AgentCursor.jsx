@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { useAgentShell } from '../agent/AgentContext.jsx'
+import { Eye, MousePointerClick } from 'lucide-react'
 import { agenteDelCursor } from '../agent/orquesta.js'
 
 const visible = (target) => [...document.querySelectorAll(`[data-agent="${target}"]`)].find((el) => el.offsetParent !== null)
@@ -69,7 +70,8 @@ export default function AgentCursor({ demoId, role }) {
       <svg width="20" height="22" viewBox="0 0 20 22" className="drop-shadow-[0_2px_3px_rgba(9,9,11,0.25)]">
         <path d="M2 1.5 L2 17.5 L6.6 13.6 L9.6 20.4 L12.6 19.1 L9.7 12.4 L15.8 12.2 Z" fill="var(--brand-primary)" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
       </svg>
-      <span className="absolute left-4 top-5 whitespace-nowrap rounded-md rounded-tl-none bg-brand px-1.5 py-[3px] text-[11.5px] font-medium leading-none text-white shadow-md">
+      <span className="absolute left-4 top-5 flex items-center gap-1 whitespace-nowrap rounded-md rounded-tl-none bg-brand px-1.5 py-[3px] text-[11.5px] font-medium leading-none text-white shadow-md" data-cursor-modo={active.modo ?? 'observa'}>
+        {active.modo === 'actua' ? <MousePointerClick size={11} strokeWidth={2.25} /> : <Eye size={11} strokeWidth={2.25} />}
         {quien}
         {active.label && <span className="text-white/70"> · {active.label}</span>}
       </span>

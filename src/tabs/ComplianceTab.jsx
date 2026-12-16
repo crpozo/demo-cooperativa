@@ -39,10 +39,10 @@ export default function ComplianceTab() {
       }, 3)
 
       await a.stage(3, 'Comparando con el perfil del socio y conectando agencias y horarios…')
-      await a.go('mapa', 'conectando depósitos')
-      await a.wait(500)
+      await a.observar('mapa', 'conectando depósitos', 500)
       setPerfil(true)
-      await a.wait(1200)
+      a.resultado('mapa')
+      await a.evidencia(1100) // la evidencia del patrón se mira con calma
 
       await a.stage(4, 'Redactando el borrador del ROII para la UAFE…')
       setRoii({ campos: 0, resumen: '', senales: 0 })

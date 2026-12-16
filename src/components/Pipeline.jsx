@@ -13,7 +13,7 @@ import { FLUJOS } from '../agent/orquesta.js'
  * `nav` convierte los pasos en la navegación entre escenas (caso de crédito).
  */
 export default function AgentHeader({ agent, title, description, stages, impact, onPlay, extra, nav }) {
-  const { phase, stage, status, repetitivo } = agent.state
+  const { phase, stage, status, repetitivo, clave } = agent.state
   const { controles, pausado, tecnico, toggleTecnico, saltar } = useAgentShell()
   const flujo = FLUJOS[agent.id]
   // Expone «reproducir» y «siguiente paso» de esta demo a la barra de presentación.
@@ -37,7 +37,7 @@ export default function AgentHeader({ agent, title, description, stages, impact,
   // Si la frase ya empieza nombrando al agente («El agente de atención lee…»), no se repite el nombre.
   const sinNombre = (t) => {
     if (!quien || typeof t !== 'string') return t
-    const pre = `El ${quien.toLowerCase()} `
+    const pre = `el ${quien.toLowerCase()} `
     if (!t.toLowerCase().startsWith(pre)) return t
     const resto = t.slice(pre.length).replace(/^está /, '')
     return resto.charAt(0).toUpperCase() + resto.slice(1)
@@ -115,6 +115,11 @@ export default function AgentHeader({ agent, title, description, stages, impact,
             {paused ? texto : sinNombre(texto)}
             {pausado && running ? ' (en pausa)' : ''}
           </p>
+          {running && clave && (
+            <span className="animate-rise inline-flex h-7 shrink-0 items-center rounded-lg bg-[#fff1c9] px-2.5 text-[13px] font-semibold text-[#6b4d00]" data-momento-clave>
+              Momento clave
+            </span>
+          )}
           {running && repetitivo && (
             <button type="button" onClick={() => saltar(agent.id)} className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13.5px] font-medium text-ink transition-colors hover:bg-subtle" title="Completa de una vez los datos repetitivos (S)">
               <FastForward size={14} aria-hidden /> Saltar repetición

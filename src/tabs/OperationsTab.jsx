@@ -56,7 +56,7 @@ function Conciliacion({ selector }) {
         await a.wait(250)
         await a.serie(REGISTROS.filter((x) => x.tab === f.id), async (r) => {
           await a.go(`fila-${r.id}`, r.excepcion ? 'no cuadra' : 'verificando')
-          if (r.excepcion) await a.wait(350)
+          if (r.excepcion) await a.evidencia(450)
           setEstados((s) => ({ ...s, [r.id]: r.excepcion ? 'exc' : 'ok' }))
         }, i === 0 ? 2 : 1)
         total += f.cuadran
@@ -70,9 +70,8 @@ function Conciliacion({ selector }) {
       await a.wait(900)
       setAbiertas({ 'SPI-L03': true, 'PG-1187': true })
       await a.wait(250)
-      await a.go('pagare-garante', 'firma faltante')
-      await a.click()
-      await a.wait(1100)
+      await a.observar('pagare-garante', 'firma faltante', 0)
+      await a.evidencia(1000)
       a.hide()
       if (a.perms().auto) {
         setResueltas(Object.fromEntries(ids.map((id) => [id, 'auto'])))

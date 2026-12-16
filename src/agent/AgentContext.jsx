@@ -23,7 +23,9 @@ export const PERMISOS = [
  */
 export function AgentProvider({ children }) {
   const [states, setStates] = useState({})
-  const [cursor, setCursor] = useState(null) // { demo, target, label, clicks }
+  const [cursor, setCursor] = useState(null) // { demo, target, label, clicks, modo: 'observa' | 'actua' }
+  // Resultado de una acción: { demo, target, k } resalta un momento lo que cambió.
+  const [resultado, setResultado] = useState(null)
   const [perms, setPerms] = useState({ forms: true, tables: true, auto: false })
   const [guiado, setGuiado] = useState(true) // se detiene al terminar cada paso hasta que el presentador continúa
 
@@ -54,8 +56,8 @@ export function AgentProvider({ children }) {
   // Controles de cada demo ({ play, next }) para manejarla desde fuera: barra de presentación y teclado.
   const controles = useRef({})
 
-  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle, guiado, toggleGuiado, setGuiado, pausado, setPausado, pausadoRef, controles, eventos, emitir, tecnico, toggleTecnico, velocidad, setVelocidad, velRef, reducido, setReducido, reducidoRef, saltar, saltarRef, traslado, setTraslado }),
-    [states, perms, cursor, report, toggle, guiado, toggleGuiado, pausado, eventos, emitir, tecnico, toggleTecnico, velocidad, reducido, saltar, traslado],
+  const value = useMemo(() => ({ states, perms, cursor, setCursor, report, toggle, guiado, toggleGuiado, setGuiado, pausado, setPausado, pausadoRef, controles, eventos, emitir, tecnico, toggleTecnico, velocidad, setVelocidad, velRef, reducido, setReducido, reducidoRef, saltar, saltarRef, traslado, setTraslado, resultado, setResultado }),
+    [resultado, states, perms, cursor, report, toggle, guiado, toggleGuiado, pausado, eventos, emitir, tecnico, toggleTecnico, velocidad, reducido, saltar, traslado],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
@@ -71,7 +73,7 @@ export const useAgentShell = () => useContext(Ctx)
  * (fase `paused`) y muestra el resumen de lo que acaba de hacer; `next()` la reanuda.
  */
 export function useAgent(id, { needs } = {}) {
-  const { states, perms, cursor, setCursor, report, guiado, pausadoRef, emitir, velRef, reducidoRef, saltarRef, setTraslado } = useContext(Ctx)
+  const { states, perms, cursor, setCursor, report, guiado, pausadoRef, emitir, velRef, reducidoRef, saltarRef, setTraslado, setResultado } = useContext(Ctx)
   const token = useRef(0)
   const permsRef = useRef(perms)
   permsRef.current = perms
@@ -92,6 +94,8 @@ export function useAgent(id, { needs } = {}) {
       const mine = ++token.current
       const pausa = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
       let breve = false // dentro de una serie repetitiva, pasados los primeros elementos
+      let lento = false // momento clave: el público necesita tiempo para mirar la evidencia
+      let resultados = 0
       const saltando = () => saltarRef.current === id
       /** Espera en milisegundos reales: respeta la pausa y la cancelación. */
       const real = async (ms) => {
@@ -99,7 +103,7 @@ export function useAgent(id, { needs } = {}) {
         while (pausadoRef.current && token.current === mine) await pausa(120)
         if (token.current !== mine) throw CANCEL
       }
-      const wait = (ms) => real(ms * RITMO * velRef.current * (breve ? 0.45 : 1))
+      const wait = (ms) => real(ms * RITMO * velRef.current * (breve ? 0.45 : lento ? 1.5 : 1))
       const el = (t) => [...document.querySelectorAll(`[data-agent="${t}"]`)].find((x) => x.offsetParent !== null)
       let anterior = null
       let traslados = 0
@@ -142,13 +146,41 @@ export function useAgent(id, { needs } = {}) {
           ev('nota', { texto: status })
           report(id, { status })
         },
-        /** Mueve el cursor del agente hasta `target` y espera a que llegue. */
-        go: async (target, label) => {
-          ev('cursor', { target, label })
-          const ms = reducidoRef.current || saltando() ? 0 : Math.round(viaje(target) * velRef.current)
+        /**
+         * Mueve el cursor del agente hasta `target` y espera a que llegue. Llega OBSERVANDO (lee la
+         * fuente); en cuanto hace clic o escribe pasa a ACTUAR, y al irse deja ver el RESULTADO.
+         */
+        go: async (target, label, modo = 'observa') => {
+          ev('cursor', { target, label, modo })
+          const ms = reducidoRef.current || saltando() ? 0 : Math.round(viaje(target) * velRef.current * (lento ? 1.25 : 1))
           anterior = target
-          setCursor({ demo: id, target, label, clicks: 0, ms })
+          setCursor({ demo: id, target, label, clicks: 0, ms, modo })
           await real(ms + 160) // llegada y un instante para leer la etiqueta
+        },
+        /** OBSERVAR: el agente lee una fuente concreta (un mensaje, un documento, un registro). */
+        observar: async (target, label, ms = 420) => {
+          await api.go(target, label, 'observa')
+          await wait(ms)
+        },
+        /** ACTUAR: el agente hace algo visible sobre `target` (abrir, completar, seleccionar, adjuntar). */
+        actuar: (target, label) => api.go(target, label, 'actua'),
+        /** RESULTADO: resalta un momento lo que cambió como consecuencia de la acción. */
+        resultado: (target) => {
+          if (!saltando()) setResultado({ demo: id, target, k: `${mine}-${++resultados}` })
+        },
+        /**
+         * Momento clave (una diferencia, una corrección del socio, una aprobación): baja el ritmo y
+         * deja tiempo para mirar la evidencia. Se puede pausar y saltar como cualquier otra espera.
+         */
+        evidencia: async (ms = 1300) => {
+          lento = true
+          report(id, { clave: true })
+          try {
+            await wait(ms)
+          } finally {
+            lento = false
+            report(id, { clave: false })
+          }
         },
         /** Muestra un dato viajando desde su origen (`from`) hasta su destino (`to`), ambos `data-agent`. */
         transfer: (from, to) => {
@@ -173,12 +205,13 @@ export function useAgent(id, { needs } = {}) {
           if (salto) await real(350)
         },
         click: async () => {
-          setCursor((c) => (c ? { ...c, clicks: c.clicks + 1 } : c))
+          setCursor((c) => (c ? { ...c, clicks: c.clicks + 1, modo: 'actua' } : c))
           await wait(300)
         },
         hide: () => setCursor(null),
         /** Escribe `text` carácter por carácter llamando a `set`. */
         type: async (text, set, ms = 420) => {
+          setCursor((c) => (c && c.modo !== 'actua' ? { ...c, modo: 'actua' } : c))
           if (breve || reducidoRef.current) {
             set(text)
             return wait(180)
@@ -219,15 +252,16 @@ export function useAgent(id, { needs } = {}) {
       }
       setCursor(null)
       setTraslado(null)
+      setResultado(null)
       if (saltarRef.current === id) saltarRef.current = null
-      report(id, { repetitivo: false })
+      report(id, { repetitivo: false, clave: false })
       seguir.current = null
       elegir.current = null
       script(api).catch((e) => {
         if (e !== CANCEL) throw e
       })
     },
-    [id, report, setCursor, pausadoRef, emitir, velRef, reducidoRef, saltarRef, setTraslado],
+    [id, report, setCursor, pausadoRef, emitir, velRef, reducidoRef, saltarRef, setTraslado, setResultado],
   )
 
   const finish = useCallback(

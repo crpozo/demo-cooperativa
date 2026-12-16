@@ -78,10 +78,10 @@ function Preventiva({ selector }) {
         setCuotas(i)
         await a.wait(95)
       }
-      await a.go('politica', 'verificando política')
-      await a.wait(450)
+      await a.observar('politica', 'verificando política', 450)
       setPolitica(true)
-      await a.wait(600)
+      a.resultado('politica')
+      await a.evidencia(650)
 
       await a.stage(4, 'Calculando el acuerdo de pago para el viernes…')
       await a.serie(C.acuerdo, async (f) => {
@@ -89,8 +89,9 @@ function Preventiva({ selector }) {
         await a.click()
         await a.type(f.valor, (v) => setAcuerdo((s) => ({ ...s, [f.id]: v })), 340)
       })
-      await a.go('compromiso', 'registrando')
+      await a.actuar('compromiso', 'preparando el acuerdo')
       setCompromiso(true)
+      a.resultado('compromiso')
       await a.wait(700)
       a.hide()
       if (a.perms().auto) {
@@ -197,7 +198,7 @@ function Preventiva({ selector }) {
               <dl className="animate-rise space-y-2 px-4 py-3 text-[14px]">
                 {[
                   ['Socio', C.socio],
-                  ['Pagará', '$292.52 el viernes 18/12/2026'],
+                  ['Pagará', `${C.cuota} el viernes 18/12/2026`],
                   ['Recargo moratorio', '$0.00 (exonerado por historial)'],
                   ['Evidencia', 'Nota de voz 0:07 transcrita'],
                 ].map(([k, v]) => (

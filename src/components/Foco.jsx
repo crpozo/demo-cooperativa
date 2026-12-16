@@ -3,20 +3,58 @@ import { useAgentShell } from '../agent/AgentContext.jsx'
 
 const visible = (target) => [...document.querySelectorAll(`[data-agent="${target}"]`)].find((el) => el.offsetParent !== null)
 const zonasVisibles = () => [...document.querySelectorAll('[data-zona]')].filter((el) => el.offsetParent !== null)
-const limpiar = () => document.querySelectorAll('[data-foco]').forEach((el) => delete el.dataset.foco)
+const limpiar = () =>
+  document.querySelectorAll('[data-foco]').forEach((el) => {
+    delete el.dataset.foco
+    delete el.dataset.zoom
+  })
+
+const RESULTADO_MS = 1500
+/** Marca un momento lo que cambió y se retira solo, salvo que el agente haya vuelto a ese elemento. */
+function marcarResultado(el) {
+  el.dataset.dir = 'resultado'
+  setTimeout(() => el.dataset.dir === 'resultado' && delete el.dataset.dir, RESULTADO_MS)
+}
+/** El dato es difícil de leer desde lejos: letra pequeña o un recuadro pequeño sobre un documento. */
+const pequeno = (el) => {
+  const r = el.getBoundingClientRect()
+  return r.height < 30 || parseFloat(getComputedStyle(el).fontSize) < 14
+}
 
 /**
- * Sistema de foco de la presentación. Se monta una sola vez y sirve a todas las demos:
+ * Director de la presentación. Se monta una sola vez y coordina, para todas las demos, lo que el
+ * público mira en cada instante a partir de un único dato: dónde está el cursor del agente y qué hace.
  *
- * - Foco y zoom: la zona (`data-zona="Nombre"`) que contiene el destino del cursor se realza y
- *   las demás se atenúan. No hay que tocar las coreografías: se deduce del cursor.
+ * - OBSERVAR: al llegar a un elemento, el agente lo lee. Se marca la fuente exacta (`data-dir="observa"`).
+ * - ACTUAR: cuando hace clic o escribe, el mismo elemento pasa a `data-dir="actua"`.
+ * - RESULTADO: al irse de un elemento sobre el que actuó, este queda un momento en `data-dir="resultado"`.
+ *   Las coreografías también pueden señalar un resultado con `a.resultado(destino)`.
+ * - Cámara: la zona (`data-zona`) que contiene el destino se realza y las demás se atenúan; solo se
+ *   amplía cuando el dato activo es pequeño y costaría leerlo.
  * - Traslado de datos: `a.transfer(origen, destino)` une el dato del documento con su campo.
- * La acción en curso se narra en un solo lugar: la línea de acción de la cabecera de la demo.
  *
- * Todo se limpia al pausar, reiniciar, terminar o cambiar de módulo.
+ * La narración vive en un solo lugar (la línea de acción de la cabecera) y el ritmo lo lleva el motor
+ * de coreografías, así que pausar, reanudar o saltar no desincroniza nada: todo se deduce del cursor.
  */
 export default function Foco() {
-  const { cursor, traslado } = useAgentShell()
+  const { cursor, traslado, resultado } = useAgentShell()
+
+  // Observar → actuar → resultado sobre el elemento exacto donde está el agente.
+  useEffect(() => {
+    const el = cursor && visible(cursor.target)
+    if (!el) return
+    const modo = cursor.modo ?? 'observa'
+    el.dataset.dir = modo
+    return () => {
+      if (modo === 'actua') marcarResultado(el)
+      else if (el.dataset.dir === modo) delete el.dataset.dir
+    }
+  }, [cursor?.demo, cursor?.target, cursor?.modo])
+
+  useEffect(() => {
+    const el = resultado && visible(resultado.target)
+    if (el) marcarResultado(el)
+  }, [resultado?.k]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const el = cursor && visible(cursor.target)
@@ -27,6 +65,9 @@ export default function Foco() {
     }
     const todas = zonasVisibles()
     for (const z of todas) z.dataset.foco = z === activa ? 'activo' : 'fondo'
+    // Zoom contextual: solo cuando el dato activo costaría leerlo a distancia.
+    if (pequeno(el)) activa.dataset.zoom = ''
+    else delete activa.dataset.zoom
   }, [cursor?.demo, cursor?.target])
   useEffect(() => limpiar, [])
 

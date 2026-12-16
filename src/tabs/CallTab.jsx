@@ -1,27 +1,91 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, Headphones, Mic, MicOff, ChevronDown, PhoneCall, PhoneOff, PlayCircle, RotateCcw, Stethoscope, UserRound } from 'lucide-react'
-import { Card, PageHeader, Pill, StepTitle } from '../components/ui.jsx'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, Check, ChevronDown, Headphones, Mic, MicOff, PhoneCall, PhoneOff, PlayCircle, RotateCcw, Stethoscope, UserRound } from 'lucide-react'
+import { Card, PageHeader, Pill } from '../components/ui.jsx'
 import { GREETING, buildCaso } from '../voice/callConfig.js'
 import { useVoiceAgent } from '../voice/useVoiceAgent.js'
-import { ENTENDIDO_INICIAL, SISTEMA_INICIAL, ejecutar, entender, faltantes, resumir } from '../voice/casoLlamada.js'
+import { ENTENDIDO_INICIAL, SISTEMA_INICIAL, cerrarLlamada, ejecutar, entender, faltantes, montoActual, oir, resumir } from '../voice/casoLlamada.js'
 import { opciones, turno } from '../voice/simulacion.js'
 import { VOZ_REAL } from '../lib/assembly.js'
 import { fmtUSD } from '../lib/format.js'
-import Orquesta, { Ficha, LineaTecnica } from '../components/Orquesta.jsx'
-import { Diagnostico, Onda, ResumenLlamada, SistemaCobranza, reloj, useDiagnostico } from '../components/CallParts.jsx'
+import { Ficha, LineaTecnica } from '../components/Orquesta.jsx'
+import { Diagnostico, Onda, useDiagnostico } from '../components/CallParts.jsx'
+import { Entendido, Reloj, ResumenLlamada, SistemaCobranza } from '../components/CallPanels.jsx'
 import { useAgentShell } from '../agent/AgentContext.jsx'
 
 // Etapa del flujo de agentes y bloque del sistema que toca cada herramienta.
-const ETAPA = { verificar_identidad: 1, registrar_contacto_equivocado: 3, consultar_historial: 2, registrar_acuerdo: 3, derivar_a_gestor: 3, comprobar_pago: 3 }
-const BLOQUE = { verificar_identidad: 'perfil', registrar_contacto_equivocado: 'notas', consultar_historial: 'historial', registrar_acuerdo: 'compromiso', derivar_a_gestor: 'seguimiento', comprobar_pago: 'notas' }
+const ETAPA = { verificar_identidad: 1, registrar_contacto_equivocado: 3, consultar_historial: 2, proponer_acuerdo: 3, registrar_acuerdo: 3, derivar_a_gestor: 3, comprobar_pago: 3 }
+const BLOQUE = { verificar_identidad: 'perfil', registrar_contacto_equivocado: 'notas', consultar_historial: 'historial', proponer_acuerdo: 'compromiso', registrar_acuerdo: 'compromiso', derivar_a_gestor: 'seguimiento', comprobar_pago: 'notas' }
+const AGENTES_LLAMADA = ['Atención conversa', 'Seguimiento revisa historial y regla', 'Operaciones registra']
+const CAMBIO_ACUERDO = { confirmado: 'El socio confirmó el acuerdo de palabra', modificado: 'El socio pidió cambiar la fecha', cancelado: 'El socio no confirmó: no se registra nada' }
 const duracionTexto = (ms) => {
   const s = Math.round(ms / 1000)
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`
 }
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms))
+const mayus = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t)
+
+/** Área 1 · La conversación: burbujas, lo último siempre a la vista y las respuestas ancladas abajo. */
+const Conversacion = memo(function Conversacion({ eventos, parcial, escribe, conectando, children }) {
+  const caja = useRef(null)
+  useEffect(() => {
+    const c = caja.current
+    if (c) c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' })
+  }, [eventos.length, parcial, escribe])
+  return (
+    <section className="flex min-h-[360px] flex-col overflow-hidden rounded-xl border border-line bg-white lg:min-h-0" data-area="llamada">
+      <ol ref={caja} className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto bg-[#f7f9fb] px-4 py-4" data-transcripcion aria-live="polite">
+        {eventos.map((e, i) =>
+          e.quien === 'Agente' ? (
+            <li key={i} className="animate-rise flex items-end gap-2">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] font-semibold text-white" aria-hidden>
+                S
+              </span>
+              <p className="max-w-[82%] rounded-2xl rounded-bl-md bg-brand px-4 py-2.5 text-[16px] leading-snug text-white shadow-[0_1px_2px_rgba(10,47,78,0.25)]">
+                <span className="sr-only">Sofía: </span>
+                {e.texto}
+              </p>
+            </li>
+          ) : e.quien === 'Socio' ? (
+            <li key={i} className="animate-rise flex justify-end">
+              <p className="max-w-[82%] rounded-2xl rounded-br-md border border-zinc-200 bg-white px-4 py-2.5 text-[16px] leading-snug text-ink shadow-[0_1px_2px_rgba(9,9,11,0.06)]">
+                <span className="sr-only">Socio: </span>
+                {e.texto}
+              </p>
+            </li>
+          ) : (
+            <li key={i} className="animate-rise flex justify-center">
+              <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-[12.5px] font-medium ${e.tipo === 'aviso' ? 'bg-amber-100 text-amber-900' : e.tipo === 'sistema' ? 'bg-emerald-100/80 text-emerald-800' : 'bg-zinc-200/70 text-zinc-600'}`}>
+                {e.tipo === 'sistema' && <Check size={12} strokeWidth={3} className="shrink-0" aria-hidden />} {e.texto}
+              </span>
+            </li>
+          ),
+        )}
+        {conectando && <li className="m-auto text-center text-[15px] text-muted">Conectando. Permita el micrófono si el navegador lo pide.</li>}
+        {escribe && (
+          <li className="flex items-end gap-2" data-escribiendo>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] font-semibold text-white" aria-hidden>
+              S
+            </span>
+            <span className="flex gap-1 rounded-2xl rounded-bl-md bg-brand/15 px-4 py-3.5" aria-label="Sofía responde">
+              <i className="typing-dot" />
+              <i className="typing-dot" style={{ animationDelay: '0.15s' }} />
+              <i className="typing-dot" style={{ animationDelay: '0.3s' }} />
+            </span>
+          </li>
+        )}
+        {parcial && (
+          <li className="flex justify-end">
+            <p className="max-w-[82%] rounded-2xl rounded-br-md border border-dashed border-zinc-300 px-4 py-2.5 text-[16px] leading-snug text-zinc-500">{parcial}</p>
+          </li>
+        )}
+      </ol>
+      {children}
+    </section>
+  )
+})
 
 /**
- * Llamada de cobranza preventiva en tres áreas coordinadas: la llamada, lo que entiende
+ * Llamada de cobranza preventiva en tres áreas coordinadas: la conversación, lo que entiende
  * el agente y lo que hace en el sistema. Con voz real cuando el equipo lo permite; si no,
  * una simulación guiada que siempre se rotula como tal.
  */
@@ -37,7 +101,8 @@ export default function CallTab({ visible }) {
   const [eventos, setEventos] = useState([])
   const [nuevos, setNuevos] = useState([]) // campos recién captados, para resaltarlos
   const [foco, setFoco] = useState(null) // bloque del sistema donde trabaja el agente
-  const [ahora, setAhora] = useState(0) // ms de llamada
+  const [inicioMs, setInicioMs] = useState(0)
+  const [duracion, setDuracion] = useState(null) // ms, fija al terminar
   const [habla, setHabla] = useState('escucha') // agente | socio | escucha
   const [silencio, setSilencio] = useState(false)
   const [simEtapa, setSimEtapa] = useState('saludo')
@@ -52,9 +117,12 @@ export default function CallTab({ visible }) {
   const corrida = useRef(0)
   const actividad = useRef(0)
   const temporizadores = useRef([])
-  const finLista = useRef(null)
 
   const luego = (fn, ms) => temporizadores.current.push(setTimeout(fn, ms))
+  const empezarReloj = () => {
+    inicio.current = Date.now()
+    setInicioMs(inicio.current)
+  }
   const registrar = useCallback((quien, texto, tipo = 'voz') => {
     const e = { t: inicio.current ? Date.now() - inicio.current : 0, quien, texto, tipo }
     evRef.current = [...evRef.current, e]
@@ -66,15 +134,35 @@ export default function CallTab({ visible }) {
     setNuevos((n) => [...new Set([...n, ...claves])])
     luego(() => setNuevos((n) => n.filter((k) => !claves.includes(k))), 3200)
   }
+  const enfocar = (bloque) => {
+    setFoco(bloque)
+    luego(() => setFoco((f) => (f === bloque ? null : f)), 2600)
+  }
   const flujo = (n, extra) => emitir('llamada', { n, vivo: modoRef.current === 'real', ...extra })
 
-  /** Lo que el socio dijo (reconocido por voz o elegido en la simulación) actualiza lo que el agente entiende. */
+  /**
+   * Lo que el socio dijo (reconocido por voz o elegido en la simulación) actualiza lo que el
+   * agente entiende y el estado del acuerdo. Proponer una fecha o confirmarla nunca registra nada.
+   */
   const escucharSocio = (texto) => {
     registrar('Socio', texto)
     const r = entender(entRef.current, texto, caso)
     entRef.current = r.ent
     setEnt(r.ent)
-    resaltar(r.cambios.map((k) => (k === 'titular' ? 'identidad' : k)))
+    const claves = r.cambios.map((k) => (k === 'titular' ? 'identidad' : k))
+    const antes = sisRef.current
+    const despues = oir(antes, texto, caso)
+    if (despues !== antes) {
+      sisRef.current = despues
+      setSis(despues)
+      const a = despues.acuerdo
+      if (a.estado === 'propuesto') {
+        claves.push('fecha', 'monto')
+        registrar('Sistema', `Fecha propuesta: ${a.fecha}. Todavía no es un compromiso`, 'estado')
+      } else if (CAMBIO_ACUERDO[a.estado]) registrar('Sistema', CAMBIO_ACUERDO[a.estado], 'estado')
+      enfocar('compromiso')
+    }
+    resaltar([...new Set(claves)])
   }
 
   /** Una herramienta del agente actúa sobre el sistema simulado. Devuelve el resultado para el agente. */
@@ -89,10 +177,10 @@ export default function CallTab({ visible }) {
       resaltar(['motivo'])
     }
     if (r.sis.identidad !== antes.identidad) resaltar(['identidad'])
+    if (r.sis.acuerdo && r.sis.acuerdo.fecha !== antes.acuerdo?.fecha) resaltar(['fecha', 'monto'])
     registrar('Sistema', r.evento, r.rechazo ? 'aviso' : 'sistema')
     if (!r.rechazo) {
-      setFoco(BLOQUE[nombre])
-      luego(() => setFoco((f) => (f === BLOQUE[nombre] ? null : f)), 2600)
+      enfocar(BLOQUE[nombre])
       flujo(ETAPA[nombre] ?? 1, { tipo: 'herramienta', nombre, texto: r.evento })
     }
     return r.resultado
@@ -102,11 +190,11 @@ export default function CallTab({ visible }) {
     onToolCall: herramienta,
     onEvent: (tipo, d) => {
       if (tipo === 'connected') {
-        inicio.current = Date.now()
+        empezarReloj()
         registrar('Llamada', 'Conectada: micrófono y voz reales', 'estado')
       } else if (tipo === 'user') escucharSocio(d.text)
       else if (tipo === 'agent') registrar('Agente', d.text)
-      else if (tipo === 'interrupted') registrar('Llamada', 'El socio interrumpió al agente', 'estado')
+      else if (tipo === 'interrupted') registrar('Llamada', 'El socio interrumpió a Sofía', 'estado')
       else if (tipo === 'error') registrar('Llamada', d.text, 'aviso')
     },
   })
@@ -122,12 +210,13 @@ export default function CallTab({ visible }) {
     sisRef.current = SISTEMA_INICIAL
     evRef.current = []
     inicio.current = 0
+    setInicioMs(0)
+    setDuracion(null)
     setEnt(ENTENDIDO_INICIAL)
     setSis(SISTEMA_INICIAL)
     setEventos([])
     setNuevos([])
     setFoco(null)
-    setAhora(0)
     setResumen(null)
     setSilencio(false)
     setHabla('escucha')
@@ -137,8 +226,15 @@ export default function CallTab({ visible }) {
 
   const terminar = (motivo) => {
     if (motivo) registrar('Llamada', motivo, 'estado')
+    // Una propuesta que el socio no confirmó queda cancelada: al colgar nunca se registra sola.
+    const final = cerrarLlamada(sisRef.current)
+    if (final !== sisRef.current) {
+      sisRef.current = final
+      setSis(final)
+      registrar('Sistema', 'La propuesta no se confirmó: no se registró', 'aviso')
+    }
     const dur = inicio.current ? Date.now() - inicio.current : 0
-    setAhora(dur)
+    setDuracion(dur)
     setResumen(
       resumir({
         sis: sisRef.current,
@@ -169,7 +265,7 @@ export default function CallTab({ visible }) {
     modoRef.current = 'sim'
     setModo('sim')
     setFase('llamada')
-    inicio.current = Date.now()
+    empezarReloj()
     emitir('llamada', { tipo: 'inicio', n: 0 })
     flujo(1, { tipo: 'etapa', texto: 'Simulación guiada iniciada: sin voz real' })
     registrar('Llamada', 'Simulación guiada: sin voz real', 'estado')
@@ -189,7 +285,7 @@ export default function CallTab({ visible }) {
     const { pasos, siguiente } = turno(simEtapa, texto, sisRef.current, caso, entRef.current.motivo)
     setHabla('agente')
     for (const p of pasos) {
-      await pausa(p.herramienta ? 900 : 800)
+      await pausa(p.herramienta ? 1000 : 850)
       if (corrida.current !== mia) return
       if (p.herramienta) herramienta(p.herramienta, p.args)
       else registrar('Agente', p.agente)
@@ -198,7 +294,7 @@ export default function CallTab({ visible }) {
     setSimEtapa(siguiente)
     setSimOcupado(false)
     if (siguiente === 'fin') {
-      await pausa(900)
+      await pausa(1100)
       if (corrida.current === mia) terminar('Simulación terminada')
     }
   }
@@ -234,12 +330,10 @@ export default function CallTab({ visible }) {
     }
   }, [status]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Reloj, quién habla (por nivel real de audio) y silencio prolongado.
+  // Quién habla (por nivel real de audio) y silencio prolongado. Solo cambia el estado cuando cambia el valor.
   useEffect(() => {
-    if (fase !== 'llamada') return
+    if (fase !== 'llamada' || modo !== 'real' || !viva) return
     const id = setInterval(() => {
-      if (inicio.current) setAhora(Date.now() - inicio.current)
-      if (modoRef.current !== 'real' || !viva) return
       const l = voz.levels()
       const socio = !voz.muted && l.mic > 0.07
       if (socio || voz.agentSpeaking || l.out > 0.02) actividad.current = Date.now()
@@ -247,12 +341,7 @@ export default function CallTab({ visible }) {
       setSilencio(Date.now() - actividad.current > 12000)
     }, 150)
     return () => clearInterval(id)
-  }, [fase, viva, voz.agentSpeaking, voz.muted]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    const box = finLista.current?.parentElement
-    if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })
-  }, [eventos.length, voz.partial])
+  }, [fase, modo, viva, voz.agentSpeaking, voz.muted]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Si el presentador cambia de sección, la llamada se cuelga: no queda un micrófono abierto.
   useEffect(() => {
@@ -263,8 +352,9 @@ export default function CallTab({ visible }) {
   useEffect(() => () => temporizadores.current.forEach(clearTimeout), [])
 
   // Estado del flujo de agentes, derivado de lo que realmente pasó.
-  const cerrado = sis.acuerdo || sis.derivado || sis.pago || sis.identidad === 'equivocado'
-  const etapa = cerrado ? 3 : sis.historial ? 2 : 1
+  const a = sis.acuerdo
+  const cerrado = a?.estado === 'registrado' || sis.derivado || sis.pago || sis.identidad === 'equivocado'
+  const etapa = cerrado || (a && a.estado !== 'propuesto') ? 3 : sis.historial ? 2 : 1
   const faseFlujo = fase === 'previa' ? 'idle' : fase === 'llamada' ? 'running' : sis.derivado ? 'awaiting' : 'done'
   const estadoLinea =
     fase === 'previa'
@@ -273,79 +363,91 @@ export default function CallTab({ visible }) {
         ? 'Llamada terminada'
         : modo === 'sim'
           ? simOcupado
-            ? 'El agente responde'
-            : 'Elija qué responde el socio'
+            ? 'Sofía responde'
+            : 'Su turno: elija qué responde el socio'
           : conectando
             ? 'Conectando la llamada…'
             : voz.muted
               ? 'Micrófono silenciado'
               : habla === 'agente'
-                ? 'El agente está hablando'
+                ? 'Sofía está hablando'
                 : habla === 'socio'
                   ? 'Usted está hablando'
-                  : 'El agente le escucha'
+                  : 'Sofía le escucha'
   useEffect(() => {
     report('llamada', { phase: faseFlujo, stage: faseFlujo === 'idle' ? 0 : etapa, status: estadoLinea })
     if (fase === 'fin') flujo(etapa, { tipo: faseFlujo === 'done' ? 'fin' : 'aprobacion', texto: 'Llamada terminada' })
   }, [faseFlujo, etapa]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const identidad =
-    sis.identidad === 'verificada'
-      ? 'Verificada con su año de nacimiento'
-      : sis.identidad === 'equivocado' || ent.titular === 'no'
-        ? 'No es el socio: no se comparte información'
-        : sis.identidad === 'fallida'
-          ? 'No se pudo verificar'
-          : ent.titular === 'si'
-            ? 'Dice ser el socio. Falta verificar'
-            : null
-  const pendiente = fase === 'previa' ? [] : faltantes(sis, ent)
-  const filas = [
-    ['identidad', 'Confirmación de identidad', identidad, sis.identidad === 'verificada' ? 'ok' : sis.identidad === 'pendiente' ? null : 'alerta'],
-    ['motivo', 'Motivo del atraso', ent.motivo],
-    ['fecha', 'Fecha de pago propuesta', ent.fecha?.texto, ent.fecha && sis.historial ? (ent.fecha.dentro ? 'ok' : 'alerta') : null, ent.fecha && sis.historial ? (ent.fecha.dentro ? 'Dentro de la regla' : 'Fuera de la regla') : null],
-    ['monto', 'Monto propuesto', ent.monto?.texto, ent.monto?.parcial ? 'alerta' : null, ent.monto?.parcial ? 'Pago parcial: lo decide un asesor' : null],
-    ['preguntas', 'Preguntas del socio', ent.preguntas.length ? ent.preguntas.join(' · ') : null],
-    ['ayuda', 'Ayuda solicitada', ent.ayuda, ent.ayuda ? 'alerta' : null],
-  ]
+  // Lo que entendió el agente: una sola fuente (el estado de la conversación) para cada dato.
+  const filas = useMemo(() => {
+    const identidad =
+      sis.identidad === 'verificada'
+        ? 'Verificada con su año de nacimiento'
+        : sis.identidad === 'equivocado' || ent.titular === 'no'
+          ? 'No es el socio: no se comparte información'
+          : sis.identidad === 'fallida'
+            ? 'No se pudo verificar'
+            : ent.titular === 'si'
+              ? 'Dice ser el socio. Falta verificar'
+              : null
+    const ac = sis.acuerdo
+    const fecha = ac?.fecha ?? ent.fecha?.texto
+    const dentro = ac ? ac.dentro : ent.fecha?.dentro
+    const monto = montoActual(sis, ent, caso)
+    return [
+      { k: 'identidad', label: 'Identidad', v: identidad, tono: sis.identidad === 'verificada' ? 'ok' : 'alerta', nota: null },
+      { k: 'motivo', label: 'Motivo del atraso', v: ent.motivo },
+      { k: 'fecha', label: ac?.estado === 'registrado' ? 'Fecha de pago acordada' : 'Fecha de pago propuesta', v: mayus(fecha), corrige: true, tono: dentro ? 'ok' : 'alerta', nota: fecha && sis.historial ? (dentro ? 'Dentro de la regla' : 'Fuera de la regla: la decide un asesor') : null },
+      { k: 'monto', label: 'Monto', v: monto?.texto, corrige: true, tono: 'alerta', nota: monto?.parcial ? 'Pago parcial: lo decide un asesor' : null },
+      { k: 'preguntas', label: 'Preguntas del socio', v: ent.preguntas.length ? ent.preguntas.join(' · ') : null },
+      { k: 'ayuda', label: 'Ayuda solicitada', v: ent.ayuda, tono: 'alerta' },
+    ]
+  }, [sis, ent, caso])
+  const pendiente = useMemo(() => faltantes(sis, ent), [sis, ent])
 
   const real = modo === 'real'
   const enLlamada = fase === 'llamada'
+  const leerNiveles = real && viva ? voz.levels : null
 
-  return (
-    <div className="space-y-4" data-llamada={fase} data-modo={modo ?? 'ninguno'}>
-      <PageHeader
-        compacto={fase !== 'previa'}
-        title="Llamada en vivo con el agente"
-        description="Cobranza preventiva por teléfono: el agente llama, escucha y actúa en el sistema mientras conversa."
-        right={
-          modo === 'sim' ? (
-            <Pill tone="amber" icon={PlayCircle}>
-              Simulación guiada · sin voz real
-            </Pill>
-          ) : modo === 'real' ? (
-            <Pill tone="green" icon={Mic}>
-              Voz real
-            </Pill>
-          ) : null
-        }
-      />
-
-      {error && modo !== 'sim' && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-900" data-aviso-error>
+  const avisoError = error && modo !== 'sim' && (
+    <div role="alert" className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-900" data-aviso-error>
           <p className="flex min-w-0 items-start gap-2">
             <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden />
             <span>
               {error} {fase !== 'llamada' && 'Puede volver a intentar o continuar con la simulación guiada.'}
             </span>
           </p>
-          {fase === 'previa' && (
-            <button type="button" onClick={simular} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 text-[14px] font-semibold text-amber-900 hover:bg-amber-100">
-              <PlayCircle size={15} aria-hidden /> Usar simulación guiada
-            </button>
-          )}
-        </div>
+      {fase === 'previa' && (
+        <button type="button" onClick={simular} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 text-[14px] font-semibold text-amber-900 hover:bg-amber-100">
+          <PlayCircle size={15} aria-hidden /> Usar simulación guiada
+        </button>
       )}
+    </div>
+  )
+
+  return (
+    <div className="space-y-4" data-llamada={fase} data-modo={modo ?? 'ninguno'}>
+      {!enLlamada && (
+        <PageHeader
+          compacto={fase !== 'previa'}
+          title="Llamada en vivo con el agente"
+          description="Cobranza preventiva por teléfono: el agente llama, escucha y actúa en el sistema mientras conversa."
+          right={
+            modo === 'sim' ? (
+              <Pill tone="amber" icon={PlayCircle}>
+                Simulación guiada · sin voz real
+              </Pill>
+            ) : modo === 'real' ? (
+              <Pill tone="green" icon={Mic}>
+                Voz real
+              </Pill>
+            ) : null
+          }
+        />
+      )}
+
+      {!enLlamada && avisoError}
 
       {fase === 'previa' && (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
@@ -355,24 +457,25 @@ export default function CallTab({ visible }) {
             </p>
             <h2 className="mt-2 text-[22px] font-semibold leading-tight text-ink">Usted es {caso.socio}, socio de la Cooperativa.</h2>
             <p className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-zinc-700">
-              Tiene una cuota de <span className="num font-semibold text-ink">{fmtUSD(caso.cuota, true)}</span> vencida hace {caso.diasMora} días. El agente le llamará, confirmará que habla con usted y buscará una fecha de pago.
+              Tiene una cuota de <span className="num font-semibold text-ink">{fmtUSD(caso.cuota, true)}</span> vencida hace {caso.diasMora} días. Sofía le llamará, confirmará que habla con usted y buscará una fecha de pago.
             </p>
             <ul className="mt-3 space-y-1.5 text-[15.5px] leading-snug text-zinc-700">
               <li>
                 Cuando le pida su año de nacimiento, diga <span className="font-semibold text-ink">{caso.anioTexto}</span>.
               </li>
               <li>Conteste como en una llamada normal. Puede interrumpir o corregirse.</li>
+              <li>Proponer una fecha no la registra: Sofía le pedirá que la confirme.</li>
             </ul>
             <p className="mt-4 text-[13.5px] font-medium text-muted">Frases para probar</p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
-              {['El viernes sí puedo pagar.', 'Perdón, mejor el lunes.', 'Solo puedo pagar la mitad.', '¿Puedo hablar con una persona?', 'Ya realicé el pago ayer.', 'No soy la persona que busca.'].map((f) => (
+              {['El viernes sí puedo pagar.', 'Sí, confirmo el acuerdo.', 'Quisiera cambiar la fecha.', 'Solo puedo pagar la mitad.', 'Necesito hablar con un asesor.', 'Ya realicé el pago ayer.', 'No soy la persona que busca.'].map((f) => (
                 <li key={f} className="rounded-full border border-line bg-subtle px-3 py-1 text-[14px] text-zinc-700">
                   «{f}»
                 </li>
               ))}
             </ul>
             <p className="mt-4 flex items-center gap-1.5 text-[13.5px] text-muted">
-              <Headphones size={14} aria-hidden /> Mejor con audífonos, para que el agente no se escuche a sí mismo.
+              <Headphones size={14} aria-hidden /> Mejor con audífonos, para que Sofía no se escuche a sí misma.
             </p>
           </Card>
 
@@ -400,27 +503,6 @@ export default function CallTab({ visible }) {
         </div>
       )}
 
-      {fase !== 'previa' && (
-        <>
-          <Card className="sticky top-[var(--barra,0px)] z-20" data-demo-llamada>
-            <div className="flex items-start gap-2 px-2 pt-1">
-              <div className="min-w-0 flex-1">
-                <Orquesta demo="llamada" etapas={['Conversación', 'Historial y regla', 'Registro']} />
-              </div>
-              <button type="button" onClick={toggleTecnico} aria-expanded={tecnico} className="mt-2 inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[13.5px] font-medium text-muted transition-colors hover:bg-subtle hover:text-ink">
-                Detalle <ChevronDown size={14} className={`transition-transform duration-200 ${tecnico ? 'rotate-180' : ''}`} aria-hidden />
-              </button>
-            </div>
-            {tecnico && (
-              <div className="max-h-[40dvh] space-y-3 overflow-y-auto rounded-b-xl border-t border-line bg-subtle/60 px-3 py-2.5">
-                <Ficha demo="llamada" />
-                <LineaTecnica demo="llamada" />
-              </div>
-            )}
-          </Card>
-        </>
-      )}
-
       {fase === 'fin' && resumen && (
         <>
           <ResumenLlamada resumen={resumen} eventos={eventos} simulada={!real} />
@@ -435,146 +517,104 @@ export default function CallTab({ visible }) {
         </>
       )}
 
-      {fase !== 'previa' && (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,330px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,290px)_minmax(0,350px)]">
-          {/* Área 1 · La llamada */}
-          <div className="min-w-0" data-area="llamada">
-            <StepTitle n="1">Llamada en curso</StepTitle>
-            <Card className="overflow-hidden">
-              <div className="bg-[#0a2f4e] px-4 pb-3 pt-3.5 text-white">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-[17px] font-semibold">{caso.socio}</p>
-                    <p className="text-[13.5px] text-white/70">Sofía, asistente virtual de la Cooperativa</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="num text-[22px] font-semibold leading-none" data-duracion>
-                      {reloj(ahora)}
-                    </p>
-                    <p className="mt-1 flex items-center justify-end gap-1.5 text-[12.5px] text-white/75" data-conexion>
-                      <span className={`h-1.5 w-1.5 rounded-full ${!enLlamada ? 'bg-white/40' : !real ? 'bg-amber-400' : viva ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                      {!enLlamada ? 'Finalizada' : !real ? 'Simulación' : viva ? 'Conectada' : 'Conectando'}
-                    </p>
-                  </div>
+      {enLlamada && (
+        <div className="flex flex-col gap-3 lg:h-[calc(100dvh-var(--barra,0px)-var(--margen,32px))] lg:min-h-[430px]" data-llamada-area>
+          {avisoError}
+          {/* Cabecera compacta de la llamada */}
+          <header className="relative z-20 shrink-0 rounded-xl bg-[#0a2f4e] text-white" data-cabecera-llamada>
+            <div className="flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15 text-[15px] font-semibold" aria-hidden>
+                  S
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[16px] font-semibold leading-tight">Sofía, asistente virtual</p>
+                  <p className="truncate text-[13px] leading-tight text-white/70">Llamada a {caso.socio}</p>
                 </div>
-                <div className="mt-2 rounded-lg bg-white px-2 py-1">
-                  <Onda leer={real && viva ? voz.levels : null} silenciado={voz.muted} />
-                </div>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <p className="flex min-w-0 items-center gap-2 text-[14.5px] font-medium" aria-live="polite" data-estado-llamada={enLlamada ? habla : 'fin'}>
-                    {real && enLlamada && <span className={`h-2 w-2 shrink-0 rounded-full ${habla === 'agente' ? 'bg-[#7db8ea]' : habla === 'socio' ? 'bg-emerald-400' : 'bg-white/40'}`} />}
-                    {estadoLinea}
-                  </p>
-                  {enLlamada && (
-                    <div className="flex shrink-0 gap-2">
-                      {real && (
-                        <button type="button" onClick={() => voz.setMuted(!voz.muted)} disabled={!viva} aria-pressed={voz.muted} className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors disabled:opacity-40 ${voz.muted ? 'bg-white text-[#0a2f4e]' : 'bg-white/15 text-white hover:bg-white/25'}`} data-accion="silenciar">
-                          {voz.muted ? <MicOff size={15} aria-hidden /> : <Mic size={15} aria-hidden />} {voz.muted ? 'Activar micrófono' : 'Silenciar'}
-                        </button>
-                      )}
-                      <button type="button" onClick={colgar} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-red-600 px-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-red-700" data-accion="colgar">
-                        <PhoneOff size={15} aria-hidden /> Colgar
-                      </button>
-                    </div>
-                  )}
-                </div>
-                {!real && <p className="mt-1.5 text-[12.5px] text-amber-200">Simulación guiada: no hay audio, por eso la onda está plana.</p>}
-                {real && enLlamada && <p className="mt-1.5 text-[12.5px] text-white/60">Onda: azul, voz del agente; verde, su micrófono.</p>}
               </div>
 
-              {real && silencio && enLlamada && (
-                <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-[14px] text-amber-900" data-aviso-silencio>
-                  {voz.muted ? 'Tiene el micrófono silenciado. Actívelo para seguir.' : 'No se escucha su voz. Hable más cerca del micrófono o revise que esté activo.'}
+              <p className="flex min-w-0 items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[14px] font-medium" aria-live="polite" data-estado-llamada={habla}>
+                <span className={`h-2 w-2 shrink-0 rounded-full ${!real ? 'bg-amber-400' : !viva ? 'animate-pulse-dot bg-amber-400' : habla === 'agente' ? 'bg-[#7db8ea]' : habla === 'socio' ? 'bg-emerald-400' : 'bg-white/50'}`} />
+                <span className="truncate">{estadoLinea}</span>
+              </p>
+
+              {real ? (
+                <div className="flex min-w-0 flex-1 basis-[150px] items-center gap-2" title="Azul: voz de Sofía. Verde: su micrófono.">
+                  <Onda leer={leerNiveles} silenciado={voz.muted} className="h-9 max-w-[280px]" fondo="rgba(255,255,255,0.22)" agente="#7db8ea" socio="#34d399" />
+                  <span className="hidden shrink-0 text-[12.5px] text-white/65 2xl:inline">Voz real</span>
+                </div>
+              ) : (
+                <p className="flex min-w-0 flex-1 basis-[150px] items-center gap-2 text-[13.5px] font-medium text-amber-200" data-indicador="guiada">
+                  <PlayCircle size={15} className="shrink-0" aria-hidden />
+                  <span className="truncate">Conversación guiada · sin audio</span>
                 </p>
               )}
 
-              <ol className="no-scrollbar flex h-[clamp(150px,calc(100dvh-560px),440px)] flex-col gap-2 overflow-y-auto px-4 py-3" data-transcripcion>
-                {eventos.map((e, i) =>
-                  e.quien === 'Agente' || e.quien === 'Socio' ? (
-                    <li key={i} className={`animate-rise flex ${e.quien === 'Socio' ? 'justify-end' : ''}`}>
-                      <div className={`max-w-[86%] rounded-2xl px-3.5 py-2 text-[15.5px] leading-snug ${e.quien === 'Agente' ? 'rounded-tl-sm bg-brand text-white' : 'rounded-tr-sm border border-zinc-200 bg-white text-ink'}`}>
-                        <p className={`mb-0.5 text-[12px] font-medium ${e.quien === 'Agente' ? 'text-white/70' : 'text-muted'}`}>{e.quien === 'Agente' ? 'Sofía (agente)' : 'Usted (socio)'}</p>
-                        {e.texto}
-                      </div>
-                    </li>
-                  ) : (
-                    <li key={i} className="animate-rise flex justify-center">
-                      <span className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[13px] font-medium ${e.tipo === 'aviso' ? 'border-amber-200 bg-amber-50 text-amber-900' : e.tipo === 'sistema' ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800' : 'border-line bg-subtle text-muted'}`}>
-                        {e.tipo === 'sistema' && <Check size={13} strokeWidth={2.5} className="shrink-0" aria-hidden />} {e.texto}
-                      </span>
-                    </li>
-                  ),
+              <p className="shrink-0 text-[20px] font-semibold leading-none">
+                <Reloj inicio={inicioMs} fijo={duracion} />
+              </p>
+              <div className="flex shrink-0 gap-2">
+                {real && (
+                  <button type="button" onClick={() => voz.setMuted(!voz.muted)} disabled={!viva} aria-pressed={voz.muted} className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors disabled:opacity-40 ${voz.muted ? 'bg-white text-[#0a2f4e]' : 'bg-white/15 text-white hover:bg-white/25'}`} data-accion="silenciar">
+                    {voz.muted ? <MicOff size={15} aria-hidden /> : <Mic size={15} aria-hidden />} {voz.muted ? 'Activar micrófono' : 'Silenciar'}
+                  </button>
                 )}
-                {real && conectando && <li className="m-auto text-center text-[15px] text-muted">Conectando. Permita el micrófono si el navegador lo pide.</li>}
-                {real && voz.partial && (
-                  <li className="flex justify-end">
-                    <div className="max-w-[86%] rounded-2xl rounded-tr-sm border border-dashed border-zinc-300 px-3.5 py-2 text-[15.5px] leading-snug text-zinc-500">{voz.partial}</div>
+                <button type="button" onClick={colgar} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-red-600 px-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-red-700" data-accion="colgar">
+                  <PhoneOff size={15} aria-hidden /> Colgar
+                </button>
+                <button type="button" onClick={toggleTecnico} aria-expanded={tecnico} className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13.5px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white" data-accion-detalle>
+                  Detalle <ChevronDown size={14} className={`transition-transform duration-200 ${tecnico ? 'rotate-180' : ''}`} aria-hidden />
+                </button>
+              </div>
+            </div>
+            {/* Agentes que intervienen: una sola línea para no competir con la conversación. */}
+            <ol className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-b-xl bg-white/[0.07] px-4 py-1.5 text-[12.5px]" data-agentes-llamada aria-label="Agentes que intervienen">
+              {AGENTES_LLAMADA.map((t, i) => {
+                const estado = i === 0 || i + 1 === etapa ? 'activo' : i + 1 < etapa ? 'hecho' : 'espera'
+                return (
+                  <li key={t} data-estado={estado} className={`flex items-center gap-1.5 ${estado === 'espera' ? 'text-white/45' : 'text-white/90'}`}>
+                    <span className={`grid h-3.5 w-3.5 place-items-center rounded-full ${estado === 'hecho' ? 'bg-emerald-400 text-[#0a2f4e]' : estado === 'activo' ? 'bg-[#7db8ea]' : 'border border-white/40'}`}>{estado === 'hecho' && <Check size={10} strokeWidth={3.5} aria-hidden />}</span>
+                    {t}
                   </li>
-                )}
-                <li ref={finLista} aria-hidden />
-              </ol>
+                )
+              })}
+            </ol>
+            {tecnico && (
+              <div className="absolute right-0 top-full z-30 mt-2 max-h-[52dvh] w-[min(760px,100%)] space-y-3 overflow-y-auto rounded-xl border border-line bg-white p-3 text-ink shadow-[0_24px_48px_-20px_rgba(10,47,78,0.45)]" data-detalle-llamada>
+                <Ficha demo="llamada" />
+                <LineaTecnica demo="llamada" />
+                <p className="text-[12.5px] leading-snug text-muted">Los datos captados se extraen en el navegador del texto reconocido y de los argumentos de las herramientas que llama el agente.</p>
+              </div>
+            )}
+          </header>
 
-              {modo === 'sim' && enLlamada && (
-                <div className="border-t border-line bg-subtle px-4 py-3" data-opciones>
-                  <p className="text-[13px] font-medium text-muted">{simOcupado ? 'El agente responde…' : 'El socio responde:'}</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {real && silencio && (
+            <p role="status" className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-[14px] text-amber-900" data-aviso-silencio>
+              {voz.muted ? 'Tiene el micrófono silenciado. Actívelo para seguir.' : 'No se escucha su voz. Hable más cerca del micrófono o revise que esté activo.'}
+            </p>
+          )}
+
+          <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,45fr)_minmax(0,25fr)_minmax(0,30fr)]">
+            <Conversacion eventos={eventos} parcial={real ? voz.partial : ''} escribe={modo === 'sim' && simOcupado} conectando={real && conectando}>
+              {modo === 'sim' ? (
+                <div className="shrink-0 border-t border-line bg-white px-4 py-3" data-opciones>
+                  <p className="text-[13px] font-medium text-muted">{simOcupado ? 'Sofía responde…' : 'El socio responde:'}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
                     {opciones(simEtapa, sis).map((o) => (
-                      <button key={o} type="button" disabled={simOcupado} onClick={() => responderSim(o)} className="rounded-full border border-line bg-white px-3.5 py-1.5 text-left text-[15px] font-medium text-ink transition-colors hover:border-brand hover:bg-brand-tint disabled:opacity-40">
+                      <button key={o} type="button" disabled={simOcupado} onClick={() => responderSim(o)} className="rounded-full border border-brand/40 bg-white px-4 py-2 text-left text-[15.5px] font-medium text-ink transition-colors hover:border-brand hover:bg-brand-tint disabled:opacity-40">
                         {o}
                       </button>
                     ))}
                   </div>
                 </div>
+              ) : (
+                <p className="shrink-0 border-t border-line px-4 py-2.5 text-[13.5px] leading-snug text-muted">Si Sofía entendió mal, corríjala de palabra. Para registrar un acuerdo le pedirá su confirmación: responda «sí, confirmo».</p>
               )}
-              {real && enLlamada && <p className="border-t border-line px-4 py-2 text-[13px] text-muted">Si el agente entendió mal, corríjalo de palabra: toma lo último que usted diga.</p>}
-            </Card>
-          </div>
+            </Conversacion>
 
-          {/* Área 2 · Lo que entiende el agente */}
-          <div className="min-w-0" data-area="entiende">
-            <StepTitle n="2">Lo que entiende el agente</StepTitle>
-            <Card>
-              <dl>
-                {filas.map(([k, label, v, tono, nota]) => {
-                  const nuevo = nuevos.includes(k)
-                  return (
-                    <div key={k} data-campo={k} data-nuevo={nuevo || undefined} className={`border-b border-zinc-100 px-4 py-2.5 transition-colors duration-500 ${nuevo ? 'bg-[#fff6dc]' : ''}`}>
-                      <dt className="flex items-center justify-between gap-2 text-[13px] font-medium text-muted">
-                        {label}
-                        {nuevo && <span className="rounded bg-[#e0a81b] px-1.5 py-[1px] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#3b2c00]">Nuevo</span>}
-                      </dt>
-                      <dd key={String(v)} className={`mt-0.5 text-[15px] leading-snug ${v ? 'animate-rise font-medium text-ink' : 'text-zinc-300'}`}>
-                        {v || 'Pendiente'}
-                      </dd>
-                      {nota && <p className={`mt-0.5 text-[13px] font-medium ${tono === 'ok' ? 'text-emerald-700' : 'text-amber-700'}`}>{nota}</p>}
-                    </div>
-                  )
-                })}
-                <div className="px-4 py-2.5" data-campo="pendiente">
-                  <dt className="text-[13px] font-medium text-muted">Información pendiente</dt>
-                  <dd className="mt-1 flex flex-wrap gap-1.5">
-                    {pendiente.length ? (
-                      pendiente.map((p) => (
-                        <span key={p} className="rounded-full border border-line px-2.5 py-0.5 text-[13.5px] text-zinc-700">
-                          {p}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="flex items-center gap-1.5 text-[14.5px] font-medium text-emerald-700">
-                        <Check size={14} strokeWidth={2.5} aria-hidden /> Nada pendiente
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              </dl>
-            </Card>
-            {tecnico && <p className="mt-2 text-[12.5px] leading-snug text-muted">Vista técnica: estos campos se extraen en el navegador del texto reconocido y de los argumentos de las herramientas que llama el agente.</p>}
-          </div>
+            <Entendido filas={filas} nuevos={nuevos} acuerdo={a} pendiente={pendiente} activa />
 
-          {/* Área 3 · Acciones en el sistema */}
-          <div className="min-w-0 lg:col-span-2 xl:col-span-1" data-area="sistema">
-            <StepTitle n="3">Acciones en el sistema</StepTitle>
-            <SistemaCobranza sis={sis} ent={ent} caso={caso} foco={foco} />
+            <SistemaCobranza sis={sis} caso={caso} foco={foco} />
           </div>
         </div>
       )}

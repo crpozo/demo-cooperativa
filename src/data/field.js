@@ -46,7 +46,7 @@ export const VISITA = {
     { k: 'Ventas del mes (26 días)', v: '$3,640', nota: 'Ventas del mes: $140 diarios por 26 días de atención son $3,640.' },
     { k: 'Costo de la mercadería (45%)', v: '−$1,638', nota: 'Resta lo que cuesta reponer la mercadería vendida: $1,638.' },
     { k: 'Sueldos y gastos', v: '−$917', nota: 'Resta los sueldos de los 2 empleados y los gastos del local: $917.' },
-    { k: 'Le queda cada mes', v: '$1,085', total: true, nota: 'Al negocio le quedan $1,085 libres cada mes.' },
+    { k: 'Margen estimado del mes', v: '$1,085', valor: 1085, total: true, nota: 'Al negocio le quedarían unos $1,085 al mes. Es una estimación de la visita, no un ingreso verificado.' },
   ],
 }
 

@@ -1,6 +1,8 @@
 // Configuración del agente de voz (AssemblyAI Voice Agent API) para la llamada de cobranza preventiva.
 // Todo lo que el agente "sabe" del caso vive aquí: cámbialo sin tocar el resto del código.
 
+import { JORGE } from '../data/socios.js'
+
 export const VOICE_WS_URL = 'wss://agents.assemblyai.com/v1/ws'
 // "lola" es la voz en español de AssemblyAI.
 export const VOICE = 'lola'
@@ -14,25 +16,25 @@ const largo = (d) => d.toLocaleDateString('es-EC', { weekday: 'long', day: 'nume
 /** El caso de la demo. Las fechas se calculan desde hoy para que la llamada siempre sea coherente. */
 export function buildCaso(now = new Date()) {
   return {
-    socio: 'Jorge Luis Paredes',
+    socio: JORGE.nombre,
     // Dato de la verificación de identidad simulada: no es una credencial ni un dato bancario.
-    anioNacimiento: '1985',
-    anioTexto: 'mil novecientos ochenta y cinco',
-    operacion: 'MC-2025-0931',
-    cuota: 292.52,
-    cuotaTexto: 'doscientos noventa y dos dólares con cincuenta y dos centavos',
-    numeroCuota: '12 de 18',
-    diasMora: 8,
-    vencio: largo(new Date(now.getTime() - 8 * DIA)),
+    anioNacimiento: JORGE.anioNacimiento,
+    anioTexto: JORGE.anioTexto,
+    operacion: JORGE.operacion,
+    cuota: JORGE.cuota,
+    cuotaTexto: JORGE.cuotaTexto,
+    numeroCuota: JORGE.numeroCuota,
+    diasMora: JORGE.diasMora,
+    vencio: largo(new Date(now.getTime() - JORGE.diasMora * DIA)),
     hoy: largo(now),
-    limite: largo(new Date(now.getTime() + 7 * DIA)),
-    diasTolerancia: 7,
-    puntuales: 11,
-    politica: 'Socios con 10 o más cuotas puntuales pueden acordar hasta 7 días adicionales sin recargo por mora.',
+    limite: largo(new Date(now.getTime() + JORGE.diasTolerancia * DIA)),
+    diasTolerancia: JORGE.diasTolerancia,
+    puntuales: JORGE.cuotasPagadas,
+    politica: JORGE.politica,
   }
 }
 
-export const KEYTERMS = ['Jorge Luis Paredes', 'Cooperativa Politécnica', 'cuota', 'mora', 'recargo', 'acuerdo de pago', 'microcrédito', 'WhatsApp', 'quincena']
+export const KEYTERMS = [JORGE.nombre, 'Cooperativa Politécnica', 'cuota', 'mora', 'recargo', 'acuerdo de pago', 'microcrédito', 'WhatsApp', 'quincena']
 
 export const GREETING = 'Buenos días, le saluda Sofía, asistente virtual de la Cooperativa Politécnica. ¿Tengo el gusto de hablar con el señor Jorge Paredes?'
 
@@ -111,7 +113,11 @@ Verificación de identidad: cuando confirme que es él, pídele solo su año de 
 
 Con la identidad verificada, la herramienta te entrega los datos del crédito. Cuéntale con tacto que su cuota venció y pregúntale si tuvo algún inconveniente. Después pregúntale qué día podría pagar.
 
-Antes de aceptar cualquier fecha, llama a consultar_historial y usa solo la regla que devuelve. Si la fecha está dentro de la regla, resume fecha y monto, pide su confirmación verbal y solo entonces llama a registrar_acuerdo. Si después cambia la fecha, vuelve a llamar a registrar_acuerdo con la nueva.
+Antes de aceptar cualquier fecha, llama a consultar_historial y usa solo la regla que devuelve. Si la fecha está dentro de la regla, llama a proponer_acuerdo con esa fecha: eso solo prepara la propuesta, no la registra. Después lee al socio la fecha exacta y el monto y pregúntale: "¿Me confirma el acuerdo?". Espera su respuesta.
+
+Una fecha que el socio propone no es un compromiso. Llama a registrar_acuerdo únicamente después de que el socio diga claramente que sí confirma. Nunca digas que quedó registrado antes de que registrar_acuerdo lo confirme. Si registrar_acuerdo responde que falta la confirmación, vuelve a preguntarle.
+
+Si el socio quiere cambiar la fecha, antes o después de registrar, llama otra vez a proponer_acuerdo con la nueva fecha, léesela y pide de nuevo su confirmación antes de registrar_acuerdo. Si prefiere no comprometerse, no registres nada.
 
 Si pide más días de los permitidos, pagar solo una parte, refinanciar o hablar con una persona, no lo apruebes ni lo rechaces: llama a derivar_a_gestor y dile que un asesor le llamará mañana.
 
@@ -143,12 +149,25 @@ export const TOOLS = [
   },
   {
     type: 'function',
-    name: 'registrar_acuerdo',
-    description: 'Registra o actualiza el compromiso de pago en el sistema. Úsala solo cuando el socio aceptó una fecha dentro de la regla y ya consultaste el historial.',
+    name: 'proponer_acuerdo',
+    description: 'Prepara una propuesta de pago para una fecha dentro de la regla. NO la registra: devuelve las condiciones que debes leer al socio para pedirle su confirmación. Requiere haber consultado el historial.',
     parameters: {
       type: 'object',
       properties: {
-        fecha_pago: { type: 'string', description: "Fecha acordada, por ejemplo 'viernes 18 de diciembre'" },
+        fecha_pago: { type: 'string', description: "Fecha que propone el socio, por ejemplo 'viernes 18 de diciembre'" },
+        motivo: { type: 'string', description: 'Motivo del atraso, en pocas palabras' },
+      },
+      required: ['fecha_pago'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'registrar_acuerdo',
+    description: 'Registra o actualiza el compromiso de pago en el sistema. Úsala solo después de proponer_acuerdo y de que el socio haya dicho claramente que sí confirma. Si el socio aún no confirma, el sistema la rechaza.',
+    parameters: {
+      type: 'object',
+      properties: {
+        fecha_pago: { type: 'string', description: "Fecha que el socio confirmó, por ejemplo 'viernes 18 de diciembre'" },
         motivo: { type: 'string', description: 'Motivo del atraso, en pocas palabras' },
       },
       required: ['fecha_pago', 'motivo'],
