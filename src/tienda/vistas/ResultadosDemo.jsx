@@ -5,7 +5,8 @@ import { CAMPANA } from '../demo/escenario.js'
 import { millones, porcentaje, resultados } from '../demo/resultados.js'
 import { useTienda } from '../estado/TiendaContext.jsx'
 
-const C = { fondo: '#080A0D', panel: '#111418', superficie: '#171B21', borde: '#282D34', texto: '#F5F7FA', suave: '#A5AFBD', azul: '#438DDB', amarillo: '#F4B400', verde: '#A3E635', naranja: '#FF7849' }
+// Tema claro institucional: colores con contraste suficiente sobre blanco.
+const C = { fondo: '#F5F7FA', panel: '#FFFFFF', superficie: '#EEF2F6', borde: '#DCE3EA', texto: '#172B3A', suave: '#5B6B79', azul: '#2F6FB8', amarillo: '#D49B00', verde: '#4D8B12', naranja: '#E0622F', marca: '#073B63' }
 
 /** Cuenta desde cero al abrir el tablero, para que cada cifra se lea como un resultado. */
 function useDesdeCero(objetivo, ms = 1100) {
@@ -26,10 +27,10 @@ function useDesdeCero(objetivo, ms = 1100) {
 }
 
 const Panel = ({ titulo, children, className = '', accion, ...rest }) => (
-  <section className={`flex min-h-0 min-w-0 flex-col rounded-[14px] border p-4 2xl:p-5 ${className}`} style={{ background: C.panel, borderColor: C.borde }} {...rest}>
+  <section className={`flex min-h-0 min-w-0 flex-col rounded-[14px] border p-4 shadow-[0_1px_2px_rgba(8,43,73,0.04)] 2xl:p-5 ${className}`} style={{ background: C.panel, borderColor: C.borde }} {...rest}>
     {titulo && (
       <header className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[14.5px] font-semibold" style={{ color: C.suave }}>{titulo}</h2>
+        <h2 className="text-[14.5px] font-semibold" style={{ color: C.texto }}>{titulo}</h2>
         {accion}
       </header>
     )}
@@ -40,17 +41,17 @@ const Panel = ({ titulo, children, className = '', accion, ...rest }) => (
 function Kpi({ titulo, valor, detalle, color = C.texto, dataKpi }) {
   const v = useDesdeCero(valor)
   return (
-    <Panel titulo={titulo} data-kpi={dataKpi}>
-      <p className="num mt-auto pt-2 font-semibold leading-none tracking-tight" style={{ color, fontSize: 'clamp(38px, 3.4vw, 56px)' }}>{miles(v)}</p>
-      <p className="mt-2 text-[14px]" style={{ color: C.suave }}>{detalle}</p>
+    <Panel titulo={titulo} data-kpi={dataKpi} className="[@media(max-height:760px)]:py-3">
+      <p className="num mt-auto pt-1.5 font-semibold leading-none tracking-tight [@media(max-height:760px)]:!text-[36px]" style={{ color, fontSize: 'clamp(34px, 3vw, 52px)' }}>{miles(v)}</p>
+      <p className="mt-1.5 text-[14px]" style={{ color: C.suave }}>{detalle}</p>
     </Panel>
   )
 }
 
-function TooltipOscuro({ active, payload, label }) {
+function TooltipPanel({ active, payload, label }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border px-3 py-2 text-[13px]" style={{ background: C.superficie, borderColor: C.borde, color: C.texto }}>
+    <div className="rounded-lg border px-3 py-2 text-[13px] shadow-lg" style={{ background: C.panel, borderColor: C.borde, color: C.texto }}>
       <p className="font-semibold">{label}</p>
       {payload.map((p) => (
         <p key={p.dataKey} className="num mt-0.5" style={{ color: p.color }}>
@@ -95,7 +96,7 @@ function Medidor({ valor }) {
 }
 
 /**
- * Resultados: tablero ejecutivo oscuro. Cada cifra sale del conjunto determinista de
+ * Resultados: tablero ejecutivo en tema claro. Cada cifra sale del conjunto determinista de
  * demo/resultados.js; la solicitud de Andrés está incluida y nunca se cuenta dos veces.
  */
 export default function ResultadosDemo() {
@@ -106,7 +107,7 @@ export default function ResultadosDemo() {
   const ticks = r.actividad.filter((_, i) => i % 6 === 0).map((x) => x.etiqueta)
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-4 lg:h-[calc(100dvh-56px)] lg:px-6" style={{ background: C.fondo, color: C.texto }} data-vista="resultados">
+    <div className="flex flex-col gap-3 px-4 pb-4 pt-4 lg:h-[max(620px,calc(100dvh-56px))] lg:px-6" style={{ background: C.fondo, color: C.texto }} data-vista="resultados">
       <header className="flex flex-wrap items-end gap-x-6 gap-y-1">
         <div className="min-w-0">
           <p className="text-[13px] font-medium" style={{ color: C.suave }}>{CAMPANA.nombre} · Crédito vehicular</p>
@@ -118,7 +119,8 @@ export default function ResultadosDemo() {
         <span className="ml-auto rounded-full border px-3 py-1 text-[12.5px] font-semibold" style={{ borderColor: C.borde, color: C.suave }} data-simulados>Resultados simulados</span>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-rows-[minmax(118px,auto)_minmax(0,1.3fr)_minmax(0,1fr)]">
+      {/* Cada panel cabe en su fila: los gráficos se ajustan a la altura disponible y nada se encima. */}
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-rows-[auto_minmax(0,1.3fr)_minmax(0,1fr)]">
         {/* Indicadores principales */}
         <div className="grid gap-3 sm:grid-cols-3">
           <Kpi titulo="Mensajes enviados" valor={r.enviados} detalle="Socios contactados" dataKpi="enviados" />
@@ -136,13 +138,13 @@ export default function ResultadosDemo() {
               </span>
             }
           >
-            <div className="mt-2 min-h-[200px] flex-1">
+            <div className="mt-2 min-h-[160px] flex-1">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={r.actividad} margin={{ top: 8, right: 8, left: -6, bottom: 0 }}>
                   <CartesianGrid stroke={C.borde} strokeDasharray="0" vertical={false} />
                   <XAxis dataKey="etiqueta" ticks={ticks} tick={{ fill: C.suave, fontSize: 12 }} axisLine={{ stroke: C.borde }} tickLine={false} interval={0} />
                   <YAxis tick={{ fill: C.suave, fontSize: 12 }} axisLine={false} tickLine={false} width={48} tickFormatter={miles} />
-                  <Tooltip content={<TooltipOscuro />} cursor={{ stroke: C.suave, strokeDasharray: '3 3' }} />
+                  <Tooltip content={<TooltipPanel />} cursor={{ stroke: C.suave, strokeDasharray: '3 3' }} />
                   <Area type="monotone" dataKey="respuestas" stroke={C.azul} strokeWidth={2.2} fill={C.azul} fillOpacity={0.16} animationDuration={1200} />
                   <Area type="monotone" dataKey="solicitudes" stroke={C.amarillo} strokeWidth={2} fill="transparent" animationDuration={1400} />
                 </AreaChart>
@@ -151,13 +153,13 @@ export default function ResultadosDemo() {
           </Panel>
 
           <Panel titulo="Del mensaje a la solicitud" data-embudo>
-            <ul className="mt-3 flex flex-1 flex-col justify-between gap-1.5">
+            <ul className="mt-2.5 flex flex-1 flex-col justify-between gap-0.5">
               {r.embudo.map((e, i) => {
                 const fuerte = e.id === 'solicitudes' || e.id === 'derivadas'
                 return (
                   <li key={e.id} className="grid grid-cols-[minmax(120px,0.9fr)_minmax(0,1.4fr)_64px] items-center gap-3" data-etapa={e.id}>
                     <span className="truncate text-[13.5px]" style={{ color: fuerte ? C.texto : C.suave }}>{e.nombre}</span>
-                    <span className="h-3.5 overflow-hidden rounded-[4px]" style={{ background: C.superficie }}>
+                    <span className="h-3 overflow-hidden rounded-[4px]" style={{ background: C.superficie }}>
                       <span className="emb-barra block h-full rounded-[4px]" style={{ width: `${Math.max(1.5, (e.n / max) * 100)}%`, background: fuerte ? C.verde : C.azul, animationDelay: `${i * 70}ms` }} />
                     </span>
                     <span className="num text-right text-[14.5px] font-semibold">{miles(e.n)}</span>
@@ -170,14 +172,14 @@ export default function ResultadosDemo() {
 
         <div className="grid min-h-0 gap-3 sm:grid-cols-3">
           <Panel titulo="Financiamiento potencial" data-potencial>
-            <p className="num mt-auto font-semibold leading-none tracking-tight" style={{ color: C.amarillo, fontSize: 'clamp(38px, 3.6vw, 58px)' }}>{millones(potencial)}</p>
+            <p className="num mt-auto font-semibold leading-none tracking-tight" style={{ color: C.marca, fontSize: 'clamp(36px, 3.3vw, 54px)' }}>{millones(potencial)}</p>
             <p className="mt-2 text-[14px]" style={{ color: C.texto }}>{miles(r.derivadas)} solicitudes derivadas a asesores</p>
             <p className="mt-1 text-[12.5px] leading-snug" style={{ color: C.suave }}>Monto que esos socios pidieron financiar. No son créditos aprobados ni desembolsados.</p>
           </Panel>
 
           <Panel titulo="Resultado de las conversaciones" data-distribucion>
             <div className="mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3">
-              <div className="relative h-full max-h-[180px] min-h-[120px]">
+              <div className="relative h-full max-h-[180px] min-h-[90px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie data={r.distribucion} dataKey="n" nameKey="nombre" innerRadius="66%" outerRadius="96%" paddingAngle={2} stroke="none" startAngle={90} endAngle={-270} animationDuration={1100}>

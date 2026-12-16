@@ -57,7 +57,6 @@ function Marco() {
   const [completa, setCompleta] = useState(!!document.fullscreenElement)
   const actual = PESTANAS.find((x) => x.id === s.ui.seccion) ?? PESTANAS[0]
   const Vista = actual.vista
-  const oscuro = actual.id === 'resultados'
 
   useEffect(() => {
     document.title = 'Tienda financiera · Cooperativa Politécnica'
@@ -81,7 +80,7 @@ function Marco() {
   const pantallaCompleta = () => (document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.().catch(() => {}))
 
   return (
-    <div className={`tienda min-h-screen ${oscuro ? '!bg-[#080A0D]' : ''}`} data-tienda>
+    <div className="tienda min-h-screen" data-tienda>
       <header className="sticky top-0 z-40 bg-tn-deep text-white">
         <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-5">
           <button type="button" onClick={() => onSalir()} aria-label="Volver a Agentes inteligentes" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white/85 hover:bg-white/10 2xl:hidden">

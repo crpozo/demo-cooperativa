@@ -24,10 +24,10 @@ export function distribucion() {
   const conSim = N.simulaciones
   const sinSim = N.respuestas - conSim
   return [
-    { id: 'solicitud', nombre: 'Solicitud confirmada', n: N.solicitudes, color: '#A3E635' },
-    { id: 'simulacion', nombre: 'Simulación sin solicitud', n: conSim - N.solicitudes, color: '#438DDB' },
+    { id: 'solicitud', nombre: 'Solicitud confirmada', n: N.solicitudes, color: '#4D8B12' },
+    { id: 'simulacion', nombre: 'Simulación sin solicitud', n: conSim - N.solicitudes, color: '#2F6FB8' },
     { id: 'consulta', nombre: 'Consulta sin simulación', n: sinSim - SIN_INTERES, color: '#F4B400' },
-    { id: 'sin-interes', nombre: 'Sin interés', n: SIN_INTERES, color: '#5B6472' },
+    { id: 'sin-interes', nombre: 'Sin interés', n: SIN_INTERES, color: '#C3CDD7' },
   ]
 }
 
