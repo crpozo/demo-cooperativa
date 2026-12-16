@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Check, ChevronDown, Headphones, Mic, MicOff, PhoneCall, PhoneOff, PlayCircle, RotateCcw, Stethoscope, UserRound } from 'lucide-react'
 import { Card, PageHeader, Pill } from '../components/ui.jsx'
-import { GREETING, buildCaso } from '../voice/callConfig.js'
+import { VOCES, buildCaso, elegirVoz, persona, saludo } from '../voice/callConfig.js'
 import { useVoiceAgent } from '../voice/useVoiceAgent.js'
 import { ENTENDIDO_INICIAL, SISTEMA_INICIAL, cerrarLlamada, ejecutar, entender, faltantes, montoActual, oir, resumir } from '../voice/casoLlamada.js'
 import { opciones, turno } from '../voice/simulacion.js'
@@ -38,10 +38,10 @@ const Conversacion = memo(function Conversacion({ eventos, parcial, escribe, con
           e.quien === 'Agente' ? (
             <li key={i} className="animate-rise flex items-end gap-2">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] font-semibold text-white" aria-hidden>
-                S
+                {persona().nombre[0]}
               </span>
               <p className="max-w-[82%] rounded-2xl rounded-bl-md bg-brand px-4 py-2.5 text-[16px] leading-snug text-white shadow-[0_1px_2px_rgba(10,47,78,0.25)]">
-                <span className="sr-only">Sofía: </span>
+                <span className="sr-only">{persona().nombre}: </span>
                 {e.texto}
               </p>
             </li>
@@ -64,9 +64,9 @@ const Conversacion = memo(function Conversacion({ eventos, parcial, escribe, con
         {escribe && (
           <li className="flex items-end gap-2" data-escribiendo>
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] font-semibold text-white" aria-hidden>
-              S
+              {persona().nombre[0]}
             </span>
-            <span className="flex gap-1 rounded-2xl rounded-bl-md bg-brand/15 px-4 py-3.5" aria-label="Sofía responde">
+            <span className="flex gap-1 rounded-2xl rounded-bl-md bg-brand/15 px-4 py-3.5" aria-label={`${persona().nombre} responde`}>
               <i className="typing-dot" />
               <i className="typing-dot" style={{ animationDelay: '0.15s' }} />
               <i className="typing-dot" style={{ animationDelay: '0.3s' }} />
@@ -101,6 +101,7 @@ export default function CallTab({ visible }) {
   const [eventos, setEventos] = useState([])
   const [nuevos, setNuevos] = useState([]) // campos recién captados, para resaltarlos
   const [foco, setFoco] = useState(null) // bloque del sistema donde trabaja el agente
+  const [per, setPer] = useState(persona) // voz elegida y nombre con el que se presenta el agente
   const [inicioMs, setInicioMs] = useState(0)
   const [duracion, setDuracion] = useState(null) // ms, fija al terminar
   const [habla, setHabla] = useState('escucha') // agente | socio | escucha
@@ -194,7 +195,7 @@ export default function CallTab({ visible }) {
         registrar('Llamada', 'Conectada: micrófono y voz reales', 'estado')
       } else if (tipo === 'user') escucharSocio(d.text)
       else if (tipo === 'agent') registrar('Agente', d.text)
-      else if (tipo === 'interrupted') registrar('Llamada', 'El socio interrumpió a Sofía', 'estado')
+      else if (tipo === 'interrupted') registrar('Llamada', `El socio interrumpió a ${persona().nombre}`, 'estado')
       else if (tipo === 'error') registrar('Llamada', d.text, 'aviso')
     },
   })
@@ -273,7 +274,7 @@ export default function CallTab({ visible }) {
     setHabla('agente')
     await pausa(700)
     if (corrida.current !== mia) return
-    registrar('Agente', GREETING)
+    registrar('Agente', saludo())
     setHabla('escucha')
     setSimOcupado(false)
   }
@@ -363,17 +364,17 @@ export default function CallTab({ visible }) {
         ? 'Llamada terminada'
         : modo === 'sim'
           ? simOcupado
-            ? 'Sofía responde'
+            ? `${persona().nombre} responde`
             : 'Su turno: elija qué responde el socio'
           : conectando
             ? 'Conectando la llamada…'
             : voz.muted
               ? 'Micrófono silenciado'
               : habla === 'agente'
-                ? 'Sofía está hablando'
+                ? `${persona().nombre} está hablando`
                 : habla === 'socio'
                   ? 'Usted está hablando'
-                  : 'Sofía le escucha'
+                  : `${persona().nombre} le escucha`
   useEffect(() => {
     report('llamada', { phase: faseFlujo, stage: faseFlujo === 'idle' ? 0 : etapa, status: estadoLinea })
     if (fase === 'fin') flujo(etapa, { tipo: faseFlujo === 'done' ? 'fin' : 'aprobacion', texto: 'Llamada terminada' })
@@ -407,6 +408,7 @@ export default function CallTab({ visible }) {
   const pendiente = useMemo(() => faltantes(sis, ent), [sis, ent])
 
   const real = modo === 'real'
+  const cambiarVoz = (id) => setPer(elegirVoz(id))
   const enLlamada = fase === 'llamada'
   const leerNiveles = real && viva ? voz.levels : null
 
@@ -457,14 +459,14 @@ export default function CallTab({ visible }) {
             </p>
             <h2 className="mt-2 text-[22px] font-semibold leading-tight text-ink">Usted es {caso.socio}, socio de la Cooperativa.</h2>
             <p className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-zinc-700">
-              Tiene una cuota de <span className="num font-semibold text-ink">{fmtUSD(caso.cuota, true)}</span> vencida hace {caso.diasMora} días. Sofía le llamará, confirmará que habla con usted y buscará una fecha de pago.
+              Tiene una cuota de <span className="num font-semibold text-ink">{fmtUSD(caso.cuota, true)}</span> vencida hace {caso.diasMora} días. {per.nombre} le llamará, confirmará que habla con usted y buscará una fecha de pago.
             </p>
             <ul className="mt-3 space-y-1.5 text-[15.5px] leading-snug text-zinc-700">
               <li>
                 Cuando le pida su año de nacimiento, diga <span className="font-semibold text-ink">{caso.anioTexto}</span>.
               </li>
               <li>Conteste como en una llamada normal. Puede interrumpir o corregirse.</li>
-              <li>Proponer una fecha no la registra: Sofía le pedirá que la confirme.</li>
+              <li>Proponer una fecha no la registra: {per.nombre} le pedirá que la confirme.</li>
             </ul>
             <p className="mt-4 text-[13.5px] font-medium text-muted">Frases para probar</p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
@@ -475,7 +477,7 @@ export default function CallTab({ visible }) {
               ))}
             </ul>
             <p className="mt-4 flex items-center gap-1.5 text-[13.5px] text-muted">
-              <Headphones size={14} aria-hidden /> Mejor con audífonos, para que Sofía no se escuche a sí misma.
+              <Headphones size={14} aria-hidden /> Mejor con audífonos, para que el micrófono no capte la voz del agente.
             </p>
           </Card>
 
@@ -490,6 +492,18 @@ export default function CallTab({ visible }) {
               <Diagnostico d={diag} errorTecnico={voz.detail} />
             </div>
             {diag.hecho && !diag.apto && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[14px] leading-snug text-amber-900">Este equipo no está listo para la voz real. Puede mostrar la simulación guiada.</p>}
+            <fieldset className="mt-4" data-voces>
+              <legend className="text-[14px] font-semibold text-ink">Voz del agente</legend>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {VOCES.map((v) => (
+                  <label key={v.id} className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[14.5px] font-medium transition-colors focus-within:ring-2 focus-within:ring-brand/40 ${per.id === v.id ? 'border-brand bg-brand text-white' : 'border-line text-ink hover:bg-subtle'}`}>
+                    <input type="radio" name="voz-agente" value={v.id} checked={per.id === v.id} onChange={() => cambiarVoz(v.id)} className="sr-only" />
+                    {v.etiqueta} · {v.nombre}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[13.5px] leading-snug text-muted">{per.nota} Solo cambia en la llamada con voz real.</p>
+            </fieldset>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={llamarReal} disabled={!VOZ_REAL || diag.corriendo || (diag.hecho && !diag.apto)} className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-600 px-5 text-[16px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40" data-accion="llamar">
                 <PhoneCall size={16} aria-hidden /> Iniciar llamada con voz real
@@ -525,10 +539,10 @@ export default function CallTab({ visible }) {
             <div className="flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15 text-[15px] font-semibold" aria-hidden>
-                  S
+                  {per.nombre[0]}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[16px] font-semibold leading-tight">Sofía, asistente virtual</p>
+                  <p className="truncate text-[16px] font-semibold leading-tight">{per.nombre}, asistente virtual</p>
                   <p className="truncate text-[13px] leading-tight text-white/70">Llamada a {caso.socio}</p>
                 </div>
               </div>
@@ -539,7 +553,7 @@ export default function CallTab({ visible }) {
               </p>
 
               {real ? (
-                <div className="flex min-w-0 flex-1 basis-[150px] items-center gap-2" title="Azul: voz de Sofía. Verde: su micrófono.">
+                <div className="flex min-w-0 flex-1 basis-[150px] items-center gap-2" title={`Azul: voz de ${per.nombre}. Verde: su micrófono.`}>
                   <Onda leer={leerNiveles} silenciado={voz.muted} className="h-9 max-w-[280px]" fondo="rgba(255,255,255,0.22)" agente="#7db8ea" socio="#34d399" />
                   <span className="hidden shrink-0 text-[12.5px] text-white/65 2xl:inline">Voz real</span>
                 </div>
@@ -598,7 +612,7 @@ export default function CallTab({ visible }) {
             <Conversacion eventos={eventos} parcial={real ? voz.partial : ''} escribe={modo === 'sim' && simOcupado} conectando={real && conectando}>
               {modo === 'sim' ? (
                 <div className="shrink-0 border-t border-line bg-white px-4 py-3" data-opciones>
-                  <p className="text-[13px] font-medium text-muted">{simOcupado ? 'Sofía responde…' : 'El socio responde:'}</p>
+                  <p className="text-[13px] font-medium text-muted">{simOcupado ? `${per.nombre} responde…` : 'El socio responde:'}</p>
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     {opciones(simEtapa, sis).map((o) => (
                       <button key={o} type="button" disabled={simOcupado} onClick={() => responderSim(o)} className="rounded-full border border-brand/40 bg-white px-4 py-2 text-left text-[15.5px] font-medium text-ink transition-colors hover:border-brand hover:bg-brand-tint disabled:opacity-40">
@@ -608,7 +622,7 @@ export default function CallTab({ visible }) {
                   </div>
                 </div>
               ) : (
-                <p className="shrink-0 border-t border-line px-4 py-2.5 text-[13.5px] leading-snug text-muted">Si Sofía entendió mal, corríjala de palabra. Para registrar un acuerdo le pedirá su confirmación: responda «sí, confirmo».</p>
+                <p className="shrink-0 border-t border-line px-4 py-2.5 text-[13.5px] leading-snug text-muted">Si {per.nombre} entendió mal, dígaselo de palabra. Para registrar un acuerdo le pedirá su confirmación: responda «sí, confirmo».</p>
               )}
             </Conversacion>
 

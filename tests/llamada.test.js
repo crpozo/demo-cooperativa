@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { CAMINO_ACUERDO, ENTENDIDO_INICIAL, ESTADOS_ACUERDO, SISTEMA_INICIAL, cerrarLlamada, compromisoVigente, diasHasta, ejecutar, entender, faltantes, montoActual, oir, resumir } from '../src/voice/casoLlamada.js'
 import { opciones, turno } from '../src/voice/simulacion.js'
-import { GREETING, TOOLS, buildCaso, buildSession, buildSystemPrompt } from '../src/voice/callConfig.js'
+import { ENTRADA, TOOLS, VOCES, buildCaso, buildSession, buildSystemPrompt, elegirVoz, persona, saludo } from '../src/voice/callConfig.js'
 
 const HOY = new Date(2026, 11, 15, 10, 0) // martes 15 de diciembre de 2026
 const caso = buildCaso(HOY)
@@ -222,10 +222,28 @@ test('la llamada con voz real recibe la misma regla: herramienta y guion de conf
   assert.match(p, /Una fecha que el socio propone no es un compromiso/)
   // La sesión conserva el formato que espera el servicio de voz.
   const s = buildSession()
-  assert.equal(s.greeting, GREETING)
+  assert.equal(s.greeting, saludo())
   assert.deepEqual(Object.keys(s).sort(), ['greeting', 'input', 'output', 'system_prompt', 'tools'])
   for (const t of s.tools) assert.deepEqual(Object.keys(t).sort(), ['description', 'name', 'parameters', 'type'])
-  assert.ok(!/AssemblyAI|API|token/i.test(GREETING))
+  assert.ok(!/AssemblyAI|API|token/i.test(saludo()))
+})
+
+test('voz del agente: por defecto de hombre, y el nombre acompaña a la voz elegida', () => {
+  assert.equal(persona().genero, 'm')
+  for (const v of VOCES) {
+    const p = elegirVoz(v.id)
+    const s = buildSession()
+    assert.equal(s.output.voice, v.id)
+    assert.match(s.greeting, new RegExp(`le saluda ${p.nombre},`))
+    assert.match(s.system_prompt, new RegExp(`^Eres ${p.nombre},`))
+    if (p.genero === 'm') assert.ok(!/Sofía/.test(s.system_prompt + s.greeting))
+  }
+  assert.equal(elegirVoz('no-existe').id, VOCES[0].id)
+  // Las pausas quedan en modo adaptativo: no se fijan silencios mínimos ni máximos.
+  const s = buildSession()
+  assert.deepEqual(s.input.language_codes, ['es'])
+  assert.ok(!('min_silence' in s.input.turn_detection) && !('max_silence' in s.input.turn_detection))
+  assert.equal(s.input.transcription_mode, ENTRADA.transcription_mode)
 })
 
 test('redacción: los textos compuestos no duplican la puntuación', () => {

@@ -4,10 +4,30 @@
 import { JORGE } from '../data/socios.js'
 
 export const VOICE_WS_URL = 'wss://agents.assemblyai.com/v1/ws'
-// "lola" es la voz en español de AssemblyAI.
-export const VOICE = 'lola'
-// Pausa del socio (ms) que el agente espera antes de responder: holgada, para no pisarlo.
-export const TURN_DETECTION = { min_silence: 900, max_silence: 2600 }
+/**
+ * Voces disponibles. El servicio solo documenta una voz nativa de español ("lola", de mujer);
+ * las de hombre son nativas de otro idioma y pueden sonar con acento al hablar español.
+ * Cada voz lleva el nombre con el que el agente se presenta.
+ */
+export const VOCES = [
+  { id: 'rafael', nombre: 'Mateo', genero: 'm', etiqueta: 'Hombre', nota: 'Voz de hombre. Es nativa de portugués: puede sonar con acento.' },
+  { id: 'giovanni', nombre: 'Mateo', genero: 'm', etiqueta: 'Hombre 2', nota: 'Voz de hombre. Es nativa de italiano: puede sonar con acento.' },
+  { id: 'michael', nombre: 'Mateo', genero: 'm', etiqueta: 'Hombre 3', nota: 'Voz de hombre. Es nativa de inglés: puede sonar con acento.' },
+  { id: 'lola', nombre: 'Sofía', genero: 'f', etiqueta: 'Mujer', nota: 'Voz de mujer, nativa de español.' },
+]
+const CLAVE_VOZ = 'demo.voz'
+const guardada = () => { try { return globalThis.localStorage?.getItem(CLAVE_VOZ) } catch { return null } }
+let vozId = guardada()
+/** La voz elegida (por defecto, la de hombre) con el nombre del agente. */
+export const persona = () => VOCES.find((v) => v.id === vozId) ?? VOCES[0]
+export function elegirVoz(id) {
+  vozId = VOCES.some((v) => v.id === id) ? id : VOCES[0].id
+  try { globalThis.localStorage?.setItem(CLAVE_VOZ, vozId) } catch { /* sin almacenamiento */ }
+  return persona()
+}
+// Reconocimiento: se prioriza entender bien al socio. Las pausas se dejan en modo adaptativo
+// (fijar min_silence / max_silence lo desactiva); solo se pide un margen antes de dejarse interrumpir.
+export const ENTRADA = { transcription_mode: 'max_accuracy', turn_detection: { interruption_delay: 700 } }
 export const SAMPLE_RATE = 24000
 
 const DIA = 24 * 60 * 60 * 1000
@@ -36,15 +56,15 @@ export function buildCaso(now = new Date()) {
 
 export const KEYTERMS = [JORGE.nombre, 'Cooperativa Politécnica', 'cuota', 'mora', 'recargo', 'acuerdo de pago', 'microcrédito', 'WhatsApp', 'quincena']
 
-export const GREETING = 'Buenos días, le saluda Sofía, asistente virtual de la Cooperativa Politécnica. ¿Tengo el gusto de hablar con el señor Jorge Paredes?'
+export const saludo = (p = persona()) => `Buenos días, le saluda ${p.nombre}, asistente virtual de la Cooperativa Politécnica. ¿Tengo el gusto de hablar con el señor Jorge Paredes?`
 
 /**
- * Instrucciones de la voz. La primera parte es el guion de Sofía definido por el equipo;
+ * Instrucciones de la voz. La primera parte es el guion del agente definido por el equipo;
  * la segunda son los pasos y herramientas de este caso. El agente NO recibe los datos del
  * crédito aquí: los obtiene de `verificar_identidad` solo si la verificación simulada es correcta.
  */
-export function buildSystemPrompt(c = buildCaso()) {
-  return `Eres Sofía, asistente virtual de la Cooperativa Politécnica en un entorno de demostración.
+export function buildSystemPrompt(c = buildCaso(), p = persona()) {
+  return `Eres ${p.nombre}, asistente virtual de la Cooperativa Politécnica en un entorno de demostración.
 
 Tu función es mantener una conversación telefónica natural, amable, profesional y respetuosa con un socio.
 
@@ -71,7 +91,7 @@ REGLAS DE COMUNICACIÓN:
 
 INICIO DE LLAMADA:
 
-"${GREETING}"
+"${saludo(p)}"
 
 Antes de mencionar información financiera, completa la verificación de identidad prevista en la simulación.
 
@@ -194,12 +214,12 @@ export const TOOLS = [
   },
 ]
 
-export function buildSession() {
+export function buildSession(p = persona()) {
   return {
-    system_prompt: buildSystemPrompt(),
-    greeting: GREETING,
-    input: { format: { encoding: 'audio/pcm' }, language_codes: ['es'], keyterms: KEYTERMS, turn_detection: TURN_DETECTION },
-    output: { voice: VOICE, format: { encoding: 'audio/pcm' } },
+    system_prompt: buildSystemPrompt(buildCaso(), p),
+    greeting: saludo(p),
+    input: { format: { encoding: 'audio/pcm' }, language_codes: ['es'], keyterms: KEYTERMS, ...ENTRADA },
+    output: { voice: p.id, format: { encoding: 'audio/pcm' } },
     tools: TOOLS,
   }
 }

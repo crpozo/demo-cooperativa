@@ -1,3 +1,4 @@
+import { persona } from '../voice/callConfig.js'
 import { memo, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRight, Check, CircleSlash, Lock, Play, UserCheck } from 'lucide-react'
 import { CAMINO_ACUERDO, ESTADOS_ACUERDO, compromisoVigente } from '../voice/casoLlamada.js'
@@ -107,7 +108,7 @@ export const Entendido = memo(function Entendido({ filas, nuevos, acuerdo, pendi
   const visibles = filas.filter((f) => f.v)
   return (
     <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-white" data-area="entiende">
-      <h2 className="shrink-0 border-b border-line px-4 py-2.5 text-[15px] font-semibold text-ink">Lo que entendió Sofía</h2>
+      <h2 className="shrink-0 border-b border-line px-4 py-2.5 text-[15px] font-semibold text-ink">Lo que entendió {persona().nombre}</h2>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {visibles.length === 0 && <p className="px-4 py-3 text-[14.5px] leading-snug text-muted">Aquí aparece cada dato en cuanto el socio lo dice.</p>}
         <dl>

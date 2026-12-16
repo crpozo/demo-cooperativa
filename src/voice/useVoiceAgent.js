@@ -94,7 +94,7 @@ export function useVoiceAgent({ onToolCall, onEvent }) {
       case "session.ready": s.ready = true; setStatus("live"); emit("connected"); break;
       case "input.speech.started": if (s.sources.size) emit("interrupted"); stopPlayback(); setUserSpeaking(true); break; // el cliente interrumpe
       case "input.speech.stopped": setUserSpeaking(false); break;
-      case "transcript.user.delta": setPartial((p) => p + (msg.delta || "")); break;
+      case "transcript.user.delta": setPartial((p) => (typeof msg.text === "string" ? msg.text : p + (msg.delta || ""))); break; // `text` trae lo dicho hasta ahora
       case "transcript.user": setPartial(""); setUserSpeaking(false); if (msg.text) { push("c", msg.text); emit("user", { text: msg.text }); } break;
       case "reply.audio": play(msg.data); break;
       case "transcript.agent": if (msg.text) { push("a", msg.text); emit("agent", { text: msg.text }); } break;

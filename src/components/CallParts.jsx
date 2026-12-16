@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Check, CircleDashed, Loader2, X } from 'lucide-react'
 import { TOKEN_URL } from '../lib/assembly.js'
-import { SAMPLE_RATE, TOOLS, VOICE, VOICE_WS_URL } from '../voice/callConfig.js'
+import { SAMPLE_RATE, TOOLS, VOICE_WS_URL, persona } from '../voice/callConfig.js'
 
 export const reloj = (ms) => {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -183,7 +183,7 @@ export function Diagnostico({ d, errorTecnico }) {
         <summary className="cursor-pointer select-none py-1 font-medium hover:text-ink">Detalle técnico</summary>
         <ul className="num mt-1 space-y-0.5 rounded-lg bg-subtle px-3 py-2 leading-snug">
           <li>Proveedor de voz: AssemblyAI Voice Agent API ({new URL(VOICE_WS_URL).host})</li>
-          <li>En el servicio: transcripción, detección de turnos, respuesta y voz «{VOICE}»</li>
+          <li>En el servicio: transcripción, detección de turnos, respuesta y voz «{persona().id}»</li>
           <li>En el navegador: captura a {SAMPLE_RATE / 1000} kHz PCM16, reproducción e interrupciones</li>
           <li>Autorización: token temporal de {new URL(TOKEN_URL).host.split('.')[0].slice(0, 8)}… (la clave no llega al navegador)</li>
           <li>Herramientas: {TOOLS.map((t) => t.name).join(', ')}</li>
