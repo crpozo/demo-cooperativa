@@ -94,11 +94,36 @@ async function estado(cfg) {
   return { plantilla: p?.status ?? 'NO_EXISTE', autorizados: [...cfg.permitidos].map((t) => `•••${t.slice(-4)}`) }
 }
 
+const TEXTO_CAMPANA = (nombre) =>
+  `Hola, ${nombre}.\n\n¿Estás pensando en comprar un vehículo?\n\nCon nuestro crédito vehicular puedes conocer cuánto pagarías cada mes.\n\n¿Te gustaría realizar una simulación?\n\nResponde con el número:\n1. Me interesa\n2. Conocer otros productos\n3. No recibir promociones\n\n_Demostración de MindfulTech · datos ficticios_`
+
+/** Mensajes que llegaron de ese celular en las últimas 24 horas (ventana en la que se permite escribir sin plantilla). */
+async function escribioHace24h(cfg, to) {
+  const { ddb, QueryCommand } = await sdk()
+  const r = await ddb.send(new QueryCommand({
+    TableName: process.env.TABLA_MENSAJES,
+    KeyConditionExpression: 'channelId = :c AND sk > :s',
+    ExpressionAttributeValues: { ':c': { S: `wa_${cfg.numero}_${to}` }, ':s': { S: String(Date.now() - 23.5 * 3600_000) } },
+  }))
+  return (r.Items ?? []).some((i) => i.whatsapp?.M?.direction?.S === 'in')
+}
+
 async function campana(cfg, { telefono, nombre }) {
   const d = destino(cfg, telefono)
   if (d.error) return falla(400, d.error)
   if (!cupo()) return falla(429, 'Demasiados envíos seguidos. Espera unos minutos.')
   const desde = Date.now()
+  const saludo = String(nombre || 'Andrés').slice(0, 40)
+  // Mientras Meta no apruebe la plantilla, la campaña va como foto con texto: solo se permite si el
+  // celular escribió al número en las últimas 24 horas.
+  const { plantilla } = await estado(cfg)
+  if (plantilla !== 'APPROVED') {
+    if (!(await escribioHace24h(cfg, d.to))) {
+      return falla(409, `La plantilla aún no está aprobada por Meta. Escribe «Hola» desde el celular al número de la demo (+${process.env.NUMERO_VISIBLE ?? ''}) y vuelve a enviar.`.replace(' (+)', ''))
+    }
+    const j = await graph(`${cfg.numero}/messages`, { messaging_product: 'whatsapp', to: d.to, type: 'image', image: { link: process.env.IMAGEN, caption: TEXTO_CAMPANA(saludo) } }, cfg.token)
+    return respuesta(200, { id: j.messages?.[0]?.id, desde, sinPlantilla: true })
+  }
   const j = await graph(`${cfg.numero}/messages`, {
     messaging_product: 'whatsapp',
     to: d.to,
@@ -108,7 +133,7 @@ async function campana(cfg, { telefono, nombre }) {
       language: { code: 'es' },
       components: [
         { type: 'header', parameters: [{ type: 'image', image: { link: process.env.IMAGEN } }] },
-        { type: 'body', parameters: [{ type: 'text', text: String(nombre || 'Andrés').slice(0, 40) }] },
+        { type: 'body', parameters: [{ type: 'text', text: saludo }] },
       ],
     },
   }, cfg.token)
