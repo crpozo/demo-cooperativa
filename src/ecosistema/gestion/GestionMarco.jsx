@@ -1,4 +1,6 @@
 import { ChevronRight, PanelLeft, Presentation, X } from 'lucide-react'
+import Logo from '../../components/Logo.jsx'
+import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
 import { href } from '../rutas.js'
 import { SECCIONES, nombreAutomatizacion, rutaSeccion, seccion } from './menu.js'
 
@@ -11,15 +13,25 @@ export function GestionMenu({ actual, colapsado, abierto, onCerrar, pendientes }
     <>
       {abierto && <div className="fixed inset-0 z-[65] bg-ink/30 lg:hidden" onClick={onCerrar} aria-hidden />}
       <aside
-        className={`fixed bottom-0 left-0 top-0 z-[66] flex w-[264px] flex-col bg-brand-dark transition-[width,transform] duration-200 ease-out lg:top-12 lg:z-30 ${slim ? 'lg:w-[64px]' : 'lg:w-[232px]'} ${abierto ? 'translate-x-0 shadow-xl' : '-translate-x-full'} lg:translate-x-0 lg:shadow-none`}
+        className={`fixed bottom-0 left-0 top-0 z-[66] flex w-[264px] flex-col bg-brand-dark transition-[width,transform] duration-200 ease-out lg:z-[45] ${slim ? 'lg:w-[64px]' : 'lg:w-[232px]'} ${abierto ? 'translate-x-0 shadow-xl' : '-translate-x-full'} lg:translate-x-0 lg:shadow-none`}
         aria-label="Gestión interna"
         data-gestion-menu
       >
-        <div className="flex h-12 items-center justify-between border-b border-white/10 px-4 lg:hidden">
-          <span className="text-[15px] font-semibold text-white">Gestión interna</span>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar menú" className="grid h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/10">
-            <X size={16} aria-hidden />
-          </button>
+        {/* Encabezado del menú: selector de aplicaciones e identidad. Colapsado, queda solo el selector. */}
+        <div className={`flex h-[52px] shrink-0 items-center gap-2 border-b border-white/10 ${slim ? 'justify-center px-1' : 'pl-2 pr-3'}`} data-gestion-identidad>
+          <span className="hidden lg:block"><AppSwitcher tono="oscuro" /></span>
+          {!slim && (
+            <>
+              <span className="ml-0.5 block origin-left scale-[0.8]"><Logo compact /></span>
+              <span className="-ml-1 min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[14.5px] font-semibold text-white">Gestión interna</span>
+                <span className="block truncate text-[12px] text-white/50">COAC Politécnica</span>
+              </span>
+              <button type="button" onClick={onCerrar} aria-label="Cerrar menú" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/70 hover:bg-white/10 lg:hidden">
+                <X size={16} aria-hidden />
+              </button>
+            </>
+          )}
         </div>
         <nav className="flex-1 overflow-y-auto px-2.5 py-3">
           {GRUPOS.map((g, i) => (
@@ -74,7 +86,8 @@ export function GestionBarra({ ruta, onMenu, onPresentar }) {
   const subAuto = sec.id === 'automatizaciones' && ruta.vista ? nombreAutomatizacion(ruta.vista) : null
   const vistas = sec.vistas.length > 1 ? sec.vistas : []
   return (
-    <div className="sticky top-12 z-40 flex h-[52px] items-center gap-3 border-b border-line bg-white px-3 sm:px-5" data-gestion-barra>
+    <div className="sticky top-0 z-40 flex h-[52px] items-center gap-2 border-b border-line bg-white px-2 sm:gap-3 sm:px-5" data-gestion-barra>
+      <span className="lg:hidden"><AppSwitcher /></span>
       <button type="button" onClick={onMenu} aria-label="Mostrar u ocultar menú" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-zinc-600 transition-colors hover:bg-subtle hover:text-ink">
         <PanelLeft size={18} strokeWidth={1.75} aria-hidden />
       </button>
@@ -101,6 +114,7 @@ export function GestionBarra({ ruta, onMenu, onPresentar }) {
         </nav>
       )}
       <span className="ml-auto" />
+      <IndicadorDemo className="hidden sm:inline-flex" />
       {ruta.agente && (
         <button type="button" onClick={onPresentar} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-brand px-3 text-[14.5px] font-medium text-white transition-colors hover:bg-brand-dark" data-presentar>
           <Presentation size={16} strokeWidth={1.75} aria-hidden />

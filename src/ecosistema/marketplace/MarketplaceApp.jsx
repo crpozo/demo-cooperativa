@@ -6,6 +6,7 @@ import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
 import { Dato, Dialogo, Foto } from '../../tienda/ui/base.jsx'
 import { ALIADOS, AVISO_CONVENIOS, CATEGORIAS, OFERTAS, ahorro, aliado, categoria as cat, ofertasDe, precio } from '../datos/marketplace.js'
 import { href, ir } from '../rutas.js'
+import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
 
 const ICONO = { vehiculos: Car, tecnologia: Laptop, telefonia: Smartphone, salud: HeartPulse, seguros: ShieldCheck, hogar: Sofa, educacion: GraduationCap, viajes: Plane }
 const norm = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -29,13 +30,18 @@ function Marca() {
 function Cabecera({ q, setQ, categoria, favoritos }) {
   return (
     <header className="sticky top-0 z-40 border-b border-[#DCE3EA] bg-white" data-mk-cabecera>
-      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center gap-4 px-4 sm:gap-6 sm:px-8">
-        <Marca />
+      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center gap-3 px-3 sm:gap-5 sm:px-6">
+        <span className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <AppSwitcher />
+          <span className="h-7 w-px bg-[#DCE3EA]" aria-hidden />
+          <Marca />
+        </span>
         <form role="search" onSubmit={(e) => e.preventDefault()} className="hidden h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg border-2 border-[#CBD5DF] bg-[#F7F9FB] px-3.5 focus-within:border-tn focus-within:bg-white md:flex lg:max-w-[640px]">
           <Search size={18} className="shrink-0 text-muted" aria-hidden />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar vehículos, celulares, salud y más" aria-label="Buscar en PoliMarket" className="h-full min-w-0 flex-1 bg-transparent text-[15.5px] text-ink outline-none placeholder:text-[#8696A5]" />
         </form>
         <span className="ml-auto" />
+        <IndicadorDemo className="hidden lg:inline-flex" />
         <span className="inline-flex h-10 items-center gap-2 rounded-lg px-2.5 text-[14.5px] font-semibold text-ink" title="Favoritos guardados en esta demostración">
           <Heart size={18} className={favoritos ? 'fill-tr text-tr' : 'text-muted'} aria-hidden />
           <span className="num">{favoritos}</span>
@@ -50,7 +56,7 @@ function Cabecera({ q, setQ, categoria, favoritos }) {
         </span>
       </div>
       <nav aria-label="Categorías" className="border-t border-[#EEF2F5]">
-        <div className="no-scrollbar mx-auto flex h-12 max-w-[1440px] items-stretch gap-1 overflow-x-auto px-3 sm:px-7">
+        <div className="no-scrollbar mx-auto flex h-12 max-w-[1440px] items-stretch gap-1 overflow-x-auto px-2 sm:px-5">
           <a href={href('/marketplace')} aria-current={!categoria ? 'page' : undefined} className={`flex shrink-0 items-center border-b-[3px] px-3 text-[14.5px] font-semibold transition-colors ${!categoria ? 'border-ty text-tn-deep' : 'border-transparent text-muted hover:text-ink'}`}>
             Todo
           </a>

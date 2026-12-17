@@ -3,6 +3,8 @@ import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CORTE, PERIODOS, lectura, tablero, valor, variacion } from '../datos/gerencia.js'
 import { href, ir } from '../rutas.js'
+import Logo from '../../components/Logo.jsx'
+import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
 
 const VISTAS = [
   { id: null, nombre: 'Indicadores' },
@@ -13,41 +15,66 @@ const TONO = { bien: 'text-[#0B6B3A]', mal: 'text-[#B42318]', neutro: 'text-mute
 
 export const periodoDe = (ruta) => (PERIODOS.some((p) => p.id === ruta.params.periodo) ? ruta.params.periodo : 'quincena')
 
-/** Cabecera de Gerencia: vistas y, en Indicadores, el periodo de comparación. */
+/**
+ * Encabezado de Gerencia en una sola fila: selector de aplicaciones, identidad, vistas y periodo.
+ * En pantallas pequeñas las vistas pasan a una segunda línea.
+ */
 export function GerenciaCabecera({ ruta }) {
   const periodo = periodoDe(ruta)
   const indicador = ruta.params.indicador
   return (
-    <div className="sticky top-12 z-40 border-b border-line bg-white" data-gerencia-cabecera>
-      <div className="mx-auto flex min-h-[56px] max-w-[1560px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:px-6 lg:py-0">
-        <div className="min-w-0 leading-tight">
-          <h1 className="text-[17px] font-semibold text-ink">Revisión de indicadores</h1>
-          <p className="text-[13px] text-muted">Corte al {CORTE}</p>
-        </div>
-        <nav aria-label="Vistas de gerencia" className="no-scrollbar flex h-[56px] items-stretch overflow-x-auto max-lg:order-last max-lg:-mx-4 max-lg:h-11 max-lg:w-[calc(100%+2rem)] max-lg:border-t max-lg:border-line max-lg:px-2">
-          {VISTAS.map((v) => {
-            const on = (ruta.seccion ?? null) === v.id
-            return (
-              <a key={v.nombre} href={href(v.id ? `/gerencia/${v.id}` : '/gerencia', v.id ? null : { periodo })} aria-current={on ? 'page' : undefined} className={`flex shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-[14.5px] font-medium transition-colors ${on ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'}`}>
-                {v.nombre}
-              </a>
-            )
-          })}
+    <div className="sticky top-0 z-40 border-b border-line bg-white" data-gerencia-cabecera>
+      <div className="mx-auto flex h-14 max-w-[1560px] items-center gap-2 px-2 sm:gap-3 sm:px-5">
+        <AppSwitcher />
+        <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
+        <a href={href('/gerencia')} className="flex shrink-0 items-center gap-2 pl-1 pr-2" aria-label="Gerencia · indicadores">
+          <span className="grid h-8 w-8 place-items-center rounded-md bg-brand-dark"><span className="block origin-center scale-[0.72]"><Logo compact /></span></span>
+          <span className="text-[16px] font-semibold text-ink">Gerencia</span>
+        </a>
+        <nav aria-label="Vistas de gerencia" className="no-scrollbar -mb-px hidden h-full items-stretch overflow-x-auto md:flex">
+          {VISTAS.map((v) => <Vista key={v.nombre} v={v} ruta={ruta} periodo={periodo} />)}
         </nav>
+        <span className="ml-auto" />
+        {!ruta.seccion && <span className="hidden text-[13px] text-muted 2xl:inline">Corte al {CORTE}</span>}
         {!ruta.seccion && (
-          <div role="radiogroup" aria-label="Periodo de comparación" className="ml-auto inline-flex rounded-lg bg-subtle p-0.5" data-periodo>
+          <div role="radiogroup" aria-label="Periodo de comparación" className="hidden rounded-lg bg-subtle p-0.5 sm:inline-flex" data-periodo>
             {PERIODOS.map((p) => {
               const on = p.id === periodo
               return (
-                <button key={p.id} type="button" role="radio" aria-checked={on} onClick={() => ir('/gerencia', { periodo: p.id, indicador }, { reemplazar: true })} className={`h-8 rounded-md px-3 text-[14px] font-medium transition-colors ${on ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
+                <button key={p.id} type="button" role="radio" aria-checked={on} onClick={() => ir('/gerencia', { periodo: p.id, indicador }, { reemplazar: true })} className={`h-8 rounded-md px-2.5 text-[14px] font-medium transition-colors lg:px-3 ${on ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
                   {p.nombre}
                 </button>
               )
             })}
           </div>
         )}
+        <IndicadorDemo className="hidden lg:inline-flex" />
       </div>
+      <nav aria-label="Vistas de gerencia" className="no-scrollbar flex h-11 items-stretch overflow-x-auto border-t border-line px-2 md:hidden">
+        {VISTAS.map((v) => <Vista key={v.nombre} v={v} ruta={ruta} periodo={periodo} />)}
+      </nav>
+      {!ruta.seccion && (
+        <div role="radiogroup" aria-label="Periodo de comparación" className="flex gap-1 border-t border-line px-3 py-1.5 sm:hidden">
+          {PERIODOS.map((p) => {
+            const on = p.id === periodo
+            return (
+              <button key={p.id} type="button" role="radio" aria-checked={on} onClick={() => ir('/gerencia', { periodo: p.id, indicador }, { reemplazar: true })} className={`h-8 flex-1 rounded-md text-[13.5px] font-medium ${on ? 'bg-subtle text-ink' : 'text-muted'}`}>
+                {p.nombre}
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
+  )
+}
+
+function Vista({ v, ruta, periodo }) {
+  const on = (ruta.seccion ?? null) === v.id
+  return (
+    <a href={href(v.id ? `/gerencia/${v.id}` : '/gerencia', v.id ? null : { periodo })} aria-current={on ? 'page' : undefined} className={`flex shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-[14.5px] font-medium transition-colors ${on ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'}`}>
+      {v.nombre}
+    </a>
   )
 }
 
@@ -136,7 +163,7 @@ export function GerenciaIndicadores({ ruta }) {
         </section>
       </div>
       <p className="mt-4 text-[13px] text-muted">
-        Datos simulados para la demostración; no corresponden a cifras reales de la Cooperativa. Variación frente a {p.id === 'quincena' ? 'el corte anterior (15 días)' : `el inicio de ${p.largo}`}; la colocación se compara con el periodo anterior de igual duración.{' '}
+        Corte al {CORTE}. Datos simulados para la demostración; no corresponden a cifras reales de la Cooperativa. Variación frente a {p.id === 'quincena' ? 'el corte anterior (15 días)' : `el inicio de ${p.largo}`}; la colocación se compara con el periodo anterior de igual duración.{' '}
         <a href={href('/gerencia/asistente')} className="font-semibold text-brand hover:underline">Preguntar al asistente de análisis</a>
       </p>
     </div>

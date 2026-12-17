@@ -403,20 +403,35 @@
 /* ───────── Ecosistema: alto de la cabecera fija de cada espacio ───────── */
 /* --chrome: alto ocupado por las barras fijas; --barra: dónde se pegan los encabezados de los agentes. */
 .eco-gestion {
-  --chrome: 100px;
-  --barra: 100px;
+  --chrome: 52px;
+  --barra: 52px;
 }
 .eco-gerencia {
-  --chrome: 104px;
-  --barra: 104px;
+  --chrome: 56px;
+  --barra: 56px;
 }
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .eco-gerencia {
-    --barra: 152px;
+    --barra: 100px;
   }
 }
-.eco-menu {
-  animation: tn-entra 160ms ease-out both;
+/* Paneles desplegables del ecosistema (selector de aplicaciones, Productos). */
+@keyframes eco-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.eco-pop {
+  transform-origin: top left;
+  animation: eco-pop 140ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+[data-motion='reducido'] .eco-pop {
+  animation: none;
 }
 
 /* ───────── Tienda financiera ───────── */

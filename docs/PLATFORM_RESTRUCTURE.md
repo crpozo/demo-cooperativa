@@ -173,8 +173,11 @@ responsable y su agencia, en listados y en detalle.
 
 ## 10. Estado de la fase 1 (implementado)
 
-- Barra global con los cuatro espacios, indicador de demostración, Reiniciar, Ajustes y pantalla
-  completa; selector desplegable en móvil y flechas ← → entre espacios con el teclado.
+- Selector de aplicaciones (`ecosistema/AppSwitcher.jsx`) integrado en el encabezado de cada app,
+  sin barra global: botón de nueve puntos, panel 2 × 2 con las cuatro aplicaciones y, al pie,
+  aviso de datos simulados, Reiniciar demostración, Configuración y Pantalla completa. Atajo
+  Ctrl/Cmd + K, flechas dentro de la cuadrícula, Escape devuelve el foco. Etiqueta «Demo» discreta
+  en cada encabezado. (Sustituye a la barra global de la primera iteración.)
 - Portal financiero con el catálogo completo, cabecera del sitio y accesos a PoliMarket
   (crédito vehicular, crédito de consumo, crédito PC, seguro vehicular, beneficios, telefonía Movistar).
 - PoliMarket con portada, marcas aliadas, ofertas con precio comercial y de socio, ahorro,

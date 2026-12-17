@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import SettingsPanel from './components/SettingsPanel.jsx'
 import { AgentProvider, useAgentShell } from './agent/AgentContext.jsx'
@@ -6,7 +6,7 @@ import { EXPERIENCIAS } from './data/experiencias.js'
 import * as E from './tienda/estado/estado.js'
 import { TiendaProvider, useTienda } from './tienda/estado/TiendaContext.jsx'
 import { Btn, Dialogo } from './tienda/ui/base.jsx'
-import EcosistemaBar from './ecosistema/EcosistemaBar.jsx'
+import { ControlesDemo, useAtajoSelector } from './ecosistema/AppSwitcher.jsx'
 import AgentesHost, { rutaDeExperiencia } from './ecosistema/agentes/AgentesHost.jsx'
 import PortalApp from './ecosistema/portal/PortalApp.jsx'
 import MarketplaceApp from './ecosistema/marketplace/MarketplaceApp.jsx'
@@ -19,8 +19,8 @@ import { ESPACIOS, TIENDA, ir, rutaDeAgente, useRuta } from './ecosistema/rutas.
 const TITULO = 'Ecosistema Digital Politécnica'
 
 /**
- * App Shell del Ecosistema Digital Politécnica: proveedores de estado compartido, barra global
- * de la demostración y los cuatro espacios (Portal financiero, Marketplace, Gestión interna, Gerencia).
+ * App Shell del Ecosistema Digital Politécnica: proveedores de estado compartido, controles de la
+ * demostración (los abre el selector de aplicaciones de cada encabezado) y los cuatro espacios (Portal financiero, Marketplace, Gestión interna, Gerencia).
  */
 export default function App() {
   return (
@@ -66,6 +66,8 @@ function Ecosistema() {
   const [menu, setMenu] = useState(false) // cajón de Gestión en móvil
   const [colapsado, setColapsado] = useState(false)
   useSincronizarTienda(ruta)
+  useAtajoSelector()
+  const controles = useMemo(() => ({ reiniciar: () => setReiniciar(true), ajustes: () => setAjustes(true) }), [])
 
   // Movimiento reducido: lo leen las hojas de estilo para quitar zoom, recorridos y trazos animados.
   useEffect(() => {
@@ -95,18 +97,23 @@ function Ecosistema() {
   const { espacio } = ruta
   const interno = espacio === 'gestion' || espacio === 'gerencia'
   const lateral = espacio === 'gestion' && !presentando ? (colapsado ? 'lg:pl-[64px]' : 'lg:pl-[232px]') : ''
+  // Solo se anima el ancho al colapsar el menú, no al entrar a Gestión desde otro espacio.
+  const espacioPrevio = useRef(espacio)
+  const animar = espacioPrevio.current === espacio
+  useEffect(() => {
+    espacioPrevio.current = espacio
+  }, [espacio])
   const pendientes = solicitudAndres(s).oficialAsignado ? 0 : 1
 
   return (
-    <>
-      {!presentando && <EcosistemaBar espacio={espacio} fija={interno} onReiniciar={() => setReiniciar(true)} onAjustes={() => setAjustes(true)} />}
+    <ControlesDemo.Provider value={controles}>
 
       {espacio === 'portal' && <PortalApp ruta={ruta} />}
       {espacio === 'marketplace' && <MarketplaceApp ruta={ruta} />}
       {espacio === 'gestion' && !presentando && <GestionMenu actual={ruta.seccion ?? 'inicio'} colapsado={colapsado} abierto={menu} onCerrar={() => setMenu(false)} pendientes={pendientes} />}
 
       {/* Gestión y Gerencia comparten este contenedor: así el motor de agentes nunca se desmonta. */}
-      <div className={`${interno ? `eco-${espacio}` : 'hidden'} min-h-[calc(100dvh-48px)] transition-[padding] duration-200 ${lateral}`} data-espacio={espacio}>
+      <div className={`${interno ? `eco-${espacio}` : 'hidden'} min-h-dvh ${animar ? 'transition-[padding] duration-200' : ''} ${lateral}`} data-espacio={espacio}>
         {espacio === 'gestion' && !presentando && <GestionBarra ruta={ruta} onMenu={alternarMenu} onPresentar={() => setPresentando(true)} />}
         {espacio === 'gerencia' && !presentando && <GerenciaCabecera ruta={ruta} />}
         {espacio === 'gestion' && <GestionPagina ruta={ruta} onGuiada={guiada} />}
@@ -136,6 +143,6 @@ function Ecosistema() {
           </Dialogo>
         </div>
       )}
-    </>
+    </ControlesDemo.Provider>
   )
 }
