@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, MessageCircle, Pause, Play, RotateCcw, Send, SlidersHorizontal, UsersRound } from 'lucide-react'
 import { miles, pct } from '../calc/finanzas.js'
 import { CAMPANA, mensajeCampana, productoDemo } from '../demo/escenario.js'
-import { campanaRespondida, convInicial, respuestaGuion } from '../demo/guion.js'
+import { campanaRespondida, convInicial, reiniciarConversacion, respuestaGuion } from '../demo/guion.js'
+import { enviarCampana, leerVivo, vivoListo } from '../demo/vivo.js'
 import { useSecuencia } from '../demo/tiempo.js'
 import { useTienda } from '../estado/TiendaContext.jsx'
 import { AvatarAndres, Iniciales } from '../ui/Avatar.jsx'
@@ -40,6 +41,9 @@ export default function CampanaDemo({ onIr }) {
   const [mensajeVivo, setMensajeVivo] = useState(null)
   const [editar, setEditar] = useState(false)
   const [gestor, setGestor] = useState(false)
+  const [errorVivo, setErrorVivo] = useState(null)
+  // En vivo (modo elegido en Conversaciones y celular configurado): la campaña sale por WhatsApp real.
+  const vivoActivo = d.ctrl.modo === 'vivo' && vivoListo(leerVivo())
   const mensaje = d.campana.mensaje ?? mensajeCampana()
   const [borradorMsj, setBorradorMsj] = useState(mensaje)
   const animando = fase >= 0 && fase < 4
@@ -55,6 +59,10 @@ export default function CampanaDemo({ onIr }) {
   const simular = () => {
     setEditar(false)
     setPausado(false)
+    setErrorVivo(null)
+    const cfgVivo = leerVivo()
+    const enVivo = d.ctrl.modo === 'vivo' && vivoListo(cfgVivo)
+    let envio = null
     seq.iniciar(async ({ esperar }) => {
       const m = agente.manos(esperar)
       const msjCampana = convInicial(mensaje).mensajes[0]
@@ -91,10 +99,21 @@ export default function CampanaDemo({ onIr }) {
         await esperar(500)
         // Fase 3: Andrés recibe la notificación.
         setFase(2)
+        if (enVivo) envio = enviarCampana(cfgVivo).catch((e) => ({ error: e.message }))
         setMovil({ pantalla: 'bloqueo', mensajes: [], notificacion: { titulo: 'Cooperativa Politécnica', texto: '¿Estás pensando en comprar un vehículo?' } })
         await esperar(2000)
         setMovil({ pantalla: 'chat', mensajes: [msjCampana] })
         await esperar(1800)
+        if (envio) {
+          // En vivo responde la persona real desde su celular: la conversación espera su mensaje.
+          const r = await envio
+          if (r.error) setErrorVivo(r.error)
+          else set((x) => ({ ...x, demo: { ...reiniciarConversacion({ ...x.demo, campana: { ...x.demo.campana, mensaje } }), vivo: { desde: r.desde }, ctrl: x.demo.ctrl, solicitud: x.demo.solicitud } }))
+          setMovil(null)
+          setMensajeVivo(null)
+          setFase(4)
+          return
+        }
         // Fase 4: Andrés lee y responde.
         setFase(3)
         const r = respuestaGuion({ ...d, conv: convInicial(mensaje) })
@@ -150,10 +169,11 @@ export default function CampanaDemo({ onIr }) {
                 )}
                 {!animando && !enviada && fase < 4 && (
                   <button type="button" onClick={simular} className="inline-flex h-11 items-center gap-2 rounded-lg bg-tn px-5 text-[15.5px] font-semibold text-white hover:bg-tn-deep" data-simular-envio>
-                    <Send size={17} aria-hidden /> Simular envío de campaña
+                    <Send size={17} aria-hidden /> {vivoActivo ? 'Enviar campaña por WhatsApp' : 'Simular envío de campaña'}
                   </button>
                 )}
               </div>
+              {errorVivo && <p className="mt-2 text-[14px] text-tr" role="alert">No se pudo enviar por WhatsApp: {errorVivo}</p>}
             </div>
           </article>
 

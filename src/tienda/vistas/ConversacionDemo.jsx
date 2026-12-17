@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Gauge, Pause, Play, RotateCcw, SlidersHorizontal, UserRound, Zap } from 'lucide-react'
+import { Gauge, Pause, Play, Radio, RotateCcw, SlidersHorizontal, UserRound, Zap } from 'lucide-react'
 import { aplicar, esperaSocio, reiniciarConversacion, respuestaGuion, responder } from '../demo/guion.js'
 import { ejecutarPaso } from '../demo/pasos.js'
 import { registroSolicitud } from '../demo/escenario.js'
 import { descargarComprobante } from '../demo/comprobante.js'
 import { useSecuencia } from '../demo/tiempo.js'
+import { entradaDesde, entrantes, enviarCampana, enviarTexto, guardarVivo, leerVivo, textoWhatsApp, vivoListo } from '../demo/vivo.js'
+import PanelVivo from '../ui/PanelVivo.jsx'
 import { useTienda } from '../estado/TiendaContext.jsx'
 import Conversaciones from '../ui/Conversaciones.jsx'
 import { Alternar, Avanzado, Control, EditorDatos } from '../ui/Controles.jsx'
@@ -12,8 +14,9 @@ import Movil from '../ui/Movil.jsx'
 import Navegador, { useManosAgente } from '../ui/Navegador.jsx'
 
 const MODOS = [
-  { id: 'auto', nombre: 'Reproducción automática', icono: Play },
-  { id: 'socio', nombre: 'Participar como socio', icono: UserRound },
+  { id: 'auto', nombre: 'Automática', icono: Play },
+  { id: 'socio', nombre: 'Participar', icono: UserRound },
+  { id: 'vivo', nombre: 'En vivo', icono: Radio },
 ]
 const VELOCIDADES = [
   { id: 'normal', nombre: 'Normal', icono: Gauge },
@@ -45,6 +48,19 @@ export default function ConversacionDemo({ onIr }) {
   const [ejemplos, setEjemplos] = useState(false)
   const dRef = useRef(d)
   dRef.current = d
+  const ocupadoRef = useRef(false)
+  ocupadoRef.current = ocupado
+
+  // Demo en vivo: la conversación entra y sale por WhatsApp real (celular autorizado).
+  const vivo = d.ctrl.modo === 'vivo'
+  const [cfgVivo, setCfgVivo] = useState(leerVivo)
+  const [panelVivo, setPanelVivo] = useState(false)
+  const [avisoVivo, setAvisoVivo] = useState(null)
+  const [enviandoVivo, setEnviandoVivo] = useState(false)
+  const conectado = vivo && Boolean(d.vivo?.desde) && vivoListo(cfgVivo)
+  const vivoRef = useRef({})
+  vivoRef.current = { activo: conectado, cfg: cfgVivo }
+  const envios = useRef(Promise.resolve())
 
   // Confirma un cambio del guion sin pisar los controles que el presentador haya tocado.
   const confirmar = useCallback(
@@ -60,6 +76,14 @@ export default function ConversacionDemo({ onIr }) {
   useEffect(() => {
     if (!dRef.current.campana.enviada) confirmar((x) => ({ ...x, campana: { ...x.campana, enviada: true } }))
   }, [confirmar, reinicios])
+
+  // Cada mensaje del agente sale también por WhatsApp, en orden.
+  const reenviar = useCallback((m) => {
+    const { activo, cfg } = vivoRef.current
+    if (!activo) return
+    const texto = textoWhatsApp(m)
+    envios.current = envios.current.then(() => enviarTexto(cfg, texto)).catch((e) => setAvisoVivo({ error: true, texto: e.message }))
+  }, [])
 
   const ejecutar = useCallback(
     async (t, esperar) => {
@@ -123,6 +147,7 @@ export default function ConversacionDemo({ onIr }) {
           }
           await ejecutar(t, esperar)
           confirmar((x) => aplicar(x, t))
+          if (t.t === 'agente') reenviar(t.m)
           setNavAnim(null)
           if (RESPIRO[t.t]) await esperar(RESPIRO[t.t])
         }
@@ -152,6 +177,64 @@ export default function ConversacionDemo({ onIr }) {
     setReproduciendo(true)
     setVuelta((v) => v + 1)
   }
+  // Respuestas del celular: se leen cada segundo y medio y entran al guion cuando el agente está libre.
+  useEffect(() => {
+    if (!conectado) return undefined
+    let vigente = true
+    let enCurso = false
+    const tick = async () => {
+      const x = dRef.current
+      if (enCurso || x.conv.cola.length || ocupadoRef.current) return
+      enCurso = true
+      try {
+        const { mensajes } = await entrantes(cfgVivo, x.vivo.cursor ?? x.vivo.desde)
+        const m = mensajes[0]
+        const y = dRef.current
+        if (!vigente || !m || y.conv.cola.length || ocupadoRef.current || (y.vivo?.cursor ?? '') >= m.sk) return
+        const botones = [...y.conv.mensajes].reverse().find((k) => k.de === 'agente')?.botones ?? []
+        const entrada = entradaDesde(m, botones)
+        confirmar((z) => ({ ...(entrada ? responder(z, entrada) : z), vivo: { ...z.vivo, cursor: m.sk } }))
+        setAvisoVivo(null)
+        if (entrada) {
+          setReproduciendo(true)
+          setVuelta((v) => v + 1)
+        }
+      } catch (e) {
+        if (vigente) setAvisoVivo({ error: true, texto: e.message })
+      } finally {
+        enCurso = false
+      }
+    }
+    tick()
+    const id = setInterval(tick, 1500)
+    return () => {
+      vigente = false
+      clearInterval(id)
+    }
+  }, [conectado, d.vivo?.desde, cfgVivo, confirmar, setReproduciendo])
+
+  const enviarVivo = async (cfg) => {
+    setCfgVivo(cfg)
+    guardarVivo(cfg)
+    setEnviandoVivo(true)
+    setAvisoVivo({ texto: 'Enviando la campaña…' })
+    try {
+      const r = await enviarCampana(cfg)
+      seq.cancelar()
+      agente.ocultar()
+      envios.current = Promise.resolve()
+      confirmar((x) => ({ ...reiniciarConversacion(x), vivo: { desde: r.desde } }))
+      setReproduciendo(true)
+      setVuelta((v) => v + 1)
+      setPanelVivo(false)
+      setAvisoVivo({ texto: `Campaña enviada. Esperando la respuesta en el celular terminado en ${cfg.telefono.replace(/\D/g, '').slice(-4)}.` })
+    } catch (e) {
+      setAvisoVivo({ error: true, texto: e.message })
+    } finally {
+      setEnviandoVivo(false)
+    }
+  }
+
   const ctrl = (cambios) => set((x) => ({ ...x, demo: { ...x.demo, ctrl: { ...x.demo.ctrl, ...cambios } } }))
 
   const nav = navAnim ?? d.nav
@@ -159,13 +242,21 @@ export default function ConversacionDemo({ onIr }) {
   const espera = d.conv.cola.length === 0 && !ocupado
   const botones = ultimo?.de === 'agente' && ultimo.botones && espera ? ultimo.botones : []
   const fin = d.conv.punto === 'fin' && d.conv.cola.length === 0
-  const interactivoMovil = !auto && espera && !['fin', 'baja'].includes(d.conv.punto)
+  const interactivoMovil = !auto && !vivo && espera && !['fin', 'baja'].includes(d.conv.punto)
 
   return (
     <div className="flex flex-col gap-3 px-4 pb-4 pt-3 lg:h-[calc(100dvh-56px)] lg:px-6" data-vista="conversaciones">
       {/* Controles de presentación */}
       <div className="relative flex flex-wrap items-center gap-2">
-        <Alternar etiqueta="Modo de la conversación" opciones={MODOS} valor={d.ctrl.modo} onChange={(modo) => ctrl({ modo })} />
+        <Alternar
+          etiqueta="Modo de la conversación"
+          opciones={MODOS}
+          valor={d.ctrl.modo}
+          onChange={(modo) => {
+            ctrl({ modo })
+            if (modo === 'vivo' && !vivoListo(cfgVivo)) setPanelVivo(true)
+          }}
+        />
         <span className="mx-1 hidden h-6 w-px bg-[#DCE3EA] sm:block" aria-hidden />
         {fin ? (
           <Control icono={RotateCcw} activo onClick={() => repetir()} data-repetir>Repetir</Control>
@@ -177,8 +268,25 @@ export default function ConversacionDemo({ onIr }) {
         {!fin && <Control icono={RotateCcw} onClick={() => repetir()} data-repetir>Repetir</Control>}
         <Alternar etiqueta="Velocidad" opciones={VELOCIDADES} valor={d.ctrl.vel} onChange={(vel) => ctrl({ vel })} />
         <span className="ml-auto" />
+        {vivo && (
+          <Control icono={Radio} activo={!conectado} onClick={() => setPanelVivo((v) => !v)} aria-expanded={panelVivo} data-configurar-vivo>
+            {conectado ? 'WhatsApp conectado' : 'Conectar WhatsApp'}
+          </Control>
+        )}
         <Control icono={SlidersHorizontal} onClick={() => setEditar((v) => !v)} aria-expanded={editar}>Datos del ejemplo</Control>
         <button type="button" onClick={() => setEjemplos(true)} className="h-9 rounded-lg px-2 text-[13.5px] font-semibold text-muted hover:text-tn">Más ejemplos</button>
+        {panelVivo && (
+          <PanelVivo
+            cfg={cfgVivo}
+            enviando={enviandoVivo}
+            onCfg={(c) => {
+              setCfgVivo(c)
+              guardarVivo(c)
+            }}
+            onEnviar={enviarVivo}
+            onClose={() => setPanelVivo(false)}
+          />
+        )}
         {editar && <EditorDatos params={d.params} onClose={() => setEditar(false)} onAplicar={(v) => { setEditar(false); repetir({ ...d.params, ...v }) }} />}
       </div>
 
@@ -186,10 +294,15 @@ export default function ConversacionDemo({ onIr }) {
         <section className="flex min-h-0 flex-col items-center" aria-label="Lo que ve Andrés">
           <h2 className="titulo mb-2 w-full text-center text-[15px] font-bold text-tn-deep">
             Lo que ve Andrés
-            {!auto && <span className="font-medium text-muted"> · {interactivoMovil ? 'toque una respuesta o escriba' : 'el agente trabaja'}</span>}
+            {vivo ? (
+              <span className="font-medium text-muted"> · {conectado ? 'en su WhatsApp real' : 'sin conectar'}</span>
+            ) : (
+              !auto && <span className="font-medium text-muted"> · {interactivoMovil ? 'toque una respuesta o escriba' : 'el agente trabaja'}</span>
+            )}
           </h2>
           <Movil
             alto={ALTO_MOVIL}
+            aviso={conectado ? 'Copia en pantalla del WhatsApp real del celular de la demo' : undefined}
             mensajes={d.conv.mensajes}
             escribiendo={escribiendo}
             borrador={borrador}
@@ -208,6 +321,9 @@ export default function ConversacionDemo({ onIr }) {
               <span className={`h-2 w-2 shrink-0 rounded-full ${ocupado && reproduciendo ? 'ag-latido bg-ty' : 'bg-[#B8C4CF]'}`} aria-hidden />
               <span className="truncate">{!reproduciendo && !fin ? 'En pausa.' : d.conv.estado}</span>
             </p>
+            {vivo && avisoVivo && (
+              <p className={`min-w-0 truncate text-[13.5px] ${avisoVivo.error ? 'text-tr' : 'text-muted'}`} role="status" data-aviso-vivo>{avisoVivo.texto}</p>
+            )}
             {fin && (
               <button type="button" onClick={() => onIr('oportunidades')} className="ml-auto text-[14.5px] font-semibold text-tn hover:underline" data-ver-oportunidad>
                 Ver la oportunidad registrada →

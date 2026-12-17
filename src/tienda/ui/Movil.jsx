@@ -68,7 +68,7 @@ function Bloqueo({ notificacion, onAbrir }) {
  * - `borrador`: texto que el socio está escribiendo (reproducción automática)
  * - `interactivo`: el presentador puede tocar las respuestas rápidas o escribir como el socio
  */
-export default function Movil({ pantalla = 'chat', mensajes = [], escribiendo = false, borrador = '', botones = [], onBoton, onTexto, onDoc, interactivo = false, notificacion, onNotificacion, alto, className = '' }) {
+export default function Movil({ pantalla = 'chat', mensajes = [], escribiendo = false, borrador = '', botones = [], onBoton, onTexto, onDoc, interactivo = false, notificacion, onNotificacion, alto, aviso = 'Simulación de demostración · no es WhatsApp real', className = '' }) {
   const caja = useRef(null)
   const [texto, setTexto] = useState('')
   useEffect(() => {
@@ -113,7 +113,7 @@ export default function Movil({ pantalla = 'chat', mensajes = [], escribiendo = 
               </div>
               <div ref={caja} className="tn-wa-fondo no-scrollbar min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-2" data-chat>
                 <p className="mx-auto w-fit rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-medium text-[#54656F] shadow-sm">Hoy</p>
-                <p className="mx-auto w-fit max-w-[92%] rounded-md bg-[#FFEECD] px-2 py-1 text-center text-[10.5px] leading-snug text-[#54656F] shadow-sm">Simulación de demostración · no es WhatsApp real</p>
+                <p className="mx-auto w-fit max-w-[92%] rounded-md bg-[#FFEECD] px-2 py-1 text-center text-[10.5px] leading-snug text-[#54656F] shadow-sm">{aviso}</p>
                 {mensajes.map((m, i) => (
                   <Burbuja key={i} m={m} onDoc={onDoc} tam="text-[13px]" />
                 ))}

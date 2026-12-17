@@ -457,11 +457,13 @@ test('recorrido guiado: doce escenas reproducibles desde cero', () => {
   assert.equal(indicadores(estados[11]).total.oportunidades, indicadores(estados[10]).total.oportunidades)
 })
 
-test('salvaguardas: sin servicios externos ni credenciales en la tienda', () => {
+test('salvaguardas: sin servicios externos ni credenciales en la tienda (salvo el servicio propio de la demo en vivo)', () => {
   const leer = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? leer(`${dir}/${f.name}`) : [`${dir}/${f.name}`]))
   for (const f of leer('src/tienda')) {
     const t = readFileSync(f, 'utf8')
-    assert.ok(!/fetch\(|XMLHttpRequest|WebSocket|wa\.me|api\.whatsapp|graph\.facebook/.test(t), f)
+    // Solo vivo.js llama a la red, y únicamente al servicio propio: nunca a Meta ni a WhatsApp directamente.
+    if (!f.endsWith('/demo/vivo.js')) assert.ok(!/fetch\(|XMLHttpRequest|WebSocket/.test(t), f)
+    assert.ok(!/wa\.me|api\.whatsapp|graph\.facebook/.test(t), f)
     assert.ok(!/lorem ipsum/i.test(t), f)
     assert.ok(!/(api[_-]?key|secret|token)\s*[:=]\s*['"][A-Za-z0-9]{12,}/i.test(t), f)
   }
