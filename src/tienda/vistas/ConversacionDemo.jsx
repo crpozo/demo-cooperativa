@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Gauge, Pause, Play, Radio, RotateCcw, SlidersHorizontal, UserRound, Zap } from 'lucide-react'
-import { aplicar, esperaSocio, reiniciarConversacion, respuestaGuion, responder } from '../demo/guion.js'
+import { aplicar, convInicial, esperaSocio, reiniciarConversacion, respuestaGuion, responder } from '../demo/guion.js'
 import { ejecutarPaso } from '../demo/pasos.js'
 import { registroSolicitud } from '../demo/escenario.js'
 import { descargarComprobante } from '../demo/comprobante.js'
 import { useSecuencia } from '../demo/tiempo.js'
-import { entradaDesde, entrantes, enviarCampana, enviarTexto, guardarVivo, leerVivo, textoWhatsApp, vivoListo } from '../demo/vivo.js'
+import { entradaDesde, entrantes, enviarOferta, enviarTexto, estadoServicio, guardarVivo, leerVivo, ofertaVivo, textoWhatsApp, vivoListo } from '../demo/vivo.js'
 import PanelVivo from '../ui/PanelVivo.jsx'
 import { useTienda } from '../estado/TiendaContext.jsx'
 import Conversaciones from '../ui/Conversaciones.jsx'
@@ -191,6 +191,14 @@ export default function ConversacionDemo({ onIr }) {
         const m = mensajes[0]
         const y = dRef.current
         if (!vigente || !m || y.conv.cola.length || ocupadoRef.current || (y.vivo?.cursor ?? '') >= m.sk) return
+        if (y.vivo.inicio) {
+          // Primer mensaje de la persona: el agente responde con la oferta del crédito vehicular.
+          await enviarOferta(cfgVivo)
+          const msj = convInicial(ofertaVivo(cfgVivo.nombre || 'Andrés'))
+          confirmar((z) => ({ ...z, conv: { ...msj, mensajes: [{ de: 'socio', tipo: 'texto', texto: m.texto || 'Hola', hora: '10:14' }, ...msj.mensajes] }, vivo: { ...z.vivo, inicio: false, cursor: m.sk } }))
+          setAvisoVivo(null)
+          return
+        }
         const botones = [...y.conv.mensajes].reverse().find((k) => k.de === 'agente')?.botones ?? []
         const entrada = entradaDesde(m, botones)
         confirmar((z) => ({ ...(entrada ? responder(z, entrada) : z), vivo: { ...z.vivo, cursor: m.sk } }))
@@ -213,21 +221,26 @@ export default function ConversacionDemo({ onIr }) {
     }
   }, [conectado, d.vivo?.desde, cfgVivo, confirmar, setReproduciendo])
 
-  const enviarVivo = async (cfg) => {
+  // Conectar: la conversación queda vacía hasta que la persona escriba al número de la demo.
+  const conectarVivo = async (cfg) => {
     setCfgVivo(cfg)
     guardarVivo(cfg)
     setEnviandoVivo(true)
-    setAvisoVivo({ texto: 'Enviando la campaña…' })
+    setAvisoVivo({ texto: 'Conectando…' })
     try {
-      const r = await enviarCampana(cfg)
+      const r = await estadoServicio(cfg)
+      if (!r.autorizado) throw new Error(r.motivo ?? 'Ese celular no está autorizado para la demo.')
       seq.cancelar()
       agente.ocultar()
       envios.current = Promise.resolve()
-      confirmar((x) => ({ ...reiniciarConversacion(x), vivo: { desde: r.desde } }))
+      confirmar((x) => {
+        const y = reiniciarConversacion(x)
+        return { ...y, conv: { ...y.conv, mensajes: [], estado: 'El agente espera tu mensaje por WhatsApp.' }, vivo: { desde: Date.now() - 5000, inicio: true } }
+      })
       setReproduciendo(true)
       setVuelta((v) => v + 1)
       setPanelVivo(false)
-      setAvisoVivo({ texto: `Campaña enviada. Esperando la respuesta en el celular terminado en ${cfg.telefono.replace(/\D/g, '').slice(-4)}.` })
+      setAvisoVivo({ texto: `Escribe «Hola» al ${r.numero} desde tu celular.` })
     } catch (e) {
       setAvisoVivo({ error: true, texto: e.message })
     } finally {
@@ -259,13 +272,13 @@ export default function ConversacionDemo({ onIr }) {
         />
         <span className="mx-1 hidden h-6 w-px bg-[#DCE3EA] sm:block" aria-hidden />
         {fin ? (
-          <Control icono={RotateCcw} activo onClick={() => repetir()} data-repetir>Repetir</Control>
+          <Control icono={RotateCcw} activo onClick={() => (vivo ? conectarVivo(cfgVivo) : repetir())} data-repetir>Repetir</Control>
         ) : reproduciendo ? (
           <Control icono={Pause} onClick={() => setReproduciendo(false)} data-pausar>Pausar</Control>
         ) : (
           <Control icono={Play} activo onClick={() => setReproduciendo(true)} data-reproducir>Reproducir</Control>
         )}
-        {!fin && <Control icono={RotateCcw} onClick={() => repetir()} data-repetir>Repetir</Control>}
+        {!fin && <Control icono={RotateCcw} onClick={() => (vivo ? conectarVivo(cfgVivo) : repetir())} data-repetir>Repetir</Control>}
         <Alternar etiqueta="Velocidad" opciones={VELOCIDADES} valor={d.ctrl.vel} onChange={(vel) => ctrl({ vel })} />
         <span className="ml-auto" />
         {vivo && (
@@ -283,7 +296,7 @@ export default function ConversacionDemo({ onIr }) {
               setCfgVivo(c)
               guardarVivo(c)
             }}
-            onEnviar={enviarVivo}
+            onEnviar={conectarVivo}
             onClose={() => setPanelVivo(false)}
           />
         )}

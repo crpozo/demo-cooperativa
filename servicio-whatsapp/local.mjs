@@ -9,14 +9,11 @@ Object.assign(process.env, {
   AWS_REGION: process.env.AWS_REGION ?? 'us-east-1',
   TOKEN_PARAMETER: '/mindfultech/meta/system-user-token',
   PHONE_NUMBER_ID_PARAMETER: '/slack/prod/whatsapp-phone-number-id',
-  WABA_ID_PARAMETER: '/slack/prod/whatsapp-waba-id',
   LINKED_PHONES_PARAMETER: '/mindfultech/meta/linked-phones',
   PIN_PARAMETER: '/coop-demo/whatsapp/pin',
   PERMITIDOS_PARAMETER: '/coop-demo/whatsapp/permitidos',
   TABLA_MENSAJES: 'slack-prod-messages',
-  PLANTILLA: 'coop_politecnica_vehiculo_en_vivo',
   IMAGEN: 'https://crpozo.github.io/demo-cooperativa/tienda/vehiculo-campana.jpg',
-  NUMERO_VISIBLE: '14406911446',
   META_GRAPH_VERSION: 'v25.0',
 })
 

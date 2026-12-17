@@ -1,8 +1,8 @@
 import { usd } from '../calc/finanzas.js'
 
 /**
- * Demo en vivo: la campaña y las respuestas del agente salen por WhatsApp real hacia un celular
- * autorizado, y lo que contesta ese celular entra a la conversación. El servicio (servicio-whatsapp/)
+ * Demo en vivo: la persona de la demo escribe desde su celular autorizado al número de WhatsApp,
+ * lo que escribe entra a la conversación y cada respuesta del agente sale por WhatsApp real. El servicio (servicio-whatsapp/)
  * guarda el token de Meta; la página solo conoce su dirección y el PIN que escribe el presentador.
  */
 export const URL_SERVICIO = (import.meta.env?.VITE_DEMO_WHATSAPP_URL ?? '').replace(/\/$/, '')
@@ -32,9 +32,13 @@ export async function llamar(v, ruta, cuerpo) {
   return j
 }
 
-export const enviarCampana = (v) => llamar(v, '/campana', { telefono: v.telefono, nombre: v.nombre })
+export const enviarOferta = (v) => llamar(v, '/oferta', { telefono: v.telefono, nombre: v.nombre })
 export const enviarTexto = (v, texto) => llamar(v, '/mensaje', { telefono: v.telefono, texto })
-export const estadoServicio = (v) => llamar(v, '/estado')
+export const estadoServicio = (v) => llamar(v, `/estado?telefono=${encodeURIComponent(v.telefono)}`)
+
+/** Oferta que ve la persona cuando escribe al número de la demo (en WhatsApp va con opciones numeradas). */
+export const ofertaVivo = (nombre = 'Andrés') =>
+  `Hola, ${nombre}. Gracias por escribir a Cooperativa Politécnica.\n\n¿Estás pensando en comprar un vehículo?\n\nCon nuestro crédito vehicular puedes conocer cuánto pagarías cada mes.\n\n¿Te gustaría realizar una simulación?`
 export const entrantes = (v, desde) => llamar(v, `/entrantes?telefono=${encodeURIComponent(v.telefono)}&desde=${encodeURIComponent(desde)}`)
 
 /**

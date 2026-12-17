@@ -69,14 +69,13 @@ async function graph(ruta, cuerpo, token) {
 }
 
 async function config() {
-  const [token, numero, waba, permitidos, linked] = await Promise.all([
+  const [token, numero, permitidos, linked] = await Promise.all([
     parametro(process.env.TOKEN_PARAMETER, true),
     parametro(process.env.PHONE_NUMBER_ID_PARAMETER),
-    parametro(process.env.WABA_ID_PARAMETER),
     parametro(process.env.PERMITIDOS_PARAMETER),
     parametro(process.env.LINKED_PHONES_PARAMETER, true).catch(() => ''),
   ])
-  return { token, numero, waba, permitidos: lista(permitidos), vinculados: vinculados(linked) }
+  return { token, numero, permitidos: lista(permitidos), vinculados: vinculados(linked) }
 }
 
 /** Revisa que el celular esté autorizado para la demo y no esté vinculado a la app interna. */
@@ -88,56 +87,26 @@ function destino(cfg, telefono) {
   return { to }
 }
 
-async function estado(cfg) {
-  const j = await graph(`${cfg.waba}/message_templates?name=${process.env.PLANTILLA}&fields=name,status`, null, cfg.token)
-  const p = (j.data ?? []).find((t) => t.name === process.env.PLANTILLA)
-  return { plantilla: p?.status ?? 'NO_EXISTE', autorizados: [...cfg.permitidos].map((t) => `•••${t.slice(-4)}`) }
+/** Número de WhatsApp de la demo (para mostrarlo) y si el celular indicado está autorizado. */
+async function estado(cfg, { telefono } = {}) {
+  const n = await graph(`${cfg.numero}?fields=display_phone_number`, null, cfg.token)
+  const d = telefono ? destino(cfg, telefono) : null
+  return { numero: n.display_phone_number, ...(d && { autorizado: !d.error, motivo: d.error }) }
 }
 
-const TEXTO_CAMPANA = (nombre) =>
-  `Hola, ${nombre}.\n\n¿Estás pensando en comprar un vehículo?\n\nCon nuestro crédito vehicular puedes conocer cuánto pagarías cada mes.\n\n¿Te gustaría realizar una simulación?\n\nResponde con el número:\n1. Me interesa\n2. Conocer otros productos\n3. No recibir promociones\n\n_Demostración de MindfulTech · datos ficticios_`
+const TEXTO_OFERTA = (nombre) =>
+  `Hola, ${nombre}. Gracias por escribir a Cooperativa Politécnica.\n\n¿Estás pensando en comprar un vehículo?\n\nCon nuestro crédito vehicular puedes conocer cuánto pagarías cada mes.\n\n¿Te gustaría realizar una simulación?\n\nResponde con el número:\n1. Me interesa\n2. Conocer otros productos\n3. No recibir promociones\n\n_Demostración de MindfulTech · datos ficticios_`
 
-/** Mensajes que llegaron de ese celular en las últimas 24 horas (ventana en la que se permite escribir sin plantilla). */
-async function escribioHace24h(cfg, to) {
-  const { ddb, QueryCommand } = await sdk()
-  const r = await ddb.send(new QueryCommand({
-    TableName: process.env.TABLA_MENSAJES,
-    KeyConditionExpression: 'channelId = :c AND sk > :s',
-    ExpressionAttributeValues: { ':c': { S: `wa_${cfg.numero}_${to}` }, ':s': { S: String(Date.now() - 23.5 * 3600_000) } },
-  }))
-  return (r.Items ?? []).some((i) => i.whatsapp?.M?.direction?.S === 'in')
-}
-
-async function campana(cfg, { telefono, nombre }) {
+/**
+ * Primer mensaje del agente: la oferta del crédito vehicular con foto. No es una campaña: se envía
+ * solo después de que la persona de la demo escribió al número, dentro de la ventana de 24 horas.
+ */
+async function oferta(cfg, { telefono, nombre }) {
   const d = destino(cfg, telefono)
   if (d.error) return falla(400, d.error)
   if (!cupo()) return falla(429, 'Demasiados envíos seguidos. Espera unos minutos.')
-  const desde = Date.now()
-  const saludo = String(nombre || 'Andrés').slice(0, 40)
-  // Mientras Meta no apruebe la plantilla, la campaña va como foto con texto: solo se permite si el
-  // celular escribió al número en las últimas 24 horas.
-  const { plantilla } = await estado(cfg)
-  if (plantilla !== 'APPROVED') {
-    if (!(await escribioHace24h(cfg, d.to))) {
-      return falla(409, `La plantilla aún no está aprobada por Meta. Escribe «Hola» desde el celular al número de la demo (+${process.env.NUMERO_VISIBLE ?? ''}) y vuelve a enviar.`.replace(' (+)', ''))
-    }
-    const j = await graph(`${cfg.numero}/messages`, { messaging_product: 'whatsapp', to: d.to, type: 'image', image: { link: process.env.IMAGEN, caption: TEXTO_CAMPANA(saludo) } }, cfg.token)
-    return respuesta(200, { id: j.messages?.[0]?.id, desde, sinPlantilla: true })
-  }
-  const j = await graph(`${cfg.numero}/messages`, {
-    messaging_product: 'whatsapp',
-    to: d.to,
-    type: 'template',
-    template: {
-      name: process.env.PLANTILLA,
-      language: { code: 'es' },
-      components: [
-        { type: 'header', parameters: [{ type: 'image', image: { link: process.env.IMAGEN } }] },
-        { type: 'body', parameters: [{ type: 'text', text: saludo }] },
-      ],
-    },
-  }, cfg.token)
-  return respuesta(200, { id: j.messages?.[0]?.id, desde })
+  const j = await graph(`${cfg.numero}/messages`, { messaging_product: 'whatsapp', to: d.to, type: 'image', image: { link: process.env.IMAGEN, caption: TEXTO_OFERTA(String(nombre || 'Andrés').slice(0, 40)) } }, cfg.token)
+  return respuesta(200, { id: j.messages?.[0]?.id })
 }
 
 async function mensaje(cfg, { telefono, texto }) {
@@ -178,13 +147,13 @@ export async function handler(evento) {
     if (!pinValido(evento.headers?.['x-pin'], pin)) return falla(401, 'PIN incorrecto.')
     const cfg = await config()
     const cuerpo = evento.body ? JSON.parse(evento.isBase64Encoded ? Buffer.from(evento.body, 'base64').toString('utf8') : evento.body) : {}
-    if (metodo === 'GET' && ruta === '/estado') return respuesta(200, await estado(cfg))
+    if (metodo === 'GET' && ruta === '/estado') return respuesta(200, await estado(cfg, evento.queryStringParameters ?? {}))
     if (metodo === 'GET' && ruta === '/entrantes') return await entrantes(cfg, evento.queryStringParameters ?? {})
-    if (metodo === 'POST' && ruta === '/campana') return await campana(cfg, cuerpo)
+    if (metodo === 'POST' && ruta === '/oferta') return await oferta(cfg, cuerpo)
     if (metodo === 'POST' && ruta === '/mensaje') return await mensaje(cfg, cuerpo)
     return falla(404, 'Ruta desconocida.')
   } catch (e) {
     console.error('demo whatsapp', ruta, e.codigo, e.message)
-    return falla(502, e.codigo === 131047 ? 'Pasaron más de 24 horas desde la última respuesta; envía la campaña de nuevo.' : e.message)
+    return falla(502, e.codigo === 131047 ? 'Pasaron más de 24 horas desde tu último mensaje; escribe de nuevo desde el celular.' : e.message)
   }
 }
