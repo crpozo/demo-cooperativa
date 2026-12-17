@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Crea o actualiza el servicio de la demo en vivo (us-east-1). No toca los recursos de slack-prod.
 # Uso: bash servicio-whatsapp/desplegar.sh
+# Sin permiso para crear roles: ROL_EXISTENTE=<nombre de un rol de Lambda> bash servicio-whatsapp/desplegar.sh
+# (el PIN y los celulares autorizados van entonces en variables de entorno). Para apagar: apagar.sh
 set -euo pipefail
 export MSYS_NO_PATHCONV=1 AWS_PAGER=""
 R=us-east-1
 FN=coop-demo-whatsapp
 ROL=coop-demo-whatsapp-rol
 CUENTA=$(aws sts get-caller-identity --query Account --output text)
-DIR=$(cd "$(dirname "$0")" && pwd)
+DIR=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))
 P=arn:aws:ssm:$R:$CUENTA:parameter
 
 # Parámetros propios de la demo: PIN del presentador y celulares autorizados.
@@ -19,13 +21,15 @@ fi
 aws ssm get-parameter --region $R --name /coop-demo/whatsapp/permitidos >/dev/null 2>&1 ||
   aws ssm put-parameter --region $R --name /coop-demo/whatsapp/permitidos --type String --value none >/dev/null
 
-if ! aws iam get-role --role-name $ROL >/dev/null 2>&1; then
+if [ -n "${ROL_EXISTENTE:-}" ]; then
+  ROL=$ROL_EXISTENTE
+elif ! aws iam get-role --role-name $ROL >/dev/null 2>&1; then
   aws iam create-role --role-name $ROL --description "Demo en vivo de la tienda de la cooperativa" \
     --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}' >/dev/null
   aws iam attach-role-policy --role-name $ROL --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
   CREADO=1
 fi
-aws iam put-role-policy --role-name $ROL --policy-name acceso-minimo --policy-document "{
+[ -z "${ROL_EXISTENTE:-}" ] && aws iam put-role-policy --role-name $ROL --policy-name acceso-minimo --policy-document "{
   \"Version\": \"2012-10-17\",
   \"Statement\": [
     {\"Effect\": \"Allow\", \"Action\": \"ssm:GetParameter\", \"Resource\": [
@@ -37,7 +41,7 @@ aws iam put-role-policy --role-name $ROL --policy-name acceso-minimo --policy-do
 }"
 [ "${CREADO:-}" = 1 ] && sleep 10
 
-ZIP=$(mktemp -d)/codigo.zip
+ZIP=$(cd "$(mktemp -d)" && (pwd -W 2>/dev/null || pwd))/codigo.zip
 node -e "
 const fs=require('fs'),zlib=require('zlib');
 // zip mínimo con un solo archivo (index.mjs)
@@ -50,7 +54,13 @@ const e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50,0);e.writeUInt16LE(1,8);e.wr
 fs.writeFileSync(process.argv[2],Buffer.concat([h,nombre,comp,cd,e]));
 " "$DIR/index.mjs" "$ZIP"
 
-ENTORNO="Variables={TOKEN_PARAMETER=/mindfultech/meta/system-user-token,PHONE_NUMBER_ID_PARAMETER=/slack/prod/whatsapp-phone-number-id,LINKED_PHONES_PARAMETER=/mindfultech/meta/linked-phones,PIN_PARAMETER=/coop-demo/whatsapp/pin,PERMITIDOS_PARAMETER=/coop-demo/whatsapp/permitidos,TABLA_MENSAJES=slack-prod-messages,IMAGEN=https://crpozo.github.io/demo-cooperativa/tienda/vehiculo-campana.jpg,META_GRAPH_VERSION=v25.0}"
+EXTRA='{}'
+if [ -n "${ROL_EXISTENTE:-}" ]; then
+  PIN=$(aws ssm get-parameter --region $R --name /coop-demo/whatsapp/pin --with-decryption --query Parameter.Value --output text)
+  PERMITIDOS=$(aws ssm get-parameter --region $R --name /coop-demo/whatsapp/permitidos --query Parameter.Value --output text)
+  EXTRA=$(PIN="$PIN" PERMITIDOS="$PERMITIDOS" node -e "console.log(JSON.stringify({PIN_SHA256:require('crypto').createHash('sha256').update(process.env.PIN).digest('hex'),PERMITIDOS:process.env.PERMITIDOS}))")
+fi
+ENTORNO=$(EXTRA="$EXTRA" node -e "console.log(JSON.stringify({Variables:{TOKEN_PARAMETER:'/mindfultech/meta/system-user-token',PHONE_NUMBER_ID_PARAMETER:'/slack/prod/whatsapp-phone-number-id',LINKED_PHONES_PARAMETER:'/mindfultech/meta/linked-phones',PIN_PARAMETER:'/coop-demo/whatsapp/pin',PERMITIDOS_PARAMETER:'/coop-demo/whatsapp/permitidos',TABLA_MENSAJES:'slack-prod-messages',IMAGEN:'https://crpozo.github.io/demo-cooperativa/tienda/vehiculo-campana.jpg',META_GRAPH_VERSION:'v25.0',...JSON.parse(process.env.EXTRA)}}))")
 if aws lambda get-function --region $R --function-name $FN >/dev/null 2>&1; then
   aws lambda update-function-code --region $R --function-name $FN --zip-file "fileb://$ZIP" >/dev/null
   aws lambda wait function-updated --region $R --function-name $FN

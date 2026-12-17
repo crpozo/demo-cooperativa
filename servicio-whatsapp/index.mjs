@@ -1,7 +1,7 @@
 // Servicio de la demo en vivo: envía la campaña y las respuestas del agente por WhatsApp
 // y lee las respuestas del socio de demostración. No modifica slack-prod: solo lee los
 // mensajes que su receptor ya guarda en la tabla de mensajes.
-import { timingSafeEqual } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 // El SDK viene con el runtime de Lambda; se carga al usarlo para poder probar el resto en local.
 let aws
 const sdk = async () => {
@@ -72,7 +72,8 @@ async function config() {
   const [token, numero, permitidos, linked] = await Promise.all([
     parametro(process.env.TOKEN_PARAMETER, true),
     parametro(process.env.PHONE_NUMBER_ID_PARAMETER),
-    parametro(process.env.PERMITIDOS_PARAMETER),
+    // Con un rol prestado (sin acceso a /coop-demo/*), la lista llega por variable de entorno.
+    process.env.PERMITIDOS ?? parametro(process.env.PERMITIDOS_PARAMETER),
     parametro(process.env.LINKED_PHONES_PARAMETER, true).catch(() => ''),
   ])
   return { token, numero, permitidos: lista(permitidos), vinculados: vinculados(linked) }
@@ -143,8 +144,11 @@ export async function handler(evento) {
   const metodo = evento.requestContext?.http?.method
   const ruta = evento.rawPath ?? '/'
   try {
-    const pin = await parametro(process.env.PIN_PARAMETER, true)
-    if (!pinValido(evento.headers?.['x-pin'], pin)) return falla(401, 'PIN incorrecto.')
+    const recibido = evento.headers?.['x-pin']
+    const ok = process.env.PIN_SHA256
+      ? pinValido(createHash('sha256').update(String(recibido ?? '')).digest('hex'), process.env.PIN_SHA256)
+      : pinValido(recibido, await parametro(process.env.PIN_PARAMETER, true))
+    if (!ok) return falla(401, 'PIN incorrecto.')
     const cfg = await config()
     const cuerpo = evento.body ? JSON.parse(evento.isBase64Encoded ? Buffer.from(evento.body, 'base64').toString('utf8') : evento.body) : {}
     if (metodo === 'GET' && ruta === '/estado') return respuesta(200, await estado(cfg, evento.queryStringParameters ?? {}))
