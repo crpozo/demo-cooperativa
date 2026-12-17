@@ -64,22 +64,22 @@ export function GerenciaCabecera({ ruta }) {
         {herramienta ? (
           <p className="ml-2 truncate text-[14.5px] text-muted">Herramientas de demostración · <span className="font-medium text-ink">Impacto estimado</span></p>
         ) : (
-          <nav aria-label="Vistas de gerencia" className="no-scrollbar -mb-px ml-1 hidden h-full items-stretch overflow-x-auto lg:flex">
+          <nav aria-label="Vistas de gerencia" className="no-scrollbar -mb-px ml-1 hidden h-full shrink-0 items-stretch xl:flex">
             {VISTAS.map((v) => <Vista key={v.nombre} v={v} ruta={ruta} periodo={periodo} />)}
           </nav>
         )}
         <span className="ml-auto" />
         {!herramienta && (
           <>
-            <span className="hidden whitespace-nowrap text-[12.5px] text-muted 2xl:inline" title="Fecha de corte de los datos simulados">Corte {CORTE.corto}</span>
-            <label className="relative hidden sm:block 2xl:hidden">
+            <span className="hidden whitespace-nowrap text-[12.5px] text-muted min-[1840px]:inline" title="Fecha de corte de los datos simulados">Corte {CORTE.corto}</span>
+            <label className="relative hidden shrink-0 sm:block min-[1680px]:hidden">
               <span className="sr-only">Periodo de análisis</span>
               <select value={periodo} onChange={(e) => cambiar(e.target.value)} className="h-9 appearance-none rounded-md border border-line bg-white pl-3 pr-8 text-[14px] font-medium text-ink hover:border-[#C3CDD7]" data-periodo-select>
                 {PERIODOS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select>
               <ChevronDown size={15} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
             </label>
-            <div role="radiogroup" aria-label="Periodo de análisis" className="hidden rounded-md bg-subtle p-0.5 2xl:inline-flex" data-periodo>
+            <div role="radiogroup" aria-label="Periodo de análisis" className="hidden shrink-0 rounded-md bg-subtle p-0.5 min-[1680px]:inline-flex" data-periodo>
               {PERIODOS.map((p) => {
                 const on = p.id === periodo
                 return (
@@ -90,7 +90,7 @@ export function GerenciaCabecera({ ruta }) {
               })}
             </div>
             <a href={href('/gerencia/informe', { periodo })} className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-brand px-3 text-[14px] font-semibold text-white transition-colors hover:bg-brand-dark" data-generar-informe>
-              <FileText size={15} aria-hidden /> <span className="hidden md:inline xl:hidden 2xl:inline">Generar informe</span><span className="hidden xl:inline 2xl:hidden">Informe</span>
+              <FileText size={15} aria-hidden /> <span className="hidden md:inline xl:hidden min-[1680px]:inline">Generar informe</span><span className="hidden xl:inline min-[1680px]:hidden">Informe</span>
             </a>
           </>
         )}
@@ -98,7 +98,7 @@ export function GerenciaCabecera({ ruta }) {
       </div>
       {!herramienta && (
         <>
-          <nav aria-label="Vistas de gerencia" className="no-scrollbar flex h-11 items-stretch overflow-x-auto border-t border-line px-2 lg:hidden">
+          <nav aria-label="Vistas de gerencia" className="no-scrollbar flex h-11 items-stretch overflow-x-auto border-t border-line px-2 xl:hidden">
             {VISTAS.map((v) => <Vista key={v.nombre} v={v} ruta={ruta} periodo={periodo} />)}
           </nav>
           <div role="radiogroup" aria-label="Periodo de análisis" className="flex gap-1 border-t border-line px-3 py-1.5 sm:hidden">
