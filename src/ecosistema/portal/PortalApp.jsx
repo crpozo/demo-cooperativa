@@ -1,0 +1,100 @@
+import { useEffect, useRef } from 'react'
+import { ShoppingBag, UserRound } from 'lucide-react'
+import Logo from '../../components/Logo.jsx'
+import * as E from '../../tienda/estado/estado.js'
+import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
+import { CATEGORIAS, producto } from '../../tienda/datos/catalogo.js'
+import { descargarSimulacion } from '../../tienda/pdfs.js'
+import { Btn } from '../../tienda/ui/base.jsx'
+import Catalogo from '../../tienda/ui/Catalogo.jsx'
+import Movil from '../../tienda/ui/Movil.jsx'
+import { href, ir } from '../rutas.js'
+
+/** Consulta por WhatsApp desde una ficha del catálogo, en el mismo teléfono de la demostración. */
+function Consulta() {
+  const { s, set, hacer } = useTienda()
+  const id = s.ui.consulta
+  const conv = id && s.convs[id]
+  if (!conv) return null
+  const cerrar = () => set((x) => ({ ...x, ui: { ...x.ui, consulta: null } }))
+  const ultimo = conv.mensajes.at(-1)
+  return (
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-tn-deep/55 p-4" onMouseDown={(e) => e.target === e.currentTarget && cerrar()} role="dialog" aria-label="Consulta por WhatsApp">
+      <div className="flex flex-col items-center gap-3">
+        <Movil
+          alto="min(640px, calc(100dvh - 90px))"
+          mensajes={conv.mensajes}
+          botones={ultimo?.de === 'agente' ? ultimo.botones ?? [] : []}
+          interactivo
+          onBoton={(b) => hacer(E.enviar, id, { boton: b.id, texto: b.texto })}
+          onTexto={(texto) => hacer(E.enviar, id, { texto })}
+          onDoc={() => conv.sim && descargarSimulacion(conv.sim)}
+        />
+        <Btn variante="oscuro" tam="sm" onClick={cerrar}>Cerrar</Btn>
+      </div>
+    </div>
+  )
+}
+
+/** Cabecera del sitio web de la Cooperativa: navegación del socio, sin herramientas internas. */
+function Cabecera({ categoria }) {
+  return (
+    <header className="sticky top-0 z-40 bg-tn-deep text-white" data-portal-cabecera>
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-8">
+        <a href={href('/portal')} className="shrink-0" aria-label="Cooperativa Politécnica · inicio del portal">
+          <span className="hidden sm:block"><Logo /></span>
+          <span className="sm:hidden"><Logo compact /></span>
+        </a>
+        <nav aria-label="Productos" className="no-scrollbar hidden h-full min-w-0 items-stretch overflow-x-auto lg:flex">
+          {CATEGORIAS.map((c) => (
+            <a key={c.id} href={href('/portal', { categoria: c.id })} aria-current={categoria === c.id ? 'true' : undefined} className={`flex items-center whitespace-nowrap border-b-[3px] px-3 pt-[3px] text-[15px] font-semibold transition-colors ${categoria === c.id ? 'border-ty text-white' : 'border-transparent text-white/80 hover:text-white'}`}>
+              {c.nombre}
+            </a>
+          ))}
+        </nav>
+        <span className="ml-auto" />
+        <a href={href('/marketplace')} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-[14.5px] font-semibold text-white hover:bg-white/10" data-ir-marketplace>
+          <ShoppingBag size={17} className="text-ty" aria-hidden /> PoliMarket
+        </a>
+        <span className="hidden h-9 shrink-0 items-center gap-2 rounded-lg border border-white/30 px-3 text-[14px] font-semibold text-white/90 sm:inline-flex" title="La banca en línea no forma parte de esta demostración">
+          <UserRound size={16} aria-hidden /> Banca en línea
+        </span>
+      </div>
+    </header>
+  )
+}
+
+/**
+ * Portal financiero: la página comercial de la Cooperativa con su catálogo de productos.
+ * La ficha abierta y la categoría viven en la ruta (`#/portal?producto=…`), así que se pueden
+ * enlazar desde otros espacios y responden a atrás/adelante.
+ */
+export default function PortalApp({ ruta }) {
+  const { s, set } = useTienda()
+  const params = ruta.params
+  const productoRuta = params.producto && producto(params.producto) ? params.producto : null
+  const previo = useRef(s.ui.productoId ?? null)
+
+  // Ruta → estado.
+  useEffect(() => {
+    if ((s.ui.productoId ?? null) !== productoRuta) set((x) => ({ ...x, ui: { ...x.ui, productoId: productoRuta } }))
+  }, [productoRuta]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Estado → ruta (abrir o cerrar una ficha desde el catálogo).
+  // Solo reacciona a cambios reales del estado (no al montaje ni a la doble ejecución de StrictMode).
+  useEffect(() => {
+    const id = s.ui.productoId ?? null
+    if (id === previo.current) return
+    previo.current = id
+    if (id !== productoRuta) ir('/portal', id ? { producto: id } : { categoria: params.categoria })
+  }, [s.ui.productoId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="tienda min-h-screen" style={{ '--chrome': '64px' }} data-espacio-portal>
+      <Cabecera categoria={params.categoria} />
+      <main>
+        <Catalogo categoriaRuta={params.categoria} />
+      </main>
+      <Consulta />
+    </div>
+  )
+}

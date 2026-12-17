@@ -400,6 +400,25 @@
   scroll-margin-bottom: 76px;
 }
 
+/* ───────── Ecosistema: alto de la cabecera fija de cada espacio ───────── */
+/* --chrome: alto ocupado por las barras fijas; --barra: dónde se pegan los encabezados de los agentes. */
+.eco-gestion {
+  --chrome: 100px;
+  --barra: 100px;
+}
+.eco-gerencia {
+  --chrome: 104px;
+  --barra: 104px;
+}
+@media (max-width: 1023px) {
+  .eco-gerencia {
+    --barra: 152px;
+  }
+}
+.eco-menu {
+  animation: tn-entra 160ms ease-out both;
+}
+
 /* ───────── Tienda financiera ───────── */
 .tienda {
   --tn: #073b63;
@@ -485,7 +504,7 @@
 /* ───────── Demostración comercial de la tienda ───────── */
 /* Teléfono: proporción fija de un teléfono moderno; nunca se estira a lo ancho. */
 .movil {
-  --mv-h: var(--mv-alto, clamp(470px, calc(100dvh - 172px), 680px));
+  --mv-h: var(--mv-alto, clamp(470px, calc(100dvh - var(--chrome, 56px) - 116px), 680px));
   height: var(--mv-h);
   width: calc(var(--mv-h) * 9 / 19.5);
 }

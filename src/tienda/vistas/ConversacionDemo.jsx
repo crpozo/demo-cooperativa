@@ -22,7 +22,7 @@ const VELOCIDADES = [
   { id: 'normal', nombre: 'Normal', icono: Gauge },
   { id: 'rapida', nombre: 'Rápida', icono: Zap },
 ]
-export const ALTO_MOVIL = 'clamp(470px, calc(100dvh - 172px), 680px)'
+export const ALTO_MOVIL = 'clamp(470px, calc(100dvh - var(--chrome, 56px) - 116px), 680px)'
 
 /** Pausa tras confirmar cada tiempo: lo justo para que el público lo lea. */
 const RESPIRO = { agente: 550, socio: 300, nav: 250, leer: 0, estado: 0, punto: 0, params: 0, registro: 300, cancelar: 0 }
@@ -258,7 +258,7 @@ export default function ConversacionDemo({ onIr }) {
   const interactivoMovil = !auto && !vivo && espera && !['fin', 'baja'].includes(d.conv.punto)
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-3 lg:h-[calc(100dvh-56px)] lg:px-6" data-vista="conversaciones">
+    <div className="flex flex-col gap-3 px-4 pb-4 pt-3 lg:h-[calc(100dvh-var(--chrome,56px))] lg:px-6" data-vista="conversaciones">
       {/* Controles de presentación */}
       <div className="relative flex flex-wrap items-center gap-2">
         <Alternar

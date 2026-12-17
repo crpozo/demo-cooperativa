@@ -8,6 +8,8 @@ import { useTienda } from '../estado/TiendaContext.jsx'
 import { Btn, Dato, Dialogo, Etiqueta, Foto, Nota } from './base.jsx'
 import { Comparador, MatrizDpf, SimAhorro, SimCredito, SimInversion } from './Simuladores.jsx'
 import { useVentana } from './ventana.js'
+import { DESDE_PORTAL } from '../../ecosistema/datos/marketplace.js'
+import EnlaceMarketplace from './EnlaceMarketplace.jsx'
 
 const Seccion = ({ titulo, children, id }) => (
   <section id={id} className="scroll-mt-[80px] border-t border-[#DCE3EA] py-8">
@@ -142,7 +144,7 @@ export default function Producto({ p, onVolver, onAbrir, control }) {
           </div>
 
           {/* Columna de decisión */}
-          <aside className="lg:sticky lg:top-[72px] lg:self-start">
+          <aside className="lg:sticky lg:top-[calc(var(--chrome,56px)+16px)] lg:self-start">
             <div className="rounded-2xl border border-[#DCE3EA] bg-[#F5F7FA] p-6">
               {p.tasaTexto && (
                 <>
@@ -169,6 +171,12 @@ export default function Producto({ p, onVolver, onAbrir, control }) {
                 </div>
               </div>
             </div>
+            {!control && DESDE_PORTAL[p.id] && (
+              <div className="mt-4 rounded-2xl border border-[#DCE3EA] bg-white p-5" data-acceso-marketplace>
+                <p className="text-[13px] font-semibold text-muted">PoliMarket · Beneficios exclusivos para socios</p>
+                <EnlaceMarketplace productoId={p.id} className="mt-1.5" />
+              </div>
+            )}
             <p className="mt-4 px-1 text-[13.5px] leading-relaxed text-muted">
               Fuente: {p.fuente}.{' '}
               <a href={p.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-semibold text-tn hover:underline">

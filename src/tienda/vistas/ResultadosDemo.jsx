@@ -107,7 +107,7 @@ export default function ResultadosDemo() {
   const ticks = r.actividad.filter((_, i) => i % 6 === 0).map((x) => x.etiqueta)
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-4 lg:h-[max(620px,calc(100dvh-56px))] lg:px-6" style={{ background: C.fondo, color: C.texto }} data-vista="resultados">
+    <div className="flex flex-col gap-3 px-4 pb-4 pt-4 lg:h-[max(620px,calc(100dvh-var(--chrome,56px)))] lg:px-6" style={{ background: C.fondo, color: C.texto }} data-vista="resultados">
       <header className="flex flex-wrap items-end gap-x-6 gap-y-1">
         <div className="min-w-0">
           <p className="text-[13px] font-medium" style={{ color: C.suave }}>{CAMPANA.nombre} · Crédito vehicular</p>

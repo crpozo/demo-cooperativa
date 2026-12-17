@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Megaphone, Search, SlidersHorizontal, X } from 'lucide-react'
 import { CATEGORIAS, COLECCIONES, DESTACADOS, OBJETIVOS, PRODUCTOS, RANGOS_TASA, TIPOS, buscar, categoria, producto } from '../datos/catalogo.js'
 import { VIGENCIA } from '../datos/tasas.js'
@@ -6,6 +6,34 @@ import { abrirAsistente } from '../estado/estado.js'
 import { useTienda } from '../estado/TiendaContext.jsx'
 import { Btn, Etiqueta, Foto, Nota } from './base.jsx'
 import Producto from './Producto.jsx'
+import { CATEGORIAS as CATEGORIAS_MK } from '../../ecosistema/datos/marketplace.js'
+import EnlaceMarketplace from './EnlaceMarketplace.jsx'
+import { href } from '../../ecosistema/rutas.js'
+
+/** Franja de PoliMarket en la portada del portal. */
+function FranjaMarketplace() {
+  return (
+    <section className="mt-14 grid gap-6 rounded-2xl bg-tn-deep p-6 text-white sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-center" aria-label="PoliMarket" data-franja-marketplace>
+      <div>
+        <p className="text-[14px] font-semibold text-ty">PoliMarket</p>
+        <h2 className="mt-1 text-[28px] font-extrabold leading-tight !text-white">Beneficios exclusivos para socios</h2>
+        <p className="mt-2 max-w-[44ch] text-[16px] leading-relaxed text-white/80">Vehículos, tecnología, salud y más, con condiciones preferenciales de comercios aliados y financiamiento de tu Cooperativa.</p>
+        <a href={href('/marketplace', { desde: 'portal' })} className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-ty px-5 text-[15.5px] font-bold text-tn-deep transition-colors hover:bg-[#ffc61a]">
+          Explorar PoliMarket <ArrowRight size={16} aria-hidden />
+        </a>
+      </div>
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {CATEGORIAS_MK.map((c) => (
+          <li key={c.id}>
+            <a href={href('/marketplace', { categoria: c.id, desde: 'portal' })} className="flex h-12 items-center justify-between gap-2 rounded-lg border border-white/15 px-3.5 text-[15px] font-semibold text-white/90 transition-colors hover:border-white/40 hover:bg-white/5">
+              {c.nombre} <ArrowUpRight size={15} className="shrink-0 text-white/50" aria-hidden />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 const SUGERENCIAS = ['carro', 'casa', 'negocio', 'navidad', 'jubilación', 'invertir', 'seguro']
 const CON_FOTO = new Set(['creditos', 'ahorros', 'inversiones', 'seguros'])
@@ -52,7 +80,7 @@ const Fila = ({ p, onAbrir }) => (
  * Catálogo de la tienda. Sin `control` funciona solo (pestaña Catálogo). Con `control` lo maneja el
  * agente dentro del navegador simulado: búsqueda, producto abierto y valores del simulador vienen de fuera.
  */
-export default function Catalogo({ control } = {}) {
+export default function Catalogo({ control, categoriaRuta } = {}) {
   const { s, set, hacer } = useTienda()
   // La tienda es la vista del socio: sin herramientas internas de la Cooperativa.
   const coop = false
@@ -70,6 +98,12 @@ export default function Catalogo({ control } = {}) {
   const filtrando = q.trim() !== '' || cat !== 'todos' || activos > 0
   const resultados = useMemo(() => buscar({ q, categoria: cat, ...f }), [q, cat, f])
   const irALista = () => setTimeout(() => lista.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
+  // Categoría elegida en la cabecera del portal (`#/portal?categoria=…`).
+  useEffect(() => {
+    if (control) return
+    setCat(CATEGORIAS.some((c) => c.id === categoriaRuta) ? categoriaRuta : 'todos')
+    if (categoriaRuta) irALista()
+  }, [categoriaRuta]) // eslint-disable-line react-hooks/exhaustive-deps
   const limpiar = () => {
     setQ('')
     setCat('todos')
@@ -138,7 +172,7 @@ export default function Catalogo({ control } = {}) {
       </section>
 
       {/* Categorías */}
-      <div className="sticky top-[56px] z-20 border-y border-[#DCE3EA] bg-white/95 backdrop-blur">
+      <div className="sticky top-[var(--chrome,56px)] z-20 border-y border-[#DCE3EA] bg-white/95 backdrop-blur">
         <div className="no-scrollbar mx-auto flex max-w-[1440px] items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8">
           {[{ id: 'todos', nombre: 'Todos' }, ...CATEGORIAS].map((c) => (
             <button
@@ -200,6 +234,8 @@ export default function Catalogo({ control } = {}) {
               </div>
             </section>
 
+            {!control && <FranjaMarketplace />}
+
             {/* Colecciones editoriales */}
             <section className="pt-14" aria-label="Colecciones">
               <h2 className="text-[28px] font-extrabold text-tn-deep">Empieza por lo que quieres lograr</h2>
@@ -218,6 +254,7 @@ export default function Catalogo({ control } = {}) {
                         </button>
                       ))}
                     </p>
+                    {!control && c.id === 'vehiculo' && <EnlaceMarketplace productoId="cred-vehicular" className="mt-2" />}
                   </article>
                 ))}
               </div>
@@ -257,6 +294,7 @@ export default function Catalogo({ control } = {}) {
                 </h3>
                 {c.id === 'seguros' && <Nota className="mt-1">Servicios prestados por aliados de la Cooperativa. La Cooperativa no emite estos seguros.</Nota>}
                 {c.id === 'beneficios' && <Nota className="mt-1">Beneficios para socios, no productos comerciales. Están sujetos al reglamento y no implican elegibilidad automática.</Nota>}
+                {c.id === 'beneficios' && !control && <EnlaceMarketplace texto="Explorar todos los beneficios para socios" className="mt-2" />}
                 {c.id === 'digitales' && <Nota className="mt-1">Canales de la Cooperativa. En esta demostración son informativos: no se ejecuta ninguna transacción.</Nota>}
                 {CON_FOTO.has(c.id) ? (
                   <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">

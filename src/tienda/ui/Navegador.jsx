@@ -293,7 +293,7 @@ export default function Navegador({ nav, params, agente, interactivo, cargando, 
               </div>
             </div>
           ) : (
-            <div className="tienda" style={{ zoom, width: ANCHO_PAGINA }}>
+            <div className="tienda" style={{ zoom, width: ANCHO_PAGINA, '--chrome': '56px' }}>
               <Ventana.Provider value={ventana}>
                 <CabeceraSitio />
                 {(nav.pagina === 'inicio' || nav.pagina === 'producto') && <Catalogo control={ctl} />}

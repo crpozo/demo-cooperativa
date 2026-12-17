@@ -1,9 +1,14 @@
 import { MARGEN, aviso, cabecera, crearPdf, descargar, pies, seccion, tabla } from '../../lib/pdf.js'
 import { SUPUESTOS, pct, usd } from '../calc/finanzas.js'
 import { VIGENCIA } from '../datos/tasas.js'
+import { responsable } from '../../ecosistema/datos/entidades.js'
 
-/** Filas de la solicitud: iguales en la tienda, la oportunidad y el comprobante. */
+/**
+ * Filas de la solicitud: iguales en la tienda, el perfil del socio y el comprobante.
+ * Toda solicitud de crédito lleva su oficial de cuenta responsable y su agencia.
+ */
 export function filasSolicitud(r) {
+  const of = responsable({ asesor: r.asesor, n: 0 })
   return [
     ['Referencia', r.ref],
     ['Socio', `${r.socio} (${r.codigo})`],
@@ -16,6 +21,8 @@ export function filasSolicitud(r) {
     ['Cuota mensual estimada', usd(r.cuota, 2)],
     ['Origen', `${r.origen} · ${r.campana}`],
     ['Estado', r.estado],
+    ['Oficial de cuenta', r.asesor ? of.nombre : `${of.nombre} (por agencia)`],
+    ['Agencia', of.agenciaNombre],
   ]
 }
 

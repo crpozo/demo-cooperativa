@@ -123,7 +123,7 @@ export default function CampanaDemo({ onIr }) {
   const recibidos = fase >= 2 || (!animando && enviada)
 
   return (
-    <div className="grid gap-6 px-4 pb-5 pt-4 lg:h-[calc(100dvh-56px)] lg:grid-cols-[minmax(0,1fr)_auto] lg:px-8" data-vista="campanas">
+    <div className="grid gap-6 px-4 pb-5 pt-4 lg:h-[calc(100dvh-var(--chrome,56px))] lg:grid-cols-[minmax(0,1fr)_auto] lg:px-8" data-vista="campanas">
       <section ref={agente.marco} className="relative flex min-h-0 min-w-0 flex-col" aria-label="La Cooperativa">
         <div ref={agente.scroller} className="flex min-h-0 flex-1 flex-col">
           <h2 className="titulo mb-2 text-[15px] font-bold text-tn-deep">La Cooperativa</h2>

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { inicial } from './estado.js'
 
-const CLAVE = 'coac.tienda.v4'
+const CLAVE = 'coac.ecosistema.v5'
 const Ctx = createContext(null)
 
 function cargar() {

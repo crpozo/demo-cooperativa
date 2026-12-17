@@ -14,8 +14,9 @@ const VISTAS = [
   { id: 'tablero', label: 'Asistente gerencial' },
 ]
 
-export default function OperationsTab({ view, onView, visible }) {
-  const selector = <SubTabs options={VISTAS} value={view} onChange={onView} />
+// En el ecosistema la conciliación vive en Gestión interna y el asistente en Gerencia: sin selector entre ambas.
+export default function OperationsTab({ view, onView, visible, separadas = false }) {
+  const selector = separadas ? null : <SubTabs options={VISTAS} value={view} onChange={onView} />
   return (
     <>
       <div className={view === 'conciliacion' ? 'animate-rise' : 'hidden'}>

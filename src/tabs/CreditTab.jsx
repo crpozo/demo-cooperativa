@@ -9,6 +9,7 @@ import { Pill } from '../components/ui.jsx'
 import { useAgent, useAgentShell } from '../agent/AgentContext.jsx'
 import { CAMPOS, CHAT, CORE, DATOS_SOLICITUD, DEUDA, DOCUMENTOS, ETAPAS, HALLAZGOS, INGRESO_DECLARADO, INGRESO_OBSERVADO, MOVIMIENTOS, REQUISITOS, SOLICITUD, planillaDisponible } from '../data/credit.js'
 import { fmtUSD } from '../lib/format.js'
+import { solicitudCarlos } from '../ecosistema/datos/solicitudes.js'
 
 const campo = (id) => CAMPOS.find((c) => c.id === id)
 const CON_PLANILLA = planillaDisponible(REQUISITOS)
@@ -27,6 +28,12 @@ const PREGUNTA = 'Encontramos información que requiere confirmación.'
  * el análisis financiero, el expediente y el resultado. El agente prepara la solicitud;
  * nunca aprueba ni rechaza el crédito.
  */
+// Oficial de cuenta responsable y agencia: visibles en todo registro de crédito (ver ecosistema/datos/solicitudes.js).
+const OFICIAL_CARLOS = (() => {
+  const x = solicitudCarlos()
+  return { nombre: x.oficial, agencia: x.agencia }
+})()
+
 export default function CreditTab() {
   const { reducido } = useAgentShell()
   const agent = useAgent('credito', { needs: 'forms' })
@@ -336,7 +343,8 @@ export default function CreditTab() {
         title="Solicitud de crédito vehicular"
         description={
           <>
-            {SOLICITUD.socio} · Socio N.º <span className="num">{SOLICITUD.numeroSocio}</span>{' '}
+            {SOLICITUD.socio} · N.º <span className="num">{SOLICITUD.numeroSocio}</span> ·{' '}
+            <span className="whitespace-nowrap" data-oficial-credito>Oficial <strong className="font-semibold text-ink">{OFICIAL_CARLOS.nombre}</strong>, {OFICIAL_CARLOS.agencia}</span>{' '}
             {REQUISITOS.autorizacionDatos.vigente && (
               <Pill tone="green" icon={BadgeCheck} className="mx-0.5 align-middle">
                 Autorización de datos vigente

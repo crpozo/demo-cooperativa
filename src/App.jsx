@@ -1,203 +1,141 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
-import { ChevronRight, PanelLeft, Presentation, Settings } from 'lucide-react'
-import Sidebar from './components/Sidebar.jsx'
-import AgentCursor from './components/AgentCursor.jsx'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 import SettingsPanel from './components/SettingsPanel.jsx'
-import Hub from './components/Hub.jsx'
-import PresentationBar from './components/PresentationBar.jsx'
-import Foco from './components/Foco.jsx'
 import { AgentProvider, useAgentShell } from './agent/AgentContext.jsx'
 import { EXPERIENCIAS } from './data/experiencias.js'
-import { NAV } from './data/nav.js'
-import CreditTab from './tabs/CreditTab.jsx'
-import ComplianceTab from './tabs/ComplianceTab.jsx'
-import OperationsTab from './tabs/OperationsTab.jsx'
-import CommercialTab from './tabs/CommercialTab.jsx'
-import CollectionsTab from './tabs/CollectionsTab.jsx'
-import CallTab from './tabs/CallTab.jsx'
-import ShieldTab from './tabs/ShieldTab.jsx'
-import AgenciasTab from './tabs/AgenciasTab.jsx'
-import FieldTab from './tabs/FieldTab.jsx'
-import CentroTab from './tabs/CentroTab.jsx'
-import ImpactoTab from './tabs/ImpactoTab.jsx'
+import * as E from './tienda/estado/estado.js'
+import { TiendaProvider, useTienda } from './tienda/estado/TiendaContext.jsx'
+import { Btn, Dialogo } from './tienda/ui/base.jsx'
+import EcosistemaBar from './ecosistema/EcosistemaBar.jsx'
+import AgentesHost, { rutaDeExperiencia } from './ecosistema/agentes/AgentesHost.jsx'
+import PortalApp from './ecosistema/portal/PortalApp.jsx'
+import MarketplaceApp from './ecosistema/marketplace/MarketplaceApp.jsx'
+import { GestionBarra, GestionMenu } from './ecosistema/gestion/GestionMarco.jsx'
+import GestionPagina from './ecosistema/gestion/GestionPagina.jsx'
+import { GerenciaCabecera, GerenciaIndicadores } from './ecosistema/gerencia/Gerencia.jsx'
+import { solicitudAndres } from './ecosistema/datos/solicitudes.js'
+import { ESPACIOS, TIENDA, ir, rutaDeAgente, useRuta } from './ecosistema/rutas.js'
 
-// La Tienda financiera es un área independiente: se carga solo cuando se abre.
-const TiendaApp = lazy(() => import('./tienda/TiendaApp.jsx'))
+const TITULO = 'Ecosistema Digital Politécnica'
 
-const VIEWS = {
-  credito: CreditTab,
-  cumplimiento: ComplianceTab,
-  operacion: OperationsTab,
-  comercial: CommercialTab,
-  llamada: CallTab,
-  cobranza: CollectionsTab,
-  agencias: AgenciasTab,
-  escudo: ShieldTab,
-  campo: FieldTab,
-  centro: CentroTab,
-  impacto: ImpactoTab,
-}
-const SUBS = Object.fromEntries(NAV.filter((n) => n.sub).map((n) => [n.id, n.sub]))
-
+/**
+ * App Shell del Ecosistema Digital Politécnica: proveedores de estado compartido, barra global
+ * de la demostración y los cuatro espacios (Portal financiero, Marketplace, Gestión interna, Gerencia).
+ */
 export default function App() {
   return (
     <AgentProvider>
-      <Shell />
+      <TiendaProvider onSalir={(destino) => ir(destino?.tab ? rutaDeAgente(destino.tab, destino.sub) : '/gestion/solicitudes/analisis')}>
+        <Ecosistema />
+      </TiendaProvider>
     </AgentProvider>
   )
 }
 
-function Shell() {
-  const { setGuiado, setPausado, reducido } = useAgentShell()
+/**
+ * La sección de la antigua Tienda (`s.ui.seccion`) sigue a la ruta, y las acciones internas que
+ * cambian de sección (por ejemplo «Revisar la conversación») mueven la ruta. Fuera de esas vistas
+ * la sección queda en null, para que cualquier acción posterior vuelva a navegar.
+ */
+function useSincronizarTienda(ruta) {
+  const { s, set } = useTienda()
+  const actual = useRef(ruta)
+  actual.current = ruta
+  useEffect(() => {
+    const destino = ruta.tienda ?? null
+    if (s.ui.seccion === destino) return
+    if (!destino) set((x) => ({ ...x, ui: { ...x.ui, seccion: null } }))
+    else set((x) => E.ir(x, destino, { asistente: null, envioId: null, oppId: null, productoId: x.ui.productoId }))
+  }, [ruta.ruta]) // eslint-disable-line react-hooks/exhaustive-deps
+  const previa = useRef(s.ui.seccion)
+  useEffect(() => {
+    const sec = s.ui.seccion
+    if (sec === previa.current) return // montaje o doble ejecución de StrictMode
+    previa.current = sec
+    if (sec && TIENDA[sec] && actual.current.tienda !== sec) ir(TIENDA[sec])
+  }, [s.ui.seccion])
+}
+
+function Ecosistema() {
+  const ruta = useRuta()
+  const { setGuiado, reducido } = useAgentShell()
+  const { s, restablecer, aviso } = useTienda()
+  const [presentando, setPresentando] = useState(false)
+  const [ajustes, setAjustes] = useState(false)
+  const [reiniciar, setReiniciar] = useState(false)
+  const [menu, setMenu] = useState(false) // cajón de Gestión en móvil
+  const [colapsado, setColapsado] = useState(false)
+  useSincronizarTienda(ruta)
+
   // Movimiento reducido: lo leen las hojas de estilo para quitar zoom, recorridos y trazos animados.
   useEffect(() => {
     document.documentElement.dataset.motion = reducido ? 'reducido' : 'completo'
   }, [reducido])
-  const [area, setArea] = useState('agentes') // 'agentes' (demostración original) | 'tienda' (Tienda financiera)
-  const [inicio, setInicio] = useState(true) // pantalla de inicio con las experiencias
-  const [presentando, setPresentando] = useState(false) // sin menú ni cabecera, con barra de controles
-  const [active, setActive] = useState('credito')
-  const [collapsed, setCollapsed] = useState(false)
-  const [menu, setMenu] = useState(false)
-  const [ajustes, setAjustes] = useState(false)
-  const [subs, setSubs] = useState(SUBS)
-  const current = NAV.find((n) => n.id === active)
-  const demoId = subs[active] ? `${active}-${subs[active]}` : active
-  const indice = EXPERIENCIAS.findIndex((e) => e.tab === active && (!e.sub || e.sub === subs[active]))
-  const exp = EXPERIENCIAS[indice]
-
-  const abrir = useCallback(
-    ({ tab, sub }) => {
-      setPausado(false)
-      setActive(tab)
-      if (sub) setSubs((x) => ({ ...x, [tab]: sub }))
-      setInicio(false)
-      setMenu(false)
-      window.scrollTo({ top: 0 })
-    },
-    [setPausado],
-  )
-  const go = (id) => abrir({ tab: id })
-  const abrirTienda = useCallback(() => {
-    setPausado(true)
-    setPresentando(false)
+  useEffect(() => {
+    document.title = `${ESPACIOS.find((e) => e.id === ruta.espacio).nombre} · ${TITULO}`
+  }, [ruta.espacio])
+  useEffect(() => {
+    if (!window.location.hash) ir(ruta.ruta, null, { reemplazar: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
     setMenu(false)
-    setArea('tienda')
+  }, [ruta.ruta])
+  // Cada página nueva empieza arriba (la ficha de producto y el marketplace cambian por parámetros).
+  useEffect(() => {
     window.scrollTo({ top: 0 })
-  }, [setPausado])
-  // Al volver desde la tienda se puede pedir una demostración concreta (por ejemplo, el análisis de crédito).
-  const cerrarTienda = useCallback(
-    (destino) => {
-      setPausado(false)
-      setArea('agentes')
-      if (destino?.tab) abrir({ tab: destino.tab })
-      window.scrollTo({ top: 0 })
-    },
-    [setPausado, abrir],
-  )
-  const volver = useCallback(() => {
-    setPausado(false)
-    setInicio(true)
-    setPresentando(false)
-    window.scrollTo({ top: 0 })
-  }, [setPausado])
-  const salir = useCallback(() => {
-    setPausado(false)
-    setPresentando(false)
-    if (document.fullscreenElement) document.exitFullscreen?.()
-  }, [setPausado])
-  const mover = useCallback(
-    (d) => {
-      const n = EXPERIENCIAS.length
-      abrir(EXPERIENCIAS[indice < 0 ? 0 : (indice + d + n) % n])
-    },
-    [abrir, indice],
-  )
-  const anterior = useCallback(() => mover(-1), [mover])
-  const siguiente = useCallback(() => mover(1), [mover])
-  const presentar = (e) => {
-    abrir(e)
-    setPresentando(true)
-  }
-  const guiada = () => {
+  }, [ruta.ruta, ruta.params.producto, ruta.params.categoria])
+
+  const guiada = useCallback(() => {
     setGuiado(true)
-    presentar(EXPERIENCIAS[0])
-  }
-  // En escritorio el botón colapsa el sidebar; en móvil abre el menú lateral.
-  const toggleSidebar = () => (window.matchMedia('(min-width: 1024px)').matches ? setCollapsed((c) => !c) : setMenu(true))
-  const lateral = presentando ? '' : collapsed ? 'lg:pl-[64px]' : 'lg:pl-[240px]'
+    setPresentando(true)
+    ir(rutaDeExperiencia(EXPERIENCIAS[0]))
+  }, [setGuiado])
+  const alternarMenu = () => (window.matchMedia('(min-width: 1024px)').matches ? setColapsado((c) => !c) : setMenu(true))
+
+  const { espacio } = ruta
+  const interno = espacio === 'gestion' || espacio === 'gerencia'
+  const lateral = espacio === 'gestion' && !presentando ? (colapsado ? 'lg:pl-[64px]' : 'lg:pl-[232px]') : ''
+  const pendientes = solicitudAndres(s).oficialAsignado ? 0 : 1
 
   return (
     <>
-      {area === 'tienda' && (
-        <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#F5F7FA] text-[16px] text-muted">Abriendo la Tienda financiera…</div>}>
-          <TiendaApp onSalir={cerrarTienda} />
-        </Suspense>
-      )}
-      {/* El área de Agentes inteligentes sigue montada y conserva su estado mientras se visita la tienda. */}
-      <div className={area === 'tienda' ? 'hidden' : 'contents'}>
-      {inicio && <Hub onGuided={guiada} onStart={presentar} onModule={abrir} onSettings={() => setAjustes(true)} onTienda={abrirTienda} />}
+      {!presentando && <EcosistemaBar espacio={espacio} fija={interno} onReiniciar={() => setReiniciar(true)} onAjustes={() => setAjustes(true)} />}
 
-      {!inicio && !presentando && (
-        <Sidebar active={active} onChange={go} onHome={volver} collapsed={collapsed} open={menu} onClose={() => setMenu(false)} onSettings={() => { setMenu(false); setAjustes(true) }} onTienda={abrirTienda} />
-      )}
+      {espacio === 'portal' && <PortalApp ruta={ruta} />}
+      {espacio === 'marketplace' && <MarketplaceApp ruta={ruta} />}
+      {espacio === 'gestion' && !presentando && <GestionMenu actual={ruta.seccion ?? 'inicio'} colapsado={colapsado} abierto={menu} onCerrar={() => setMenu(false)} pendientes={pendientes} />}
 
-      {/* Los módulos permanecen montados aunque se muestre el inicio: cada uno conserva su estado. */}
-      <div className={`min-h-screen transition-[padding] duration-200 ${lateral} ${inicio ? 'hidden' : ''}`} style={{ '--barra': presentando ? '0px' : '60px', '--margen': presentando ? '80px' : '32px' }}>
-        <div className="min-h-screen">
-          {!presentando && (
-            <header className="sticky top-0 z-30 flex h-[60px] items-center gap-3 border-b border-line bg-white px-3 sm:px-6">
-              <button type="button" onClick={toggleSidebar} aria-label="Mostrar u ocultar menú" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-zinc-600 transition-colors hover:bg-subtle hover:text-ink">
-                <PanelLeft size={18} strokeWidth={1.75} aria-hidden />
-              </button>
-              <span className="h-4 w-px bg-zinc-200" />
-              <nav aria-label="Ubicación" className="flex min-w-0 items-center gap-1.5 text-[15px]">
-                <span className="hidden text-muted sm:inline">{current.grupo}</span>
-                <ChevronRight size={14} className="hidden text-zinc-400 sm:inline" aria-hidden />
-                <span className="truncate font-semibold text-brand">{current.label}</span>
-              </nav>
-              <span className="ml-auto hidden whitespace-nowrap text-[14px] text-muted xl:inline">Demostración con datos simulados</span>
-              <button type="button" onClick={() => setPresentando(true)} className="ml-auto inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-brand px-3 text-[14.5px] font-medium text-white transition-colors hover:bg-brand-dark xl:ml-0">
-                <Presentation size={16} strokeWidth={1.75} aria-hidden />
-                Presentar
-              </button>
-              <button type="button" onClick={() => setAjustes(true)} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line px-3 text-[14.5px] font-medium text-ink transition-colors hover:bg-subtle">
-                <Settings size={16} strokeWidth={1.75} aria-hidden />
-                <span className="hidden sm:inline">Ajustes</span>
-              </button>
-            </header>
-          )}
-
-          <main className={`mx-auto px-4 sm:px-6 2xl:px-8 ${presentando ? 'max-w-[1720px] pb-[68px] pt-3' : 'max-w-[1560px] pb-4 pt-4'}`}>
-            {NAV.map((n) => {
-              const View = VIEWS[n.id]
-              return (
-                <div key={n.id} role="tabpanel" className={n.id === active ? 'animate-rise' : 'hidden'}>
-                  <View view={subs[n.id]} onView={(v) => setSubs((x) => ({ ...x, [n.id]: v }))} visible={!inicio && n.id === active} />
-                </div>
-              )
-            })}
-          </main>
-        </div>
+      {/* Gestión y Gerencia comparten este contenedor: así el motor de agentes nunca se desmonta. */}
+      <div className={`${interno ? `eco-${espacio}` : 'hidden'} min-h-[calc(100dvh-48px)] transition-[padding] duration-200 ${lateral}`} data-espacio={espacio}>
+        {espacio === 'gestion' && !presentando && <GestionBarra ruta={ruta} onMenu={alternarMenu} onPresentar={() => setPresentando(true)} />}
+        {espacio === 'gerencia' && !presentando && <GerenciaCabecera ruta={ruta} />}
+        {espacio === 'gestion' && <GestionPagina ruta={ruta} onGuiada={guiada} />}
+        {espacio === 'gerencia' && !ruta.agente && <GerenciaIndicadores ruta={ruta} />}
+        <AgentesHost ruta={ruta} presentando={presentando} onPresentando={setPresentando} ajustesAbiertos={ajustes} />
       </div>
 
-      {!inicio && <Foco />}
-      {presentando && !inicio && (
-        <PresentationBar
-          titulo={exp?.titulo ?? current.label}
-          indice={indice}
-          total={EXPERIENCIAS.length}
-          demo={exp ? exp.demo : demoId === 'llamada' || demoId === 'centro' || demoId === 'impacto' || demoId === 'agencias' || demoId === 'campo-indicadores' ? null : demoId}
-          onPrev={anterior}
-          onNext={siguiente}
-          onHub={volver}
-          onExit={salir}
-          bloqueado={ajustes}
-        />
-      )}
       <SettingsPanel open={ajustes} onClose={() => setAjustes(false)} />
-      {!inicio && <AgentCursor demoId={demoId} role={current.rol} />}
-      </div>
+      {aviso && (
+        <div role="status" className="tienda tn-entra fixed bottom-6 left-1/2 z-[90] max-w-[92vw] -translate-x-1/2 rounded-lg !bg-tn-deep px-4 py-3 text-[15px] font-medium !text-white shadow-xl">
+          {aviso}
+        </div>
+      )}
+      {reiniciar && (
+        <div className="tienda">
+          <Dialogo
+            titulo="Reiniciar demostración"
+            onClose={() => setReiniciar(false)}
+            pie={
+              <>
+                <Btn variante="linea" onClick={() => setReiniciar(false)}>Cancelar</Btn>
+                <Btn variante="peligro" icono={RotateCcw} onClick={() => { setReiniciar(false); restablecer() }} data-confirmar-restablecer>Reiniciar</Btn>
+              </>
+            }
+          >
+            <p className="text-[16px] leading-relaxed text-ink">La campaña, la conversación de Andrés, su solicitud y los favoritos del Marketplace vuelven al inicio. Cada automatización conserva su propio botón para repetirse.</p>
+          </Dialogo>
+        </div>
+      )}
     </>
   )
 }

@@ -13,7 +13,7 @@ export const INSTRUCCION_EJEMPLO = 'Crea una campaña para promocionar nuestro c
 
 export function inicial() {
   return {
-    v: 4,
+    v: 5,
     // vista 'coop': las herramientas avanzadas (gestor de campañas y CRM completo) se abren con todas sus funciones.
     ui: { seccion: 'catalogo', vista: 'coop', productoId: null, asistente: null, envioId: null, convId: null, perspectiva: 'agente', oppId: null, crmVista: 'embudo', consulta: null },
     campanas: [campanaInicial()],
@@ -22,8 +22,23 @@ export function inicial() {
     dia: 0,
     // Demostración comercial: una campaña, Andrés Torres y su solicitud. Ver demo/guion.js.
     demo: demoInicial(),
+    // Ecosistema: base del recorrido portal → marketplace → solicitud → gestión → gerencia (fase 2).
+    eco: ecoInicial(),
   }
 }
+
+/**
+ * Estado compartido entre espacios. Los ids son los del catálogo (`cred-vehicular`), del
+ * marketplace (`MK-VEH-001`), de socios (`S-00001`) y de oficiales (`OF-01`).
+ * - favoritos / seleccion: lo que el socio marca en PoliMarket.
+ * - solicitudes: solicitudes originadas en convenios; la bandeja de Gestión interna las leerá.
+ */
+export const ecoInicial = () => ({ favoritos: [], seleccion: null, solicitudes: [] })
+export const alternarFavorito = (s, ofertaId) => {
+  const fav = s.eco.favoritos.includes(ofertaId) ? s.eco.favoritos.filter((x) => x !== ofertaId) : [...s.eco.favoritos, ofertaId]
+  return { ...s, eco: { ...s.eco, favoritos: fav } }
+}
+export const seleccionarOferta = (s, ofertaId) => ({ ...s, eco: { ...s.eco, seleccion: ofertaId } })
 
 export const conDemo = (s, fn) => ({ ...s, demo: fn(s.demo) })
 
