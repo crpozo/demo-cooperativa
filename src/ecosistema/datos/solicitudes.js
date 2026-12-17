@@ -1,20 +1,19 @@
 import { CARLOS } from '../../data/socios.js'
-import { CREDITOS, DATOS } from '../../gerencia/datos.js'
 import { registroSolicitud } from '../../tienda/demo/escenario.js'
-import { nombreCompleto, socio } from '../../tienda/datos/socios.js'
 import { SOCIO_DEMO } from '../rutas.js'
-import { agenciaDe, oficial, oficialDeAgencia, responsable } from './entidades.js'
+import { OFICINA, oficial, responsable } from './entidades.js'
+import { ESTADOS_ABIERTOS, SOLICITUDES_ABIERTAS, canal, producto } from './modelo.js'
 
 /**
- * Bandeja única de solicitudes de crédito de la gestión interna. Reúne, sin duplicar datos:
+ * Bandeja única de solicitudes de crédito en trámite. Reúne, sin duplicar datos:
  * - la solicitud de Andrés Torres, que nace en la conversación de WhatsApp (estado de la Tienda);
  * - la de Carlos Mendoza, que procesa el agente de análisis documental;
- * - las solicitudes en trámite de la cartera ficticia que usa la gerencia (`gerencia/datos.js`).
- * Cada registro lleva siempre su oficial de cuenta responsable y su agencia.
+ * - las solicitudes abiertas del escenario financiero (`modelo.js`), las mismas que ve Gerencia.
+ * Cada registro lleva su oficial de cuenta responsable o figura como «Sin asignar».
  */
-export const ESTADOS = ['Pendiente de revisión', 'En análisis documental', 'En análisis', 'Documentos incompletos', 'En comité de crédito']
-
-const producto = (id) => CREDITOS.find((c) => c.id === id)?.label ?? id
+export const ESTADOS = [ESTADOS_ABIERTOS[0], 'En análisis documental', ...ESTADOS_ABIERTOS.slice(1)]
+export const SIN_ASIGNAR = 'Sin asignar'
+export const nombreCredito = (id) => ({ micro: 'Microcrédito', consumo: 'Crédito de consumo' })[id] ?? `Crédito ${producto(id).nombre.toLowerCase()}`
 
 export function solicitudAndres(s) {
   const r = s.demo.solicitud ?? registroSolicitud(s.demo.params)
@@ -24,14 +23,18 @@ export function solicitudAndres(s) {
     socio: r.socio,
     socioId: SOCIO_DEMO,
     producto: r.producto,
+    productoId: 'vehicular',
     monto: r.monto,
     plazo: r.plazo,
-    estado: r.asesor ? 'En análisis' : r.estado,
+    estado: r.asesor ? 'En análisis' : 'Pendiente de revisión',
     dias: 0,
+    horasSinAtencion: 0,
     oficial: resp.nombre,
+    oficialId: resp.id,
     oficialAsignado: resp.asignado,
-    agencia: resp.agenciaNombre,
+    oficina: OFICINA.nombre,
     origen: 'Campaña de WhatsApp',
+    canal: 'campana',
     ruta: `/gestion/socios/${SOCIO_DEMO}`,
     enCurso: !!s.demo.solicitud,
   }
@@ -44,45 +47,51 @@ export function solicitudCarlos() {
     socio: CARLOS.nombreCorto,
     socioId: CARLOS.numeroSocio,
     producto: CARLOS.solicitud.producto,
+    productoId: 'vehicular',
     monto: CARLOS.solicitud.monto,
     plazo: CARLOS.solicitud.plazo,
     estado: 'En análisis documental',
     dias: 1,
+    horasSinAtencion: 4,
     oficial: of.nombre,
+    oficialId: of.id,
     oficialAsignado: true,
-    agencia: agenciaDe(of.agencia).nombre,
-    origen: 'Agencia',
+    oficina: OFICINA.nombre,
+    origen: 'Atención presencial',
+    canal: 'presencial',
     ruta: '/gestion/solicitudes/analisis',
   }
 }
 
-let cartera
-/** Solicitudes en trámite de la cartera ficticia: los mismos 164 registros que consulta la gerencia. */
-export function solicitudesCartera() {
-  if (cartera) return cartera
-  cartera = DATOS.solicitudes.map((x, i) => {
-    const so = socio(40 + i * 37)
-    const of = oficialDeAgencia(x.agencia, x.id)
+let abiertas
+/** Solicitudes abiertas del escenario financiero, con el formato de la bandeja. */
+export function solicitudesEscenario() {
+  abiertas ??= SOLICITUDES_ABIERTAS.map((x) => {
+    const of = x.oficial ? oficial(x.oficial) : null
     return {
-      ref: x.id,
-      socio: nombreCompleto(so),
-      socioId: so.id,
-      producto: producto(x.producto),
+      ref: x.ref,
+      socio: x.socio,
+      socioId: x.socioId,
+      producto: nombreCredito(x.producto),
+      productoId: x.producto,
       monto: x.monto,
       plazo: null,
       estado: x.estado,
       dias: x.dias,
-      oficial: of.nombre,
-      oficialAsignado: true,
-      agencia: agenciaDe(x.agencia).nombre,
-      origen: 'Agencia',
+      horasSinAtencion: x.horasSinAtencion,
+      oficial: of?.nombre ?? SIN_ASIGNAR,
+      oficialId: of?.id ?? null,
+      oficialAsignado: !!of,
+      oficina: OFICINA.nombre,
+      origen: canal(x.canal).nombre,
+      canal: x.canal,
       ruta: null,
     }
   })
-  return cartera
+  return abiertas
 }
 
-export const bandeja = (s) => [solicitudAndres(s), solicitudCarlos(), ...solicitudesCartera()]
+export const bandeja = (s) => [solicitudAndres(s), solicitudCarlos(), ...solicitudesEscenario()]
 
 export function resumenBandeja(s) {
   const xs = bandeja(s)
@@ -92,8 +101,10 @@ export function resumenBandeja(s) {
     pendientes: por('Pendiente de revisión'),
     incompletas: por('Documentos incompletos'),
     comite: por('En comité de crédito'),
+    porDesembolsar: por('Aprobada por desembolsar'),
     analisis: por('En análisis') + por('En análisis documental'),
+    sinAsignar: xs.filter((x) => !x.oficialAsignado && x.oficial === SIN_ASIGNAR).length,
     monto: xs.reduce((t, x) => t + (x.monto ?? 0), 0),
-    atrasadas: xs.filter((x) => x.estado === 'Documentos incompletos' && x.dias > 15).length,
+    atrasadas: xs.filter((x) => x.horasSinAtencion > 48).length,
   }
 }

@@ -38,7 +38,7 @@ export default function ComplianceTab() {
         setEstados((s) => ({ ...s, [m.id]: m.sospechoso ? 'alerta' : 'ok' }))
       }, 3)
 
-      await a.stage(3, 'Comparando con el perfil del socio y conectando agencias y horarios…')
+      await a.stage(3, 'Comparando con el perfil del socio y conectando ventanillas y horarios…')
       await a.observar('mapa', 'conectando depósitos', 500)
       setPerfil(true)
       a.resultado('mapa')
@@ -163,7 +163,7 @@ function Mapa({ marcados, perfil, activo }) {
   return (
     <div data-agent="mapa" className={`border-t border-zinc-200 px-3.5 py-2.5 ${activo ? 'agent-focus' : ''}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-[13.5px] font-semibold text-ink">Agencias y horarios · Matriz</p>
+        <p className="text-[13.5px] font-semibold text-ink">Ventanillas y horarios · Matriz Quito</p>
         <p className="text-[13px] text-zinc-600">
           <span className="num font-semibold text-ink">{marcados.length}</span> depósitos · <span className="num font-semibold text-ink">{fmtUSD(marcados.length * 1850)}</span>
           {perfil && (
@@ -330,7 +330,7 @@ function ReporteOficial() {
                 <tr className="text-[11.5px] uppercase tracking-[0.05em] text-muted">
                   <th className="pb-1.5 pr-4 font-medium">Caso</th>
                   <th className="pb-1.5 pr-4 font-medium">Socio</th>
-                  <th className="pb-1.5 pr-4 font-medium">Agencia</th>
+                  <th className="pb-1.5 pr-4 font-medium">Canal</th>
                   <th className="pb-1.5 pr-4 font-medium">Tipología</th>
                   <th className="pb-1.5 pr-4 text-right font-medium">Monto</th>
                   <th className="pb-1.5 font-medium">Estado</th>
@@ -341,7 +341,7 @@ function ReporteOficial() {
                   <tr key={c.id} className="border-t border-zinc-100">
                     <td className="num py-2 pr-4 text-[13px] text-zinc-600">{c.id}</td>
                     <td className="py-2 pr-4 font-medium text-ink">{c.socio}</td>
-                    <td className="py-2 pr-4 text-zinc-700">{c.agencia}</td>
+                    <td className="py-2 pr-4 text-zinc-700">{c.canal}</td>
                     <td className="py-2 pr-4 text-zinc-700">{c.tipologia}</td>
                     <td className="num py-2 pr-4 text-right text-ink">{fmtUSD(c.monto)}</td>
                     <td className="py-2">

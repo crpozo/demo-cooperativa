@@ -21,8 +21,8 @@ export function filasSolicitud(r) {
     ['Cuota mensual estimada', usd(r.cuota, 2)],
     ['Origen', `${r.origen} · ${r.campana}`],
     ['Estado', r.estado],
-    ['Oficial de cuenta', r.asesor ? of.nombre : `${of.nombre} (por agencia)`],
-    ['Agencia', of.agenciaNombre],
+    ['Oficial de cuenta', r.asesor ? of.nombre : `${of.nombre} (por cartera)`],
+    ['Oficina', of.agenciaNombre],
   ]
 }
 

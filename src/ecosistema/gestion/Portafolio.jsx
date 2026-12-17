@@ -13,7 +13,7 @@ const GRUPOS = [
   { id: 'inversiones', nombre: 'Inversiones' },
 ]
 /** Producto del catálogo ↔ nombre con que llega en la bandeja de solicitudes. */
-const EN_BANDEJA = { 'cred-vehicular': 'Crédito vehicular', 'cred-consumo': 'Crédito de consumo', 'cred-inmobiliario': 'Crédito de vivienda', 'micro-minorista': 'Microcrédito' }
+const EN_BANDEJA = { 'cred-vehicular': 'vehicular', 'cred-consumo': 'consumo', 'cred-inmobiliario': 'inmobiliario', 'micro-minorista': 'micro' }
 const DISPONIBLE = { comercial: ['Comercial', 'verde'], cotizacion: ['Por cotización', 'amarillo'] }
 
 /**
@@ -26,7 +26,7 @@ export default function Portafolio() {
   const solicitudes = useMemo(() => bandeja(s), [s.demo])
   const filas = PRODUCTOS.filter((p) => p.tipo === 'propio' && p.categoria === grupo && !p.secundario)
   const campanas = (id) => s.campanas.filter((c) => c.productoId === id).length
-  const enTramite = (id) => (EN_BANDEJA[id] ? solicitudes.filter((x) => x.producto === EN_BANDEJA[id]).length : null)
+  const enTramite = (id) => (EN_BANDEJA[id] ? solicitudes.filter((x) => x.productoId === EN_BANDEJA[id]).length : null)
 
   return (
     <div className="tienda mx-auto max-w-[1560px] px-4 py-5 sm:px-6" data-portafolio>

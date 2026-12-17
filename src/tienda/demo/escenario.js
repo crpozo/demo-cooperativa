@@ -1,5 +1,7 @@
 import { compararPlazos, cuotaFrancesa, montoParaCuota, plazoParaPresupuesto, simularCredito } from '../calc/finanzas.js'
 import { producto } from '../datos/catalogo.js'
+import { AUTORIZADOS } from '../datos/socios.js'
+import { OFICIALES } from '../../ecosistema/datos/institucion.js'
 
 /**
  * Escenario único de la demostración comercial: una campaña, un socio (Andrés Torres) y un producto.
@@ -14,12 +16,13 @@ export const CAMPANA = {
   nombre: 'Tu próximo vehículo con Cooperativa Politécnica',
   titulo: 'Promocionar crédito vehicular',
   titular: 'Tu próximo vehículo, con cuotas fijas',
-  audiencia: 10000,
-  audienciaTexto: '10.000 socios autorizados',
+  // La campaña llega a todos los socios que autorizaron recibir promociones.
+  audiencia: AUTORIZADOS,
+  audienciaTexto: `${AUTORIZADOS.toLocaleString('es-EC', { useGrouping: 'always' })} socios autorizados`,
   resumen: '¿Estás pensando en comprar un vehículo? Calcula en segundos cuánto pagarías cada mes.',
 }
 export const REF_SOLICITUD = 'SOL-2026-004821'
-export const ASESORES = ['Paola Guerrero', 'Diego Almeida', 'Verónica Jácome', 'Luis Tipán']
+export const ASESORES = OFICIALES.map((o) => o.nombre)
 
 /** Valores de partida; el presentador puede cambiarlos y todo se recalcula. */
 export const PARAMS_INICIALES = { precio: 20000, entrada: 5000, presupuesto: 350, plazo: 60 }

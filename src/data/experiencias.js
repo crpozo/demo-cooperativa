@@ -15,7 +15,7 @@ export const EXPERIENCIAS = [
 export const OTROS = [
   { tab: 'centro', label: 'Centro de operaciones' },
   { tab: 'impacto', label: 'Impacto en la cooperativa' },
-  { tab: 'agencias', label: 'Agencias' },
+  { tab: 'agencias', label: 'Directorio de socios' },
   { tab: 'cumplimiento', label: 'Cumplimiento' },
   { tab: 'operacion', sub: 'conciliacion', label: 'Conciliación diaria' },
   { tab: 'comercial', label: 'Comercial' },

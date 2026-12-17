@@ -3,7 +3,7 @@ import { Activity, AudioLines, BarChart3, Calculator, Building2, ClipboardCheck,
 /** Navegación: dos secciones. `sub` es la sub-vista inicial de las pestañas que tienen dos escenas. */
 export const NAV = [
   { id: 'credito', grupo: 'Core operativo', label: 'Crédito', icon: Landmark, rol: 'agente · crédito' },
-  { id: 'agencias', grupo: 'Core operativo', label: 'Agencias', icon: Building2, rol: 'agente · agencias' },
+  { id: 'agencias', grupo: 'Core operativo', label: 'Directorio de socios', icon: Building2, rol: 'agente · directorio' },
   { id: 'cumplimiento', grupo: 'Core operativo', label: 'Cumplimiento', icon: ShieldCheck, rol: 'agente · uafe' },
   { id: 'operacion', grupo: 'Core operativo', label: 'Operación y Gerencia', icon: BarChart3, sub: 'conciliacion', rol: 'agente · operaciones' },
   { id: 'centro', grupo: 'Core operativo', label: 'Centro de operaciones', icon: Activity, rol: 'agentes · operaciones' },

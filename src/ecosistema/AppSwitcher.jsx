@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
-import { BriefcaseBusiness, ChartNoAxesCombined, Check, Grip, Landmark, Maximize, Minimize, RotateCcw, Settings, ShoppingBag } from 'lucide-react'
+import { BriefcaseBusiness, Calculator, ChartNoAxesCombined, Check, Grip, Landmark, Maximize, Minimize, RotateCcw, Settings, ShoppingBag } from 'lucide-react'
 import { href, useRuta } from './rutas.js'
 
 /** Controles de la demostración que comparten todos los selectores (los provee App). */
@@ -201,6 +201,12 @@ export default function AppSwitcher({ tono = 'claro', alinear = 'izquierda', cla
               )
             })}
           </ul>
+          <div className="border-t border-[#E6EBF0] px-2.5 py-2">
+            <p className="px-2 pb-1 pt-1 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted">Herramientas de demostración</p>
+            <a href={href('/gerencia/impacto')} onClick={() => cerrar(false)} className="flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-[14px] font-medium text-ink outline-none transition-colors hover:bg-[#F4F6F9] focus-visible:bg-[#F4F6F9] focus-visible:ring-2 focus-visible:ring-brand" data-herramienta="impacto">
+              <Calculator size={16} className="text-muted" aria-hidden /> Impacto estimado de la automatización
+            </a>
+          </div>
           <div className="border-t border-[#E6EBF0] px-2.5 py-2">
             <p className="flex items-center gap-2 px-2 pb-1.5 pt-1 text-[12.5px] text-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-[#E0A81B]" aria-hidden /> {AVISO}

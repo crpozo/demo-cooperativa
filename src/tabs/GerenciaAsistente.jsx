@@ -1,19 +1,20 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { BarChart3, CornerDownLeft, Download, FileText, Table2 } from 'lucide-react'
+import { BarChart3, CornerDownLeft, Download, FileText, Printer, Table2 } from 'lucide-react'
 import AgentHeader from '../components/Pipeline.jsx'
 import { Card, Pill } from '../components/ui.jsx'
 import { useAgent } from '../agent/AgentContext.jsx'
-import { MEDIDAS, POR, TEMAS, fmt, interpretar, nombreAgencia, normalizar, responder, seguimientos } from '../gerencia/consultas.js'
-import { AGENCIAS } from '../gerencia/datos.js'
+import { OPCIONES_PERIODO, ORDEN, POR, TEMAS, fmt, interpretar, normalizar, preguntaCon, responder, seguimientos } from '../gerencia/consultas.js'
 import { NOMBRE_INFORME, informeConsejo } from '../gerencia/informePdf.js'
 import { descargar } from '../lib/pdf.js'
+import { OFICIALES } from '../ecosistema/datos/institucion.js'
+import { PRODUCTOS } from '../ecosistema/datos/modelo.js'
+import { href, useRuta } from '../ecosistema/rutas.js'
 
 const ETAPAS = ['Pregunta', 'Informe y filtros', 'Cálculo', 'Resumen']
-const ORDEN = ['mora', 'agencias', 'productos', 'solicitudes', 'captaciones', 'informe']
-const PERIODOS = [3, 6, 12]
-const FORMATO = { pct: (v) => fmt.pct(v), M: (v) => fmt.M(v), var: (v) => fmt.var(v), n: (v) => fmt.n(v) }
-const EJE = { pct: (v) => `${v.toFixed(1)}%`, M: (v) => `$${(v / 1e6).toFixed(0)} M`, var: (v) => `${v.toFixed(0)}%`, n: (v) => String(Math.round(v)) }
+const FORMATO = { pct: (v) => fmt.pct(v, 2), M: (v) => fmt.M(v), var: (v) => fmt.var(v), n: (v) => fmt.n(v) }
+const EJE = { pct: (v) => fmt.pct(v, 1), M: (v) => fmt.M(v), var: (v) => fmt.var(v, 0), n: (v) => String(Math.round(v)) }
+const TEMA_PERIODO = (tema) => !TEMAS[tema].base.periodo
 const tick = { fill: '#5B6B79', fontSize: 12 }
 
 const Grafico = memo(function Grafico({ chart }) {
@@ -115,6 +116,9 @@ function Lista({ label, id, valor, onChange, opciones, agent, disabled }) {
 
 export default function GerenciaAsistente({ selector, visible }) {
   const agent = useAgent('operacion-tablero', { needs: 'tables' })
+  // Contexto que llega desde el tablero: periodo, tema, producto y oficial (`#/gerencia/asistente?...`).
+  const ruta = useRuta()
+  const periodoUrl = ruta.params.periodo
   const [vista, setVistaState] = useState(null) // { tema, filtros } que muestra el informe
   const vistaRef = useRef(null)
   const setVista = (v) => {
@@ -146,7 +150,7 @@ export default function GerenciaAsistente({ selector, visible }) {
   }, [escrito])
 
   const preguntar = (texto, tema, filtros = {}) => {
-    const destino = normalizar(tema, filtros)
+    const destino = normalizar(tema, { ...(TEMA_PERIODO(tema) && periodoUrl ? { periodo: periodoUrl } : {}), ...filtros })
     const respuesta = responder(tema, destino)
     setNota(null)
     setPdf(null)
@@ -169,16 +173,15 @@ export default function GerenciaAsistente({ selector, visible }) {
       setVista({ tema, filtros: actual })
       await a.wait(350)
       const pasos = [
-        ['meses', `per-${destino.meses}`, `últimos ${destino.meses} meses`],
-        ['agencia', 'filtro-agencia', destino.agencia === 'todas' ? 'todas las agencias' : nombreAgencia(destino.agencia)],
+        ['periodo', `per-${destino.periodo}`, OPCIONES_PERIODO.find((p) => p.id === destino.periodo)?.label.toLowerCase()],
+        ['oficial', 'filtro-oficial', 'oficial de cuenta'],
         ['producto', 'filtro-producto', 'producto'],
         ['por', `por-${destino.por}`, POR[destino.por]?.toLowerCase()],
-        ['medida', `med-${destino.medida}`, 'ordenando'],
       ]
       for (const [clave, objetivo, etiqueta] of pasos) {
         if (!TEMAS[tema].usa.includes(clave)) continue
-        if (actual[clave] === destino[clave] && clave !== 'meses') continue
-        await a.go(objetivo, clave === 'meses' ? `periodo: ${etiqueta}` : etiqueta)
+        if (actual[clave] === destino[clave] && clave !== 'periodo') continue
+        await a.go(objetivo, clave === 'periodo' ? `periodo: ${etiqueta}` : etiqueta)
         await a.click()
         actual = normalizar(tema, { ...actual, [clave]: destino[clave] })
         setVista({ tema, filtros: actual })
@@ -188,7 +191,7 @@ export default function GerenciaAsistente({ selector, visible }) {
 
       await a.stage(3, tema === 'informe' ? 'Reuniendo las cifras de cada informe…' : 'Calculando los indicadores y generando el gráfico…')
       if (tema === 'informe') {
-        await a.serie(ORDEN.slice(0, 5), async (id) => {
+        await a.serie(ORDEN.slice(0, 7), async (id) => {
           await a.go(`rep-${id}`, `tomando: ${TEMAS[id].reporte.toLowerCase()}`)
           await a.wait(420)
         })
@@ -234,18 +237,30 @@ export default function GerenciaAsistente({ selector, visible }) {
     const texto = escrito.trim()
     if (!texto || ocupado) return
     const q = interpretar(texto, vista)
-    if (!q) return setNota('No reconozco esa pregunta. Esta es una consulta guiada: puedo responder sobre cartera vencida, agencias, productos, solicitudes de crédito, captaciones o preparar el informe al consejo.')
+    if (!q) return setNota('No reconozco esa pregunta. Esta es una consulta guiada: respondo sobre la meta de colocación, el crecimiento por producto, las solicitudes pendientes por oficial, la morosidad, el crédito y el ahorro de PoliMarket, las solicitudes sin atención o preparo el informe al consejo.')
     preguntar(texto, q.tema, q.filtros)
   }
 
+  // Consulta enviada desde el tablero: se abre la respuesta con su contexto (una vez por enlace).
+  const ultimaConsulta = useRef(null)
+  useEffect(() => {
+    const { tema, t: marca, producto, oficial } = ruta.params
+    if (!visible || !tema || !TEMAS[tema] || !marca || ultimaConsulta.current === marca || ocupado) return
+    ultimaConsulta.current = marca
+    const filtros = { ...(periodoUrl ? { periodo: periodoUrl } : {}), ...(producto ? { producto, por: tema === 'mora' ? 'tiempo' : undefined } : {}), ...(oficial ? { oficial } : {}) }
+    Object.keys(filtros).forEach((k) => filtros[k] === undefined && delete filtros[k])
+    preguntar(preguntaCon(tema, filtros), tema, filtros)
+  }, [visible, ruta.params.t]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const generarPdf = () => {
-    const inf = informeConsejo()
+    const inf = informeConsejo(vista?.filtros?.periodo ?? periodoUrl ?? 'quincena')
     descargar(inf.bytes, NOMBRE_INFORME)
     setPdf({ paginas: inf.paginas, kb: Math.round(inf.bytes.length / 1024), secciones: inf.secciones })
   }
 
   const sugeridas = vista && vista.tema !== 'informe' && !enCurso ? seguimientos(vista.tema, vista.filtros) : []
-  const productos = t?.productos ? [{ id: 'todos', label: 'Todos los productos' }, ...t.productos.map((p) => ({ id: p.id, label: p.label }))] : []
+  const productos = [{ id: 'todos', label: 'Todos los productos' }, ...PRODUCTOS.map((p) => ({ id: p.id, label: p.nombre }))]
+  const oficiales = [{ id: 'todos', label: 'Todos los oficiales' }, ...OFICIALES.map((o) => ({ id: o.id, label: o.nombre }))]
 
   return (
     <div className="space-y-4">
@@ -317,7 +332,7 @@ export default function GerenciaAsistente({ selector, visible }) {
               ))}
             </div>
           </div>
-          <p className="border-t border-line bg-subtle px-4 py-2.5 text-[13px] leading-snug text-muted">Consulta guiada: reconoce preguntas sobre estos seis temas y sus filtros (agencia, producto, periodo). No es un asistente de texto libre.</p>
+          <p className="border-t border-line bg-subtle px-4 py-2.5 text-[13px] leading-snug text-muted">Consulta guiada: reconoce preguntas sobre estos ocho temas y sus filtros (periodo, oficial, producto). No es un asistente de texto libre.</p>
         </Card>
 
         {/* Informe en pantalla */}
@@ -339,11 +354,10 @@ export default function GerenciaAsistente({ selector, visible }) {
             <>
               {t.usa.length > 0 && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2.5" data-filtros-gerencia>
-                  {t.usa.includes('meses') && <Opciones label="Periodo" prefijo="per" opciones={PERIODOS.map((m) => ({ id: m, label: `${m} meses` }))} valor={f.meses} onChange={(meses) => filtrar({ meses })} agent={agent} disabled={ocupado} />}
-                  {t.usa.includes('agencia') && <Lista label="Agencia" id="filtro-agencia" valor={f.agencia} onChange={(agencia) => filtrar({ agencia, por: f.por === 'agencia' ? t.por[0] : f.por })} opciones={[{ id: 'todas', label: 'Todas' }, ...AGENCIAS.map((a) => ({ id: a.id, label: nombreAgencia(a.id) }))]} agent={agent} disabled={ocupado} />}
+                  {t.usa.includes('periodo') && <Opciones label="Periodo" prefijo="per" opciones={OPCIONES_PERIODO} valor={f.periodo} onChange={(periodo) => filtrar({ periodo })} agent={agent} disabled={ocupado} />}
+                  {t.usa.includes('oficial') && <Lista label="Oficial" id="filtro-oficial" valor={f.oficial} onChange={(oficial) => filtrar({ oficial, por: f.por === 'oficial' ? t.por[t.por.length - 1] : f.por })} opciones={oficiales} agent={agent} disabled={ocupado} />}
                   {t.usa.includes('producto') && <Lista label="Producto" id="filtro-producto" valor={f.producto} onChange={(producto) => filtrar({ producto, por: f.por === 'producto' ? t.por[0] : f.por })} opciones={productos} agent={agent} disabled={ocupado} />}
                   {t.usa.includes('por') && <Opciones label="Ver" prefijo="por" opciones={t.por.map((p) => ({ id: p, label: POR[p] }))} valor={f.por} onChange={(por) => filtrar({ por })} agent={agent} disabled={ocupado} />}
-                  {t.usa.includes('medida') && <Opciones label="Ordenar por" prefijo="med" opciones={MEDIDAS} valor={f.medida} onChange={(medida) => filtrar({ medida })} agent={agent} disabled={ocupado} />}
                 </div>
               )}
 
@@ -379,10 +393,15 @@ export default function GerenciaAsistente({ selector, visible }) {
                     <p className="flex items-center gap-2 text-[16px] font-semibold text-ink">
                       <FileText size={18} className="text-brand" aria-hidden /> Informe al consejo en PDF
                     </p>
-                    <p className="mt-1 max-w-[68ch] text-[14.5px] leading-relaxed text-zinc-700">Incluye el resumen ejecutivo, los indicadores principales, los gráficos de morosidad, agencias, captaciones, productos y solicitudes, las observaciones y las fuentes. Lleva un aviso visible de que los datos son simulados.</p>
-                    <button type="button" onClick={generarPdf} disabled={!calculado} data-accion="pdf" className="mt-3 inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-4 text-[15.5px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-40">
-                      <Download size={17} aria-hidden /> Descargar el informe en PDF
-                    </button>
+                    <p className="mt-1 max-w-[68ch] text-[14.5px] leading-relaxed text-zinc-700">Incluye el resumen ejecutivo, los cinco indicadores, la morosidad, el cumplimiento por oficial, PoliMarket, las solicitudes que requieren atención y las fuentes. Lleva un aviso visible de que los datos son simulados.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <a href={href('/gerencia/informe', { periodo: f.periodo })} aria-disabled={!calculado} className={`inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-4 text-[15.5px] font-semibold text-white transition-colors hover:bg-brand-dark ${calculado ? '' : 'pointer-events-none opacity-40'}`} data-accion="informe-a4">
+                        <Printer size={17} aria-hidden /> Abrir el informe ejecutivo (A4)
+                      </a>
+                      <button type="button" onClick={generarPdf} disabled={!calculado} data-accion="pdf" className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[15.5px] font-semibold text-ink transition-colors hover:bg-subtle disabled:opacity-40">
+                        <Download size={17} aria-hidden /> Descargar resumen en PDF
+                      </button>
+                    </div>
                     {pdf && (
                       <p role="status" className="mt-2 text-[14px] text-emerald-800" data-pdf-listo>
                         Descargado: {NOMBRE_INFORME} · {pdf.paginas} páginas · {pdf.kb} KB

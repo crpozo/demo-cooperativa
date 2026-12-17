@@ -1,25 +1,25 @@
 import { mulberry32 } from '../datos/socios.js'
-import { calcular } from './escenario.js'
+import { CAMPANA, calcular } from './escenario.js'
 
 /**
  * Resultados simulados de la campaña de crédito vehicular. Conjunto determinista: cada cifra del
  * tablero sale de aquí y de los registros ficticios que se generan abajo, nunca de un número suelto.
- * La solicitud de Andrés Torres forma parte de las 215; se cuenta entre las derivadas solo cuando
+ * La solicitud de Andrés Torres forma parte de las 38; se cuenta entre las derivadas solo cuando
  * un asesor la toma en la pestaña Oportunidades.
  */
 export const EMBUDO = [
-  { id: 'enviados', nombre: 'Mensajes enviados', n: 10000 },
-  { id: 'entregados', nombre: 'Mensajes entregados', n: 9650 },
-  { id: 'leidos', nombre: 'Mensajes leídos', n: 7850 },
-  { id: 'respuestas', nombre: 'Respuestas', n: 1420 },
-  { id: 'simulaciones', nombre: 'Simulaciones', n: 860 },
-  { id: 'solicitudes', nombre: 'Solicitudes', n: 215 },
-  { id: 'derivadas', nombre: 'Derivadas a asesores', n: 148 },
+  { id: 'enviados', nombre: 'Mensajes enviados', n: CAMPANA.audiencia },
+  { id: 'entregados', nombre: 'Mensajes entregados', n: Math.round(CAMPANA.audiencia * 0.965) },
+  { id: 'leidos', nombre: 'Mensajes leídos', n: Math.round(CAMPANA.audiencia * 0.785) },
+  { id: 'respuestas', nombre: 'Respuestas', n: 362 },
+  { id: 'simulaciones', nombre: 'Simulaciones', n: 214 },
+  { id: 'solicitudes', nombre: 'Solicitudes', n: 38 },
+  { id: 'derivadas', nombre: 'Derivadas a asesores', n: 26 },
 ]
 const N = Object.fromEntries(EMBUDO.map((e) => [e.id, e.n]))
 
-/** Resultado de cada socio que respondió: categorías excluyentes que suman las 1.420 respuestas. */
-export const SIN_INTERES = 188
+/** Resultado de cada socio que respondió: categorías excluyentes que suman todas las respuestas. */
+export const SIN_INTERES = 49
 export function distribucion() {
   const conSim = N.simulaciones
   const sinSim = N.respuestas - conSim
@@ -31,7 +31,7 @@ export function distribucion() {
   ]
 }
 
-/** Solicitudes ficticias de otros socios (214) con su monto a financiar. Las primeras 148 ya pasaron a un asesor. */
+/** Solicitudes ficticias de otros socios (todas menos la de Andrés) con su monto a financiar. Las primeras ya pasaron a un asesor. */
 let cacheSolicitudes
 export function solicitudesFicticias() {
   if (cacheSolicitudes) return cacheSolicitudes

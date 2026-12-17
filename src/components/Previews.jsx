@@ -1,6 +1,7 @@
 import { Check, FileText, Mic, PauseCircle, Phone } from 'lucide-react'
 import { CARLOS, INGRESOS_CARLOS, JORGE } from '../data/socios.js'
 import { fmtUSD } from '../lib/format.js'
+import { ACTUAL, cartera, fmt } from '../ecosistema/datos/modelo.js'
 
 /** Miniaturas animadas de cada experiencia para la pantalla de inicio. Son decorativas (aria-hidden). */
 
@@ -110,18 +111,22 @@ function Estafas() {
   )
 }
 
+// La vista previa usa el mismo escenario financiero que Gerencia.
+const HOY = cartera(ACTUAL)
+const TRIM = cartera(ACTUAL - 6)
+
 function Gerencial() {
   const barras = [46, 62, 38, 80, 55, 70, 92]
   return (
     <div className="flex h-full flex-col justify-between gap-2 p-4">
-      <p className="w-fit rounded-lg bg-brand-tint px-2.5 py-1.5 text-[12.5px] font-medium text-brand">¿Cómo va la morosidad por agencia?</p>
+      <p className="w-fit rounded-lg bg-brand-tint px-2.5 py-1.5 text-[12.5px] font-medium text-brand">¿Cómo evolucionó la morosidad este trimestre?</p>
       <div className="flex h-[72px] items-end gap-2 border-b border-line">
         {barras.map((h, i) => (
           <i key={i} className={`hub-bar flex-1 rounded-t-sm ${i === 6 ? 'bg-accent' : 'bg-brand opacity-70'}`} style={{ height: `${h}%`, animationDelay: `${i * 0.12}s` }} />
         ))}
       </div>
       <p className="hub-step text-[12.5px] text-muted" style={paso(1.4)}>
-        Guayaquil tiene la mayor morosidad: 5.83%.
+        Morosidad {fmt.pct(HOY.morosidad, 2)}: {fmt.pp(HOY.morosidad - TRIM.morosidad)} en el trimestre.
       </p>
     </div>
   )

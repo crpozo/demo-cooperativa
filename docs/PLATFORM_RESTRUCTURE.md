@@ -66,7 +66,8 @@ src/
     datos/entidades.js         Agencias, oficiales de cuenta e identificadores comunes
     datos/solicitudes.js       Bandeja única de solicitudes de crédito (con oficial y agencia)
     datos/marketplace.js       Categorías, aliados y ofertas simuladas de PoliMarket
-    datos/gerencia.js          Cinco indicadores ejecutivos derivados de gerencia/datos.js
+    datos/modelo.js            Escenario financiero simulado único (ver GERENCIA_REDESIGN.md)
+    datos/indicadores.js       Indicadores de Gerencia, asistente e informe
     agentes/AgentesHost.jsx    Motor de demostraciones de agentes (antes Shell de App.jsx)
     portal/PortalApp.jsx       Catálogo + cabecera del sitio + consulta por WhatsApp
     marketplace/MarketplaceApp.jsx
@@ -136,8 +137,8 @@ Identificadores estables:
 
 - Socios: `S-00001` (Andrés Torres) y el resto de la base ficticia; Carlos Mendoza `N.º 004817` (Matriz Quito, oficial Sofía Almeida).
 - Solicitudes: `SOL-2026-004821` (Andrés), `SOL-2026-004817` (Carlos), `SC-2026-41xx` (cartera en trámite).
-- Agencias: `matriz`, `sur`, `valle`, `ibarra`, `ambato`, `riobamba`, `cuenca`, `guayaquil`.
-- Oficiales: `OF-xx` en `ecosistema/datos/entidades.js`, cada uno con su agencia.
+- Oficina: `matriz` (Matriz Quito, única oficina publicada por la Cooperativa).
+- Oficiales: `OF-01` a `OF-05` en `ecosistema/datos/institucion.js`, todos en Matriz Quito.
 - Productos: ids del catálogo (`cred-vehicular`, `cred-consumo`, `ben-telefonia`…).
 
 **Requisito de la reunión:** toda solicitud de crédito interna muestra el oficial de cuenta
@@ -192,3 +193,5 @@ responsable y su agencia, en listados y en detalle.
 Validación: `npm run build` y `npm test` (65/65) sin errores; recorrido en navegador a 1920×1080,
 1440×900, 1366×768 y 390×844; build servido bajo `/demo-cooperativa/` con recarga, enlace directo y
 atrás/adelante. Capturas en `docs/capturas/`.
+
+> Iteración posterior: agencias ficticias eliminadas, escenario financiero centralizado y Gerencia rediseñada. Ver `docs/GERENCIA_REDESIGN.md`.

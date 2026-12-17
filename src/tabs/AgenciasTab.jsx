@@ -28,7 +28,8 @@ function ejemplos(socios) {
 }
 
 export default function AgenciasTab() {
-  const [agenciaId, setAgenciaId] = useState(null)
+  // Con una sola oficina se entra directo a su directorio; la lista de oficinas queda para el futuro.
+  const [agenciaId, setAgenciaId] = useState(AGENCIAS.length === 1 ? AGENCIAS[0].id : null)
   const [texto, setTexto] = useState('')
   const [elegido, setElegido] = useState(null)
   const agencia = AGENCIAS.find((a) => a.id === agenciaId)
@@ -46,8 +47,8 @@ export default function AgenciasTab() {
     return (
       <div className="space-y-4">
         <PageHeader
-          title="Agencias"
-          description={`${AGENCIAS.length} agencias a nivel nacional · Entre a una agencia para buscar a sus socios`}
+          title="Oficinas"
+          description={`${AGENCIAS.length} oficinas · Entre a una oficina para buscar a sus socios`}
           right={<Pill tone="amber">Datos simulados</Pill>}
         />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -70,7 +71,6 @@ export default function AgenciasTab() {
                 <span className="flex items-center gap-1">
                   <Users size={12} aria-hidden /> <span className="num text-zinc-700">{fmtInt(a.socios)}</span> socios
                 </span>
-                <span className="truncate" title={a.jefe}>{a.jefe}</span>
               </span>
             </button>
           ))}
@@ -82,21 +82,23 @@ export default function AgenciasTab() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title={agencia.nombre}
-        description={`${agencia.ciudad}, ${agencia.provincia} · ${agencia.direccion} · Responsable de agencia: ${agencia.jefe}`}
+        title={`Directorio de socios · ${agencia.nombre}`}
+        description={`${agencia.direccion}, ${agencia.ciudad} · ${fmtInt(agencia.socios)} socios`}
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone="amber">Datos simulados</Pill>
-            <Button variant="secondary" icon={ArrowLeft} onClick={() => setAgenciaId(null)}>
-              Todas las agencias
-            </Button>
+            {AGENCIAS.length > 1 && (
+              <Button variant="secondary" icon={ArrowLeft} onClick={() => setAgenciaId(null)}>
+                Todas las oficinas
+              </Button>
+            )}
           </div>
         }
       />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card>
-          <CardHeader title="Buscar socio" description="Por cédula, nombre o número de socio de esta agencia" />
+          <CardHeader title="Buscar socio" description="Por cédula, nombre o número de socio" />
           <div className="p-4">
             <label className="flex h-10 items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 focus-within:border-brand">
               <Search size={15} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
@@ -113,7 +115,7 @@ export default function AgenciasTab() {
               />
             </label>
 
-            <p className="mt-3 text-[11.5px] font-medium uppercase tracking-[0.05em] text-muted">Pruebe con un socio de esta agencia</p>
+            <p className="mt-3 text-[11.5px] font-medium uppercase tracking-[0.05em] text-muted">Pruebe con un socio del directorio</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {ejemplos(socios).map((ej) => (
                 <button
@@ -171,7 +173,7 @@ export default function AgenciasTab() {
                 {[
                   ['Cédula', socio.cedula, true],
                   ['Número de socio', socio.numero, true],
-                  ['Agencia', agencia.nombre],
+                  ['Oficina', agencia.nombre],
                   ['Socio desde', String(socio.desde), true],
                   ['Oficial de cuenta', socio.oficial],
                   ['Productos', socio.productos.join(' · ')],

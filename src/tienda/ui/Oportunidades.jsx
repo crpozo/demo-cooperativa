@@ -3,7 +3,7 @@ import { ArrowRight, Columns3, Download, FolderOpen, MessageSquareText, Rows3, S
 import { usd } from '../calc/finanzas.js'
 import { producto } from '../datos/catalogo.js'
 import { personalizar } from '../motor/campana.js'
-import { OFICIALES_COMERCIALES, agenciaDeOficial, cedulaSimulada, responsable } from '../../ecosistema/datos/entidades.js'
+import { OFICIALES_COMERCIALES, cedulaSimulada, responsable } from '../../ecosistema/datos/entidades.js'
 import { ETAPAS, nombreEtapa, oportunidades } from '../motor/oportunidades.js'
 import * as E from '../estado/estado.js'
 import { useTienda } from '../estado/TiendaContext.jsx'
@@ -62,10 +62,10 @@ function Ficha({ o, onClose }) {
           <div className="rounded-lg border border-[#DCE3EA] p-3">
             <p className="text-[12.5px] text-muted">Oficial de cuenta</p>
             <p className="mt-0.5 text-[16px] font-bold text-ink" data-oficial>{of.nombre}</p>
-            {!of.asignado && <p className="text-[12px] text-muted">Asignado por agencia</p>}
+            {!of.asignado && <p className="text-[12px] text-muted">Asignado por cartera</p>}
           </div>
           <div className="rounded-lg border border-[#DCE3EA] p-3">
-            <p className="text-[12.5px] text-muted">Agencia</p>
+            <p className="text-[12.5px] text-muted">Oficina</p>
             <p className="mt-0.5 text-[16px] font-bold text-ink" data-agencia>{of.agenciaNombre}</p>
           </div>
         </div>
@@ -103,7 +103,7 @@ function Ficha({ o, onClose }) {
               <span className="text-[14px] text-muted">Oficial que toma el caso</span>
               <select className={`${sel} mt-1 w-full`} value={o.asesor ?? ''} onChange={(e) => asignar(e.target.value)}>
                 <option value="">Sin derivar</option>
-                {OFICIALES_COMERCIALES.map((a) => <option key={a.id} value={a.nombre}>{a.nombre} · {agenciaDeOficial(a.id)}</option>)}
+                {OFICIALES_COMERCIALES.map((a) => <option key={a.id} value={a.nombre}>{a.nombre}</option>)}
               </select>
             </label>
           ) : (
@@ -152,7 +152,7 @@ function Ficha({ o, onClose }) {
               <Dato k="Plazo" v={o.plazo ?? '—'} />
               <Dato k="Cuota estimada" v={o.cuota ? usd(o.cuota, 2) : '—'} />
               <Dato k="Oficial de cuenta" v={of.nombre} />
-              <Dato k="Agencia" v={of.agenciaNombre} />
+              <Dato k="Oficina" v={of.agenciaNombre} />
             </div>
             <ol className="mt-4 space-y-2">
               {['Recepción y lectura de documentos', 'Validación de identidad y de ingresos', 'Análisis de capacidad de pago', 'Revisión de cumplimiento', 'Decisión del comité de crédito de la Cooperativa'].map((t, i) => (
@@ -172,7 +172,7 @@ const Tarjeta = ({ o, onAbrir }) => (
     <span className="block truncate text-[14.5px] font-semibold text-ink">{o.nombre}</span>
     <span className="block truncate text-[13px] text-muted">{producto(o.productoId)?.nombre ?? 'Consulta general'}</span>
     {(o.monto || o.sim?.aporte) && <span className="num mt-1 block text-[14px] font-bold text-tn">{valor(o)}{o.cuota ? <span className="font-medium text-muted"> · {usd(o.cuota, 2)}/mes</span> : null}</span>}
-    {o.asesor && <span className="mt-0.5 block truncate text-[12.5px] text-muted">Oficial: {o.asesor} · {agenciaDeOficial(o.asesor)}</span>}
+    {o.asesor && <span className="mt-0.5 block truncate text-[12.5px] text-muted">Oficial: {o.asesor}</span>}
   </button>
 )
 
@@ -264,7 +264,7 @@ export default function Oportunidades({ titulo = 'Oportunidades' }) {
         <div className="mt-5 overflow-x-auto rounded-xl border border-[#DCE3EA] bg-white" data-tabla>
           <table className="w-full min-w-[1120px] text-left text-[14.5px]">
             <thead className="bg-[#F1F5F9] text-[13px] text-muted">
-              <tr>{['Socio', 'Producto', 'Origen', 'Etapa', 'Monto de interés', 'Cuota estimada', 'Oficial de cuenta · Agencia'].map((h) => <th key={h} className="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
+              <tr>{['Socio', 'Producto', 'Origen', 'Etapa', 'Monto de interés', 'Cuota estimada', 'Oficial de cuenta'].map((h) => <th key={h} className="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
             </thead>
             <tbody>
               {enTabla.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA).map((o) => (
@@ -275,7 +275,7 @@ export default function Oportunidades({ titulo = 'Oportunidades' }) {
                   <td className="px-4 py-2.5"><Etiqueta tono={TONO[o.etapa] ?? 'neutro'}>{nombreEtapa(o.etapa)}</Etiqueta></td>
                   <td className="num px-4 py-2.5 font-semibold">{valor(o)}</td>
                   <td className="num px-4 py-2.5">{o.cuota ? usd(o.cuota, 2) : '—'}</td>
-                  <td className="px-4 py-2.5">{(() => { const r = responsable({ asesor: o.asesor, n: o.socio.n }); return <span className="block leading-tight"><span className={`block font-semibold ${r.asignado ? 'text-ink' : 'text-muted'}`}>{r.nombre}</span><span className="block text-[12.5px] text-muted">{r.agenciaNombre}</span></span> })()}</td>
+                  <td className="px-4 py-2.5">{(() => { const r = responsable({ asesor: o.asesor, n: o.socio.n }); return <span className="block leading-tight"><span className={`block font-semibold ${r.asignado ? 'text-ink' : 'text-muted'}`}>{r.nombre}</span>{!r.asignado && <span className="block text-[12.5px] text-muted">Por cartera</span>}</span> })()}</td>
                 </tr>
               ))}
             </tbody>
@@ -289,7 +289,7 @@ export default function Oportunidades({ titulo = 'Oportunidades' }) {
           </div>
         </div>
       )}
-      <Nota className="mt-5">Socios, montos y oficiales son ficticios. Si nadie ha tomado el caso, se muestra el oficial asignado por agencia. Los montos son interés declarado en simulaciones: no son créditos aprobados ni desembolsos.</Nota>
+      <Nota className="mt-5">Socios, montos y oficiales son ficticios. Si nadie ha tomado el caso, se muestra el oficial asignado por cartera. Los montos son interés declarado en simulaciones: no son créditos aprobados ni desembolsos.</Nota>
 
       {abierta && <Ficha key={abierta.id} o={abierta} onClose={() => ui({ oppId: null, oppFoco: null })} />}
     </div>

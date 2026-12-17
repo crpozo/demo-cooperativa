@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, Download, FileText, MessageCircle, UserRo
 import Logo from '../../components/Logo.jsx'
 import { usd } from '../calc/finanzas.js'
 import { SOCIO, registroSolicitud } from '../demo/escenario.js'
-import { OFICIALES_COMERCIALES, agenciaDeOficial, cedulaSimulada, responsable } from '../../ecosistema/datos/entidades.js'
+import { OFICIALES_COMERCIALES, cedulaSimulada, responsable } from '../../ecosistema/datos/entidades.js'
 import { href } from '../../ecosistema/rutas.js'
 import { descargarComprobante, filasSolicitud } from '../demo/comprobante.js'
 import { useTienda } from '../estado/TiendaContext.jsx'
@@ -50,7 +50,7 @@ export default function OportunidadDemo({ onIr }) {
   const asignar = (asesor) => {
     setMenu(false)
     set((x) => ({ ...x, demo: { ...x.demo, solicitud: { ...(x.demo.solicitud ?? registroSolicitud(x.demo.params)), asesor, estado: `Asignada a ${asesor}` } } }))
-    avisar(`${asesor} (${agenciaDeOficial(asesor)}) recibió la solicitud con la conversación y la simulación.`)
+    avisar(`${asesor} recibió la solicitud con la conversación y la simulación.`)
   }
   const hitos = [
     ['Recibió la campaña', '10:14', 'Tu próximo vehículo con Cooperativa Politécnica'],
@@ -58,7 +58,7 @@ export default function OportunidadDemo({ onIr }) {
     ['Realizó una simulación', '10:18', `${usd(r.monto)} a ${r.plazo} meses · ${usd(r.cuota, 2)} al mes`],
     ['Confirmó su solicitud', r.hora, 'Confirmación expresa por WhatsApp'],
     ['Solicitud registrada', r.hora, r.ref],
-    ...(r.asesor ? [[`Asignada a ${r.asesor}`, 'Ahora', `Oficial de cuenta · ${agenciaDeOficial(r.asesor)}`]] : []),
+    ...(r.asesor ? [[`Asignada a ${r.asesor}`, 'Ahora', 'Oficial de cuenta · Matriz Quito']] : []),
   ]
   const of = responsable({ asesor: r.asesor, n: SOCIO.n })
   const proxima = r.asesor ? `${of.nombre} contacta a ${SOCIO.nombre} y revisa la simulación.` : `Confirmar el oficial responsable y derivar la solicitud.`
@@ -94,10 +94,10 @@ export default function OportunidadDemo({ onIr }) {
             <div className="bg-[#F7F9FB] px-3 py-2">
               <p className="text-[12.5px] text-muted">Oficial de cuenta</p>
               <p className="truncate text-[15.5px] font-bold text-ink" data-oficial>{of.nombre}</p>
-              {!of.asignado && <p className="text-[12px] text-muted">Asignado por agencia</p>}
+              {!of.asignado && <p className="text-[12px] text-muted">Asignado por cartera</p>}
             </div>
             <div className="bg-[#F7F9FB] px-3 py-2">
-              <p className="text-[12.5px] text-muted">Agencia</p>
+              <p className="text-[12.5px] text-muted">Oficina</p>
               <p className="truncate text-[15.5px] font-bold text-ink" data-agencia>{of.agenciaNombre}</p>
               <p className="text-[12px] text-muted">{SOCIO.ciudad}</p>
             </div>
@@ -124,7 +124,7 @@ export default function OportunidadDemo({ onIr }) {
                 {OFICIALES_COMERCIALES.map(({ nombre: a }) => (
                   <li key={a}>
                     <button type="button" role="menuitem" onClick={() => asignar(a)} className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-ink hover:bg-[#F1F5F9]" data-asesor={a}>
-                      <span className="leading-tight"><span className="block text-[14.5px]">{a}</span><span className="block text-[12.5px] text-muted">{agenciaDeOficial(a)}</span></span>
+                      <span className="text-[14.5px]">{a}</span>
                       {r.asesor === a && <Check size={15} className="shrink-0 text-tn" aria-hidden />}
                     </button>
                   </li>

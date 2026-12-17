@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { CAMPANA, PARAMS_INICIALES, REF_SOLICITUD, calcular, tasaDemo } from '../src/tienda/demo/escenario.js'
 import { aplicar, campanaRespondida, completar, demoInicial, esperaSocio, guionCompleto, reiniciarConversacion, respuestaGuion, responder } from '../src/tienda/demo/guion.js'
 import { EMBUDO, distribucion, resultados, solicitudesFicticias } from '../src/tienda/demo/resultados.js'
+import { AUTORIZADOS } from '../src/tienda/datos/socios.js'
 
 const r2 = (n) => Math.round(n * 100) / 100
 const textos = (d) => d.conv.mensajes.map((m) => m.texto ?? '').join('\n')
@@ -14,7 +15,9 @@ test('escenario: Andrés, $20.000 con $5.000 de entrada, tasa del tarifario', ()
   assert.deepEqual(c.filas.map((f) => r2(f.cuota)), [494.64, 391.34, 329.89])
   assert.equal(c.plazo, 60)
   assert.equal(r2(c.cuota), 329.89)
-  assert.equal(CAMPANA.audiencia, 10000)
+  // La campaña llega a todos los socios autorizados del escenario (≈ 4.800 socios).
+  assert.equal(CAMPANA.audiencia, AUTORIZADOS)
+  assert.ok(CAMPANA.audiencia > 3800 && CAMPANA.audiencia < 4100)
 })
 
 test('guion: la reproducción automática llega a una sola solicitud registrada', () => {
@@ -102,17 +105,17 @@ test('resultados: cifras coherentes entre embudo, distribución y conversión', 
   assert.equal(distribucion().reduce((s, x) => s + x.n, 0), n.respuestas)
   assert.equal(distribucion().find((x) => x.id === 'solicitud').n, n.solicitudes)
   const r = resultados({ params: PARAMS_INICIALES })
-  assert.equal(r.conversion.toFixed(4), (215 / 1420).toFixed(4))
-  assert.equal(r.tasaRespuesta, 0.142)
-  assert.equal(r.derivadas, 148)
-  assert.equal(solicitudesFicticias().length, 214) // + la de Andrés = 215
+  assert.equal(r.conversion.toFixed(4), (n.solicitudes / n.respuestas).toFixed(4))
+  assert.equal(r.tasaRespuesta, n.respuestas / n.enviados)
+  assert.equal(r.derivadas, n.derivadas)
+  assert.equal(solicitudesFicticias().length, n.solicitudes - 1) // + la de Andrés
   const suma = solicitudesFicticias().filter((x) => x.derivada).reduce((s, x) => s + x.monto, 0)
   assert.equal(r.potencial, suma)
-  assert.ok(r.potencial > 2e6 && r.potencial < 2.5e6)
+  assert.ok(r.potencial > 2.5e5 && r.potencial < 6e5)
   assert.equal(r.actividad.at(-1).respuestas, n.respuestas)
   assert.equal(r.actividad.at(-1).solicitudes, n.solicitudes)
   // Si un asesor toma la solicitud de Andrés, se suma una sola vez a las derivadas y al monto.
   const conAndres = resultados({ params: PARAMS_INICIALES, andres: { asesor: 'Luis Tipán' } })
-  assert.equal(conAndres.derivadas, 149)
+  assert.equal(conAndres.derivadas, n.derivadas + 1)
   assert.equal(conAndres.potencial, suma + 15000)
 })

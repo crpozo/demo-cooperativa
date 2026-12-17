@@ -13,7 +13,7 @@ export const INSTRUCCION_EJEMPLO = 'Crea una campaña para promocionar nuestro c
 
 export function inicial() {
   return {
-    v: 5,
+    v: 6,
     // vista 'coop': las herramientas avanzadas (gestor de campañas y CRM completo) se abren con todas sus funciones.
     ui: { seccion: 'catalogo', vista: 'coop', productoId: null, asistente: null, envioId: null, convId: null, perspectiva: 'agente', oppId: null, crmVista: 'embudo', consulta: null },
     campanas: [campanaInicial()],

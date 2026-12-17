@@ -12,7 +12,7 @@ import PortalApp from './ecosistema/portal/PortalApp.jsx'
 import MarketplaceApp from './ecosistema/marketplace/MarketplaceApp.jsx'
 import { GestionBarra, GestionMenu } from './ecosistema/gestion/GestionMarco.jsx'
 import GestionPagina from './ecosistema/gestion/GestionPagina.jsx'
-import { GerenciaCabecera, GerenciaIndicadores } from './ecosistema/gerencia/Gerencia.jsx'
+import { GerenciaCabecera, GerenciaVista } from './ecosistema/gerencia/Gerencia.jsx'
 import { solicitudAndres } from './ecosistema/datos/solicitudes.js'
 import { ESPACIOS, TIENDA, ir, rutaDeAgente, useRuta } from './ecosistema/rutas.js'
 
@@ -117,7 +117,7 @@ function Ecosistema() {
         {espacio === 'gestion' && !presentando && <GestionBarra ruta={ruta} onMenu={alternarMenu} onPresentar={() => setPresentando(true)} />}
         {espacio === 'gerencia' && !presentando && <GerenciaCabecera ruta={ruta} />}
         {espacio === 'gestion' && <GestionPagina ruta={ruta} onGuiada={guiada} />}
-        {espacio === 'gerencia' && !ruta.agente && <GerenciaIndicadores ruta={ruta} />}
+        {espacio === 'gerencia' && !ruta.agente && <GerenciaVista ruta={ruta} />}
         <AgentesHost ruta={ruta} presentando={presentando} onPresentando={setPresentando} ajustesAbiertos={ajustes} />
       </div>
 

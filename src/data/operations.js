@@ -35,7 +35,7 @@ export const EXCEPCIONES = {
   'PG-1187': {
     titulo: 'Pagaré sin firma de garante',
     texto: 'Crédito de $6,000 ya desembolsado. Falta la firma del garante solidario.',
-    accion: 'Notificar agencia',
-    hecho: 'Agencia Matriz notificada · plazo 48 h',
+    accion: 'Notificar a crédito',
+    hecho: 'Jefatura de Crédito notificada · plazo 48 h',
   },
 }

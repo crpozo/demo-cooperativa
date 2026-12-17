@@ -30,9 +30,9 @@ export default function Inicio() {
   const max = Math.max(...porEstado.map((x) => x.n))
 
   const tareas = [
-    { icono: UserRoundCheck, titulo: `Revisar la solicitud de ${andres.socio}`, detalle: `${andres.ref} · ${andres.producto} · ${usd(andres.monto)}`, oficial: andres.oficial, agencia: andres.agencia, ruta: andres.ruta, urgente: !andres.oficialAsignado },
-    { icono: ScanLine, titulo: `Validar documentos de ${carlos.socio}`, detalle: `${carlos.ref} · dos diferencias por verificar`, oficial: carlos.oficial, agencia: carlos.agencia, ruta: carlos.ruta },
-    { icono: CircleAlert, titulo: `${r.incompletas} solicitudes con documentos incompletos`, detalle: `${r.atrasadas} llevan más de 15 días en ese estado`, ruta: '/gestion/solicitudes' },
+    { icono: UserRoundCheck, titulo: `Revisar la solicitud de ${andres.socio}`, detalle: `${andres.ref} · ${andres.producto} · ${usd(andres.monto)}`, oficial: andres.oficial, ruta: andres.ruta, urgente: !andres.oficialAsignado },
+    { icono: ScanLine, titulo: `Validar documentos de ${carlos.socio}`, detalle: `${carlos.ref} · dos diferencias por verificar`, oficial: carlos.oficial, ruta: carlos.ruta },
+    { icono: CircleAlert, titulo: `${r.atrasadas} solicitudes con más de 48 horas sin atención`, detalle: `${r.incompletas} esperan documentos del socio · ${r.sinAsignar} sin oficial asignado`, ruta: '/gestion/solicitudes' },
     { icono: MessagesSquare, titulo: `${(res.solicitudes - res.derivadas).toLocaleString('es-EC')} solicitudes de campaña sin asesor`, detalle: 'Campaña de crédito vehicular por WhatsApp', ruta: '/gestion/resultados' },
   ]
 
@@ -40,8 +40,8 @@ export default function Inicio() {
     <div className="mx-auto max-w-[1560px] px-4 py-5 sm:px-6" data-gestion-inicio>
       <div className="grid overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4 [&>*]:border-0" style={{ gap: 1 }}>
         <Indicador etiqueta="Solicitudes en trámite" valor={r.total.toLocaleString('es-EC')} detalle={`${usd(r.monto)} solicitados`} ruta="/gestion/solicitudes" />
-        <Indicador etiqueta="Pendientes de revisión" valor={r.pendientes} detalle="Sin oficial que haya tomado el caso" ruta="/gestion/solicitudes" />
-        <Indicador etiqueta="En comité de crédito" valor={r.comite} detalle="Esperando decisión" ruta="/gestion/solicitudes" />
+        <Indicador etiqueta="Pendientes de revisión" valor={r.pendientes} detalle={`${r.sinAsignar} sin oficial asignado`} ruta="/gestion/solicitudes" />
+        <Indicador etiqueta="Más de 48 h sin atención" valor={r.atrasadas} detalle={`${r.comite} en comité · ${r.porDesembolsar} por desembolsar`} ruta="/gestion/solicitudes" />
         <Indicador etiqueta="Respuestas de la campaña" valor={res.respuestas.toLocaleString('es-EC')} detalle={`${res.solicitudes} solicitudes · ${res.derivadas} derivadas`} ruta="/gestion/resultados" />
       </div>
 
@@ -57,7 +57,7 @@ export default function Inicio() {
                     <span className="block truncate text-[15px] font-semibold text-ink">{t.titulo}</span>
                     <span className="num block truncate text-[13.5px] text-muted">{t.detalle}</span>
                   </span>
-                  {t.oficial && <span className="hidden w-[190px] shrink-0 md:block"><Responsable oficial={t.oficial} agencia={t.agencia} compacto /></span>}
+                  {t.oficial && <span className="hidden w-[190px] shrink-0 md:block"><Responsable oficial={t.oficial} compacto /></span>}
                   <ArrowRight size={16} className="shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden />
                 </a>
               </li>

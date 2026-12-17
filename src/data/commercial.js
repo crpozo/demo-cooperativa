@@ -64,7 +64,7 @@ export const SOCIOS = BASE.map((b) => {
   const sugerido = sugerir({ ...b, antiguedad: ANIO - registro.desde })
   return {
     ...b,
-    agencia: agenciaDe(registro.agencia).nombre.replace('Agencia ', ''),
+    oficina: agenciaDe(registro.agencia).nombre,
     oficial: registro.oficial,
     motivo: sugerido?.motivo,
     ...(sugerido ? PRODUCTOS[sugerido.id] : { producto: null }),

@@ -15,7 +15,7 @@ export const SECCIONES = [
     vistas: [
       { id: null, nombre: 'Cartera de socios' },
       { id: SOCIO_DEMO, nombre: 'Perfil del socio' },
-      { id: 'agencias', nombre: 'Por agencia', agente: true },
+      { id: 'agencias', nombre: 'Directorio', agente: true },
     ],
   },
   {
@@ -88,7 +88,7 @@ export const PROCESOS = [
     items: [
       { nombre: 'Campañas segmentadas', texto: 'Redacta, segmenta y envía campañas a socios autorizados.', ruta: '/gestion/campanas', donde: 'Campañas' },
       { nombre: 'Venta cruzada', texto: 'Califica socios y propone el producto adecuado con aprobación del asesor.', ruta: '/gestion/campanas/venta-cruzada', donde: 'Campañas' },
-      { nombre: 'Búsqueda de socios por agencia', texto: 'Localiza socios en la red nacional de agencias.', ruta: '/gestion/socios/agencias', donde: 'Socios' },
+      { nombre: 'Búsqueda en el directorio de socios', texto: 'Localiza socios por cédula, nombre o número en Matriz Quito.', ruta: '/gestion/socios/agencias', donde: 'Socios' },
     ],
   },
   {

@@ -3,28 +3,32 @@ import { ArrowRight, ChevronRight, ScanLine, Search } from 'lucide-react'
 import { usd } from '../../tienda/calc/finanzas.js'
 import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
 import { Btn, Dato, Etiqueta, Nota, Panel } from '../../tienda/ui/base.jsx'
-import { AGENCIAS } from '../datos/entidades.js'
-import { ESTADOS, bandeja } from '../datos/solicitudes.js'
+import { OFICIALES } from '../datos/entidades.js'
+import { ESTADOS, SIN_ASIGNAR, bandeja } from '../datos/solicitudes.js'
 import { href, ir } from '../rutas.js'
 
 const POR_PAGINA = 20
-const TONO = { 'Pendiente de revisión': 'amarillo', 'En análisis documental': 'azul', 'En análisis': 'neutro', 'Documentos incompletos': 'rojo', 'En comité de crédito': 'verde' }
+const TONO = { 'Pendiente de revisión': 'amarillo', 'En análisis documental': 'azul', 'En análisis': 'neutro', 'Documentos incompletos': 'rojo', 'En comité de crédito': 'azul', 'Aprobada por desembolsar': 'verde' }
 const PROXIMA = {
   'Pendiente de revisión': 'Revisar la solicitud y contactar al socio.',
   'En análisis documental': 'Validar los documentos extraídos y resolver las inconsistencias.',
   'En análisis': 'Completar el análisis de capacidad de pago.',
   'Documentos incompletos': 'Solicitar al socio los documentos que faltan.',
   'En comité de crédito': 'Esperar la decisión del comité de crédito.',
+  'Aprobada por desembolsar': 'Coordinar la firma y el desembolso con el socio.',
 }
 const sel = 'h-10 rounded-lg border border-[#CBD5DF] bg-white px-3 text-[14.5px] text-ink outline-none focus:border-tn'
 
-/** Oficial y agencia juntos: el dato que la Cooperativa pidió ver en todo registro de crédito. */
-export const Responsable = ({ oficial, agencia, compacto }) => (
+/** Oficial de cuenta responsable: el dato que la Cooperativa pidió ver en todo registro de crédito. */
+export const Responsable = ({ oficial, nota, compacto }) => (
   <span className="block min-w-0 leading-tight">
-    <span className={`block truncate font-semibold text-ink ${compacto ? 'text-[14px]' : 'text-[14.5px]'}`}>{oficial}</span>
-    <span className="block truncate text-[12.5px] text-muted">{agencia}</span>
+    <span className={`block truncate font-semibold ${oficial === SIN_ASIGNAR ? 'text-[#8A5A00]' : 'text-ink'} ${compacto ? 'text-[14px]' : 'text-[14.5px]'}`}>{oficial}</span>
+    {nota && <span className="block truncate text-[12.5px] text-muted">{nota}</span>}
   </span>
 )
+
+/** Horas sin atención, resaltadas cuando pasan de 48. */
+const SinAtencion = ({ h }) => (h > 48 ? <span className="num font-semibold text-[#B42318]" title="Más de 48 horas sin atención">{h} h</span> : <span className="num text-muted">{h} h</span>)
 
 function Ficha({ x, onClose }) {
   return (
@@ -43,8 +47,8 @@ function Ficha({ x, onClose }) {
             <p className="mt-0.5 text-[16px] font-bold text-ink" data-oficial>{x.oficial}</p>
           </div>
           <div className="rounded-lg border border-[#DCE3EA] p-3">
-            <p className="text-[12.5px] text-muted">Agencia</p>
-            <p className="mt-0.5 text-[16px] font-bold text-ink" data-agencia>{x.agencia}</p>
+            <p className="text-[12.5px] text-muted">Oficina</p>
+            <p className="mt-0.5 text-[16px] font-bold text-ink" data-agencia>{x.oficina}</p>
           </div>
         </div>
         <div className="mt-4">
@@ -53,7 +57,8 @@ function Ficha({ x, onClose }) {
           <Dato k="Monto solicitado" v={usd(x.monto)} />
           {x.plazo && <Dato k="Plazo" v={`${x.plazo} meses`} />}
           <Dato k="Origen" v={x.origen} />
-          <Dato k="Días en el estado actual" v={x.dias} />
+          <Dato k="Días en trámite" v={x.dias} />
+          <Dato k="Horas sin atención" v={`${x.horasSinAtencion} h`} />
         </div>
         <Nota className="mt-4">Registro ficticio de la cartera de demostración. La decisión de crédito corresponde al comité de la Cooperativa.</Nota>
       </div>
@@ -62,21 +67,22 @@ function Ficha({ x, onClose }) {
 }
 
 /**
- * Bandeja de solicitudes de crédito. Cada fila muestra el oficial responsable y su agencia.
+ * Bandeja de solicitudes de crédito. Cada fila muestra el oficial responsable o «Sin asignar».
  * Las solicitudes de la demostración (Andrés y Carlos) abren su propio recorrido.
  */
-export default function Solicitudes() {
+export default function Solicitudes({ ruta }) {
   const { s } = useTienda()
   const todas = useMemo(() => bandeja(s), [s.demo])
   const [q, setQ] = useState('')
   const [estado, setEstado] = useState('')
-  const [agencia, setAgencia] = useState('')
+  // Gerencia puede abrir la bandeja filtrada por un oficial (`?oficial=Nombre`).
+  const [oficial, setOficial] = useState(ruta?.params.oficial ?? '')
   const [pagina, setPagina] = useState(0)
   const [abierta, setAbierta] = useState(null)
   const lista = useMemo(() => {
     const t = q.trim().toLowerCase()
-    return todas.filter((x) => (!t || `${x.ref} ${x.socio} ${x.oficial}`.toLowerCase().includes(t)) && (!estado || x.estado === estado) && (!agencia || x.agencia === agencia))
-  }, [todas, q, estado, agencia])
+    return todas.filter((x) => (!t || `${x.ref} ${x.socio} ${x.oficial}`.toLowerCase().includes(t)) && (!estado || x.estado === estado) && (!oficial || x.oficial === oficial))
+  }, [todas, q, estado, oficial])
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA))
   const pag = Math.min(pagina, paginas - 1)
   const filtro = (f) => (e) => {
@@ -96,9 +102,10 @@ export default function Solicitudes() {
           <option value="">Todos los estados</option>
           {ESTADOS.map((e) => <option key={e}>{e}</option>)}
         </select>
-        <select className={sel} aria-label="Agencia" value={agencia} onChange={filtro(setAgencia)}>
-          <option value="">Todas las agencias</option>
-          {AGENCIAS.map((a) => <option key={a.id}>{a.nombre}</option>)}
+        <select className={sel} aria-label="Oficial de cuenta" value={oficial} onChange={filtro(setOficial)} data-filtro-oficial>
+          <option value="">Todos los oficiales</option>
+          {OFICIALES.map((o) => <option key={o.id}>{o.nombre}</option>)}
+          <option>{SIN_ASIGNAR}</option>
         </select>
         <span className="num ml-auto text-[14px] text-muted">{lista.length.toLocaleString('es-EC')} solicitudes · {usd(lista.reduce((t, x) => t + x.monto, 0))}</span>
       </div>
@@ -106,7 +113,7 @@ export default function Solicitudes() {
       <div className="mt-4 overflow-x-auto rounded-xl border border-[#DCE3EA] bg-white">
         <table className="w-full min-w-[1080px] text-left text-[14.5px]">
           <thead className="bg-[#F1F5F9] text-[13px] text-muted">
-            <tr>{['Referencia', 'Socio', 'Producto', 'Monto', 'Estado', 'Oficial de cuenta · Agencia', 'Días', ''].map((h) => <th key={h} className="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
+            <tr>{['Referencia', 'Socio', 'Producto', 'Monto', 'Estado', 'Oficial de cuenta', 'Días', 'Sin atención', ''].map((h) => <th key={h} className="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
           </thead>
           <tbody>
             {lista.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA).map((x) => (
@@ -116,8 +123,9 @@ export default function Solicitudes() {
                 <td className="px-4 py-2.5">{x.producto}</td>
                 <td className="num px-4 py-2.5 font-semibold">{usd(x.monto)}</td>
                 <td className="px-4 py-2.5"><Etiqueta tono={TONO[x.estado]}>{x.estado}</Etiqueta></td>
-                <td className="max-w-[240px] px-4 py-2.5"><Responsable oficial={x.oficial} agencia={x.agencia} /></td>
+                <td className="max-w-[220px] px-4 py-2.5"><Responsable oficial={x.oficial} nota={x.oficialAsignado || x.oficial === SIN_ASIGNAR ? null : 'Por cartera'} /></td>
                 <td className="num px-4 py-2.5">{x.dias}</td>
+                <td className="px-4 py-2.5"><SinAtencion h={x.horasSinAtencion} /></td>
                 <td className="px-3 py-2.5 text-muted"><ChevronRight size={16} aria-hidden /></td>
               </tr>
             ))}

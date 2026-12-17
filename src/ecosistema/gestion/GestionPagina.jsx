@@ -36,7 +36,7 @@ export default function GestionPagina({ ruta, onGuiada }) {
       if (vista === SOCIO_DEMO) return <T><OportunidadDemo onIr={irTienda} /></T>
       return <T><Oportunidades titulo={null} /></T>
     case 'solicitudes':
-      return <Solicitudes />
+      return <Solicitudes ruta={ruta} />
     case 'conversaciones':
       return <T><ConversacionDemo onIr={irTienda} /></T>
     case 'campanas':

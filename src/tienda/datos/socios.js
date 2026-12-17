@@ -1,6 +1,8 @@
+import { SOCIOS_CORTE } from '../../ecosistema/datos/modelo.js'
+
 /**
- * Base ficticia de 12.500 socios, generada de forma determinista: la demostración se repite igual
- * en cada reunión. No contiene datos reales ni atributos sensibles; solo el interés que el socio
+ * Base ficticia de socios (tantos como el escenario financiero al corte), generada de forma
+ * determinista: la demostración se repite igual en cada reunión. No contiene datos reales ni atributos sensibles; solo el interés que el socio
  * declaró y si autorizó recibir promociones.
  */
 export function mulberry32(a) {
@@ -18,9 +20,9 @@ export function semilla(...partes) {
   return h >>> 0
 }
 
-export const TOTAL_SOCIOS = 12500
-export const AUTORIZADOS = 10240
-const BAJAS = 610 // socios que pidieron no recibir promociones
+export const TOTAL_SOCIOS = SOCIOS_CORTE
+export const AUTORIZADOS = Math.round(TOTAL_SOCIOS * 0.82) // autorizaron recibir promociones
+const BAJAS = Math.round(TOTAL_SOCIOS * 0.05) // pidieron no recibir promociones
 
 export const INTERESES = [
   { id: 'vehiculo', nombre: 'Vehículos', p: 0.18 },
@@ -93,7 +95,7 @@ export function resumenBase() {
   }
 }
 
-export const LISTA_SIMULADA = 500
+export const LISTA_SIMULADA = 200
 /**
  * Audiencia de una campaña. Solo incluye socios que autorizaron promociones:
  * quien pidió la baja o nunca autorizó queda siempre fuera.

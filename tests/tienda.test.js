@@ -9,6 +9,7 @@ import { ETAPAS, indicadores, oportunidades } from '../src/tienda/motor/oportuni
 import * as E from '../src/tienda/estado/estado.js'
 import { ESCENAS, estadoEscena } from '../src/tienda/estado/recorrido.js'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { SOCIOS_CORTE } from '../src/ecosistema/datos/modelo.js'
 
 const cerca = (a, b, tol = 0.005) => assert.ok(Math.abs(a - b) <= tol, `${a} ≉ ${b}`)
 const ids = (cat) => PRODUCTOS.filter((p) => p.categoria === cat).map((p) => p.id)
@@ -145,15 +146,16 @@ test('ahorro e inversión: matrices oficiales, sin extrapolar', () => {
 test('socios: base determinista con consentimiento explícito', () => {
   const b = resumenBase()
   assert.equal(b.total, TOTAL_SOCIOS)
-  assert.equal(b.total, 12500)
+  assert.equal(b.total, SOCIOS_CORTE) // misma cifra que el escenario financiero de Gerencia
+  assert.ok(b.total > 4700 && b.total < 4900)
   assert.equal(b.autorizados, AUTORIZADOS)
-  assert.equal(b.autorizados, 10240)
+  assert.equal(b.autorizados, Math.round(b.total * 0.82))
   assert.equal(b.autorizados + b.bajas + b.sinAutorizacion, b.total)
   assert.equal(socios()[0].nombre + ' ' + socios()[0].apellido, 'Andrés Torres')
   for (const a of [{ tipo: 'todos' }, { tipo: 'interes', interes: 'vehiculo' }, { tipo: 'lista' }]) assert.ok(audiencia(a).every((s) => s.consentimiento === 'autorizado'))
   assert.equal(audiencia({ tipo: 'interes', interes: 'vehiculo' }).length, b.porInteres.find((i) => i.id === 'vehiculo').n)
   assert.ok(audiencia({ tipo: 'interes', interes: 'vehiculo' }).every((s) => s.intereses.includes('vehiculo')))
-  assert.equal(audiencia({ tipo: 'lista' }).length, 500)
+  assert.equal(audiencia({ tipo: 'lista' }).length, 200)
   assert.deepEqual(Object.keys(socios()[100]).sort(), ['apellido', 'consentimiento', 'id', 'intereses', 'n', 'nombre'])
 })
 
@@ -177,7 +179,7 @@ test('campaña: el envío es coherente, monótono y derivado de los socios', () 
   assert.equal(s.ui.envioId, 'cmp-prueba')
   const cero = resultado(c, 0)
   assert.equal(cero.enviado, 0)
-  assert.equal(cero.audiencia, 10240)
+  assert.equal(cero.audiencia, AUTORIZADOS)
   let previo = cero
   for (const t of [5, 20, 40, 60, 80, 100]) {
     const r = resultado(c, t)
@@ -188,7 +190,7 @@ test('campaña: el envío es coherente, monótono y derivado de los socios', () 
     previo = r
   }
   const fin = resultado(c, 100)
-  assert.equal(fin.enviado, 10240)
+  assert.equal(fin.enviado, AUTORIZADOS)
   assert.equal(fin.avance, 1)
   // Proporciones del escenario ilustrativo (≈96,5% entregado, ≈78,5% leído, ≈14% respuestas).
   assert.ok(Math.abs(fin.entregado / fin.enviado - 0.965) < 0.01)

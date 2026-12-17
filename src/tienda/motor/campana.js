@@ -2,13 +2,15 @@ import { cuotaFrancesa, pct, simularAhorro, simularInversion, usd } from '../cal
 import { producto } from '../datos/catalogo.js'
 import { VIGENCIA } from '../datos/tasas.js'
 import { audiencia, mulberry32, nombreCompleto, primerNombre, semilla } from '../datos/socios.js'
+import { OFICIALES } from '../../ecosistema/datos/institucion.js'
 
 /**
  * Motor de campañas. Todo es simulación local: no se envía ningún mensaje real.
  * El resultado de cada socio se decide una sola vez, de forma determinista, y de ahí salen
  * el avance del envío, las conversaciones, las oportunidades y los indicadores.
  */
-export const ASESORES = ['Paola Guerrero', 'Diego Almeida', 'Verónica Jácome', 'Luis Tipán']
+/** Oficiales de cuenta que reciben los casos: la misma lista de toda la demostración. */
+export const ASESORES = OFICIALES.map((o) => o.nombre)
 export const EVENTOS = ['enviado', 'entregado', 'leido', 'respondio', 'simulo', 'autorizo', 'asesor', 'baja']
 export const NOMBRE_EVENTO = {
   enviado: 'Mensajes enviados',

@@ -80,7 +80,7 @@ export default function CommercialTab() {
             <div className="min-w-[800px]" role="table" aria-label="Calificación de socios">
               <div className={`${COLS} border-b border-line bg-subtle py-1.5 text-[11.5px] font-medium uppercase tracking-[0.05em] text-muted`} role="row">
                 <span>Socio</span>
-                <span>Agencia</span>
+                <span>N.º de socio</span>
                 <span>Oficial de cuenta</span>
                 <span className="text-right">Saldo</span>
                 <span className="text-right">Calificación del socio</span>
@@ -108,7 +108,7 @@ export default function CommercialTab() {
                       <span className="block truncate text-[14.5px] font-medium text-ink">{s.nombre}</span>
                       <span className="line-clamp-2 text-[13px] leading-snug text-muted">{s.perfil}</span>
                     </span>
-                    <span className="text-zinc-700">{s.agencia}</span>
+                    <span className="num text-zinc-700">{s.numero}</span>
                     <span className="text-zinc-700">{s.oficial}</span>
                     <span className="num text-right text-ink">{fmtUSD(s.saldo)}</span>
                     <span className="text-right">

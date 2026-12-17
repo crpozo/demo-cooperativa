@@ -1,11 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { inicial } from './estado.js'
 
-const CLAVE = 'coac.ecosistema.v5'
+const CLAVE = 'coac.ecosistema.v6'
+/** Estados de versiones anteriores de esta demo (con agencias y cifras antiguas): se descartan. */
+const ANTERIORES = ['coac.tienda.v4', 'coac.ecosistema.v5']
 const Ctx = createContext(null)
 
 function cargar() {
   try {
+    // Solo se borran las claves propias de versiones anteriores de esta demostración.
+    ANTERIORES.forEach((k) => localStorage.removeItem(k))
     const s = JSON.parse(localStorage.getItem(CLAVE))
     if (s?.v === inicial().v && s.demo?.conv) return s
   } catch {

@@ -410,9 +410,14 @@
   --chrome: 56px;
   --barra: 56px;
 }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .eco-gerencia {
     --barra: 100px;
+  }
+}
+@media (max-width: 639px) {
+  .eco-gerencia {
+    --barra: 144px;
   }
 }
 /* Paneles desplegables del ecosistema (selector de aplicaciones, Productos). */
@@ -653,4 +658,46 @@
 [data-motion='reducido'] .emb-barra,
 [data-motion='reducido'] [data-ag-cambio] {
   animation: none;
+}
+
+/* ───────── Gerencia ───────── */
+@keyframes ger-drawer {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.ger-drawer {
+  animation: ger-drawer 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+[data-motion='reducido'] .ger-drawer {
+  animation: none;
+}
+/* Informe ejecutivo: A4, sin la interfaz alrededor y sin cortar bloques ni gráficos. */
+@page {
+  size: A4;
+  margin: 12mm 14mm;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  [data-no-imprimir],
+  [data-agentes] {
+    display: none !important;
+  }
+  .informe-bloque,
+  .informe svg {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

@@ -5,7 +5,7 @@
 const NOMBRES = ['María José', 'Luis Fernando', 'Ana Lucía', 'Carlos Andrés', 'Rosa Elena', 'Diego Armando', 'Gabriela', 'Jorge Luis', 'Verónica', 'Segundo Manuel', 'Paola Andrea', 'Byron', 'Mercedes', 'Edison', 'Karina', 'Wilson', 'Daniela', 'Patricio', 'Lorena', 'Fausto', 'Nelly', 'Cristian', 'Mayra', 'Ángel', 'Blanca', 'Marco Vinicio', 'Silvia', 'Henry', 'Tatiana', 'Galo']
 const APELLIDOS = ['Quishpe', 'Guamán', 'Chicaiza', 'Morales', 'Cevallos', 'Andrade', 'Tipán', 'Zambrano', 'Vera', 'Paredes', 'Cárdenas', 'Yánez', 'Toapanta', 'Benítez', 'Loor', 'Pilataxi', 'Narváez', 'Macías', 'Simbaña', 'Espinoza', 'Villacís', 'Caiza', 'Mendoza', 'Ordóñez', 'Tenesaca', 'Almeida', 'Sarango', 'Proaño', 'Chávez', 'Lema']
 const CIUDADES = [['Quito', '17'], ['Guayaquil', '09'], ['Cuenca', '01'], ['Ambato', '18'], ['Riobamba', '06'], ['Loja', '11'], ['Ibarra', '10'], ['Manta', '13'], ['Latacunga', '05'], ['Santo Domingo', '23']]
-const CANALES = ['WhatsApp', 'la agencia', 'la web', 'una llamada']
+const CANALES = ['WhatsApp', 'la oficina', 'la web', 'una llamada']
 const TASA_CREDITO = 0.156 // tasa anual usada solo para calcular la cuota en la demostración
 const TASA_PLAZO = { 90: 0.055, 180: 0.065, 360: 0.075 } // tasas referenciales de la demostración
 export const DIAS_TOLERANCIA = 7 // misma regla simulada de la llamada de cobranza
@@ -64,7 +64,7 @@ const GENERADORES = {
     }
   },
   consulta(r) {
-    const tema = de(r, ['el saldo de su cuenta de ahorros', 'la fecha de su próxima cuota', 'los requisitos para un crédito', 'el horario de la agencia', 'un débito que no reconoce', 'cómo activar la banca móvil'])
+    const tema = de(r, ['el saldo de su cuenta de ahorros', 'la fecha de su próxima cuota', 'los requisitos para un crédito', 'el horario de atención', 'un débito que no reconoce', 'cómo activar la banca móvil'])
     const reclamo = tema.includes('no reconoce')
     return {
       resumen: `Pregunta por ${tema}`,

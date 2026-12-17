@@ -52,9 +52,9 @@ export const REPORTE_OFICIAL = {
     { k: 'Monto observado', v: 'USD 27,940' },
   ],
   casos: [
-    { id: 'ALR-2026-0312', socio: 'Rosa Amelia Guamán', agencia: 'Matriz Quito', tipologia: 'Fraccionamiento', monto: 11100, estado: 'Borrador ROII listo', tone: 'red' },
-    { id: 'ALR-2026-0309', socio: 'Kléber Zambrano', agencia: 'Guayaquil', tipologia: 'Efectivo sobre su perfil', monto: 9840, estado: 'Pedir justificación', tone: 'amber' },
-    { id: 'ALR-2026-0305', socio: 'Fernando Quezada', agencia: 'Cuenca', tipologia: 'Transferencias recurrentes a terceros', monto: 7000, estado: 'Seguimiento 30 días', tone: 'neutral' },
+    { id: 'ALR-2026-0312', socio: 'Rosa Amelia Guamán', canal: 'Ventanilla', tipologia: 'Fraccionamiento', monto: 11100, estado: 'Borrador ROII listo', tone: 'red' },
+    { id: 'ALR-2026-0309', socio: 'Kléber Zambrano', canal: 'Depósitos en efectivo', tipologia: 'Efectivo sobre su perfil', monto: 9840, estado: 'Pedir justificación', tone: 'amber' },
+    { id: 'ALR-2026-0305', socio: 'Fernando Quezada', canal: 'Transferencias SPI', tipologia: 'Transferencias recurrentes a terceros', monto: 7000, estado: 'Seguimiento 30 días', tone: 'neutral' },
   ],
   acciones: [
     'Revisar y firmar el borrador ROII del caso ALR-2026-0312; el término de 4 días vence el 16/12/2026.',
@@ -68,7 +68,7 @@ export const PREGUNTAS = [
     id: 'limite',
     pregunta: '¿Límite de aprobación de microcrédito en comité?',
     respuesta:
-      'El Comité de Crédito resuelve microcréditos de $10,001 a $40,000. Hasta $3,000 aprueba el asesor con visto bueno del jefe de agencia, y de $3,001 a $10,000 la Jefatura de Crédito. Sobre $40,000, o si el solicitante es vinculado, la decisión sube al Consejo de Administración.',
+      'El Comité de Crédito resuelve microcréditos de $10,001 a $40,000. Hasta $3,000 aprueba el asesor con visto bueno de la Jefatura de Crédito, y de $3,001 a $10,000 la Jefatura de Crédito. Sobre $40,000, o si el solicitante es vinculado, la decisión sube al Consejo de Administración.',
     citas: [
       { id: 'c1', etiqueta: 'Normativa SEPS Seg. 2 Art. 18', doc: 'Norma de gestión de riesgo de crédito · Segmento 2', fragmento: 'Art. 18.- Las entidades definirán en su manual los niveles de aprobación de las operaciones de crédito, con límites por monto y por tipo de sujeto, aprobados por el Consejo de Administración.', marca: 'niveles de aprobación de las operaciones de crédito' },
       { id: 'c2', etiqueta: 'Manual de Crédito Sec. 3.4', doc: 'Manual de Crédito COAC Politécnica', fragmento: '3.4 Niveles de aprobación. Asesor: hasta USD 3,000. Jefatura de Crédito: hasta USD 10,000. Comité de Crédito: hasta USD 40,000. Consejo de Administración: montos superiores y operaciones con vinculados.', marca: 'Comité de Crédito: hasta USD 40,000' },

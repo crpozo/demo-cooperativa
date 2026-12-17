@@ -557,7 +557,7 @@ const digital = (id, nombre, desc, util, claves, o = {}) => ({
   ...o,
 })
 const DIGITALES = [
-  digital('dig-cooperativa-digital', 'Cooperativa Digital', 'Tu cooperativa desde el navegador.', 'Portal en línea para consultar tus cuentas y operar sin ir a la agencia.', 'banca web internet en linea portal'),
+  digital('dig-cooperativa-digital', 'Cooperativa Digital', 'Tu cooperativa desde el navegador.', 'Portal en línea para consultar tus cuentas y operar sin ir a la ofincia.', 'banca web internet en linea portal'),
   digital('dig-app', 'Aplicación móvil', 'Tu cooperativa en el celular.', 'Aplicación para consultar y operar tus cuentas desde el celular.', 'app celular movil aplicacion'),
   digital('dig-saldos', 'Consulta de saldos', 'Revisa cuánto tienes, cuando quieras.', 'Consulta el saldo de tus cuentas por los canales digitales. Según el tarifario, la consulta por internet no tiene costo.', 'saldo cuanto tengo consultar', { condiciones: [['Consulta por internet', '$0,00']], ...fuente }),
   digital('dig-movimientos', 'Consulta de movimientos', 'El detalle de tus transacciones.', 'Revisa los depósitos, retiros y pagos de tus cuentas.', 'movimientos estado de cuenta historial'),
@@ -571,7 +571,7 @@ const DIGITALES = [
   digital('dig-pago-servicios', 'Pago de servicios', 'Paga tus planillas desde donde estés.', 'Paga servicios básicos y otras recaudaciones por los canales de la Cooperativa.', 'pagar luz agua telefono planilla servicios'),
   digital('dig-sim-creditos', 'Simulación de créditos', 'Calcula tu cuota antes de decidir.', 'Estima la cuota de un crédito según el monto, el plazo y el tipo de amortización.', 'simulador calcular cuota credito', { accion: 'simular-credito' }),
   digital('dig-sim-inversiones', 'Simulación de inversiones', 'Mira cuánto puede rendir tu dinero.', 'Estima el interés de un depósito a plazo fijo según el monto y el plazo.', 'simulador calcular interes inversion plazo fijo', { accion: 'simular-inversion' }),
-  digital('dig-atencion', 'Atención al socio', 'Estamos para ayudarte.', 'Canales de atención de la Cooperativa: agencias, contact center y WhatsApp.', 'ayuda contacto reclamo atencion telefono whatsapp', { asesor: true, img: 'asesor' }),
+  digital('dig-atencion', 'Atención al socio', 'Estamos para ayudarte.', 'Canales de atención de la Cooperativa: oficina Matriz Quito, contact center y WhatsApp.', 'ayuda contacto reclamo atencion telefono whatsapp', { asesor: true, img: 'asesor' }),
 ]
 
 function fmt(n) {

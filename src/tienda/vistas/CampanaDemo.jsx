@@ -16,12 +16,12 @@ import { ALTO_MOVIL } from './ConversacionDemo.jsx'
 const FASES = ['Preparación', 'Envío', 'Recepción', 'Respuesta']
 const TEXTO_FASE = [
   'El agente prepara la oferta para los socios autorizados.',
-  'La campaña sale hacia los 10.000 socios que autorizaron recibir promociones.',
+  `La campaña sale hacia los ${miles(CAMPANA.audiencia)} socios que autorizaron recibir promociones.`,
   'Andrés Torres recibe la oferta en su WhatsApp.',
   'Andrés lee la oferta y responde.',
 ]
 const MUESTRA = ['Andrés Torres', 'María Fernanda Salazar', 'Daniel Cevallos', 'Carolina Vega', 'Lucía Morales', 'Esteban Ruiz', 'Gabriela Chávez', 'Rosa Quishpe', 'Jorge Andrade', 'Paola Zambrano', 'Santiago Paredes', 'Valeria Almeida']
-const CORTES = [0, 2450, 6830, 10000]
+const CORTES = [0, 0.245, 0.683, 1].map((x) => Math.round(x * CAMPANA.audiencia))
 
 /**
  * Campañas: qué producto promocionamos, a quién le llega y qué pasa al enviarlo.
@@ -211,7 +211,7 @@ export default function CampanaDemo({ onIr }) {
                   )}
                 </div>
                 <p className="mt-3 text-[17px] font-semibold text-ink" aria-live="polite" data-frase-fase>
-                  {animando ? TEXTO_FASE[fase] : respondio ? 'Andrés respondió a la campaña.' : 'La campaña llegó a los 10.000 socios autorizados.'}
+                  {animando ? TEXTO_FASE[fase] : respondio ? 'Andrés respondió a la campaña.' : `La campaña llegó a los ${miles(CAMPANA.audiencia)} socios autorizados.`}
                 </p>
 
                 <div className="mt-4 grid min-h-0 flex-1 items-center gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
