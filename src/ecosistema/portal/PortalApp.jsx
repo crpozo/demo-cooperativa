@@ -1,41 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ShoppingBag, UserRound } from 'lucide-react'
 import Logo from '../../components/Logo.jsx'
-import * as E from '../../tienda/estado/estado.js'
 import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
 import { CATEGORIAS, producto } from '../../tienda/datos/catalogo.js'
-import { descargarSimulacion } from '../../tienda/pdfs.js'
-import { Btn } from '../../tienda/ui/base.jsx'
 import Catalogo from '../../tienda/ui/Catalogo.jsx'
-import Movil from '../../tienda/ui/Movil.jsx'
 import { href, ir } from '../rutas.js'
 import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
-
-/** Consulta por WhatsApp desde una ficha del catálogo, en el mismo teléfono de la demostración. */
-function Consulta() {
-  const { s, set, hacer } = useTienda()
-  const id = s.ui.consulta
-  const conv = id && s.convs[id]
-  if (!conv) return null
-  const cerrar = () => set((x) => ({ ...x, ui: { ...x.ui, consulta: null } }))
-  const ultimo = conv.mensajes.at(-1)
-  return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-tn-deep/55 p-4" onMouseDown={(e) => e.target === e.currentTarget && cerrar()} role="dialog" aria-label="Consulta por WhatsApp">
-      <div className="flex flex-col items-center gap-3">
-        <Movil
-          alto="min(640px, calc(100dvh - 90px))"
-          mensajes={conv.mensajes}
-          botones={ultimo?.de === 'agente' ? ultimo.botones ?? [] : []}
-          interactivo
-          onBoton={(b) => hacer(E.enviar, id, { boton: b.id, texto: b.texto })}
-          onTexto={(texto) => hacer(E.enviar, id, { texto })}
-          onDoc={() => conv.sim && descargarSimulacion(conv.sim)}
-        />
-        <Btn variante="oscuro" tam="sm" onClick={cerrar}>Cerrar</Btn>
-      </div>
-    </div>
-  )
-}
+import AsistenteFlotante, { ConsultaWhatsApp } from '../AsistenteFlotante.jsx'
 
 /** Desplegable «Productos» cuando no caben las seis categorías en la cabecera. */
 function Productos({ categoria }) {
@@ -137,7 +108,8 @@ export default function PortalApp({ ruta }) {
       <main>
         <Catalogo categoriaRuta={params.categoria} />
       </main>
-      <Consulta />
+      <ConsultaWhatsApp />
+      <AsistenteFlotante />
     </div>
   )
 }

@@ -90,6 +90,16 @@ export function abrirConsulta(s, productoId, entrada) {
   if (entrada) conv = avanzar(conv, entrada)
   return { ...s, convs: { ...s.convs, [id]: conv }, ui: { ...s.ui, consulta: id } }
 }
+/**
+ * Asistente general del portal y de PoliMarket: conversación sin producto que empieza con el menú.
+ * `entrada` permite abrirla ya con una petición (por ejemplo, hablar con un asesor).
+ */
+export function abrirAsistenteGeneral(s, entrada, socio = { n: -1, nombre: 'Visitante', apellido: 'del portal', intereses: [] }) {
+  const id = 'p-general'
+  let conv = s.convs[id] ?? avanzar(iniciar({ id, socio }), { texto: 'Hola' })
+  if (entrada) conv = avanzar(conv, entrada)
+  return { ...s, convs: { ...s.convs, [id]: conv }, ui: { ...s.ui, consulta: id } }
+}
 export function abrirEscenario(s, escId) {
   const esc = ESCENARIOS.find((e) => e.id === escId)
   const id = `e-${escId}`

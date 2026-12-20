@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, BadgePercent, Calculator, Car, Gem, GraduationCap, Heart, HeartPulse, Laptop, Plane, Search, ShieldCheck, Smartphone, Sofa, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgePercent, Bot, Calculator, Car, Gem, GraduationCap, Heart, HeartPulse, Laptop, Plane, Search, ShieldCheck, Smartphone, Sofa, X } from 'lucide-react'
 import { producto } from '../../tienda/datos/catalogo.js'
-import { alternarFavorito, seleccionarOferta } from '../../tienda/estado/estado.js'
+import { abrirAsistenteGeneral, abrirConsulta, alternarFavorito, seleccionarOferta } from '../../tienda/estado/estado.js'
 import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
 import { Dato, Dialogo, Foto } from '../../tienda/ui/base.jsx'
 import { ALIADOS, AVISO_CONVENIOS, CATEGORIAS, OFERTAS, ahorro, aliado, categoria as cat, ofertasDe, precio } from '../datos/marketplace.js'
 import { href, ir } from '../rutas.js'
 import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
+import AsistenteFlotante, { ConsultaWhatsApp } from '../AsistenteFlotante.jsx'
 
 const ICONO = { vehiculos: Car, tecnologia: Laptop, telefonia: Smartphone, salud: HeartPulse, seguros: ShieldCheck, hogar: Sofa, educacion: GraduationCap, viajes: Plane, joyeria: Gem }
 const BASE = import.meta.env.BASE_URL
@@ -121,7 +122,7 @@ function Tarjeta({ o, fav, onFav, onAbrir }) {
   )
 }
 
-function Detalle({ o, fav, onFav, onClose }) {
+function Detalle({ o, fav, onFav, onClose, onAsistente }) {
   const a = aliado(o.aliado)
   const c = cat(o.categoria)
   const credito = c.credito ? producto(c.credito) : null
@@ -145,6 +146,9 @@ function Detalle({ o, fav, onFav, onClose }) {
                 <Calculator size={16} aria-hidden /> Simular con {credito.nombre.toLowerCase()}
               </a>
             )}
+            <button type="button" onClick={() => onAsistente(o)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CBD5DF] bg-white px-4 text-[15px] font-semibold text-ink hover:border-tn hover:text-tn" data-consultar-asistente>
+              <Bot size={16} aria-hidden /> Consultar al asistente
+            </button>
             <button type="button" onClick={() => onFav(o.id)} aria-pressed={fav} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CBD5DF] bg-white px-4 text-[15px] font-semibold text-ink hover:border-tn hover:text-tn">
               <Heart size={16} className={fav ? 'fill-tr text-tr' : ''} aria-hidden /> {fav ? 'Guardado' : 'Guardar'}
             </button>
@@ -162,7 +166,7 @@ function Detalle({ o, fav, onFav, onClose }) {
  * En la siguiente fase crecerá a catálogo completo, fichas, comparador y solicitud.
  */
 export default function MarketplaceApp({ ruta }) {
-  const { s, hacer } = useTienda()
+  const { s, set, hacer } = useTienda()
   const categoria = cat(ruta.params.categoria)?.id ?? null
   const desde = ruta.params.desde ? producto(ruta.params.desde) : null
   const [q, setQ] = useState('')
@@ -178,6 +182,15 @@ export default function MarketplaceApp({ ruta }) {
     return OFERTAS.filter((o) => norm(`${o.nombre} ${aliado(o.aliado).nombre} ${cat(o.categoria).nombre}`).includes(t))
   }, [categoria, q])
   const fav = (id) => hacer(alternarFavorito, id)
+  // El asistente de PoliMarket es el mismo chatbot de servicios del portal; con una oferta abierta,
+  // la conversación empieza por el crédito que la financia.
+  const SOCIO = { n: 0, nombre: 'Andrés', apellido: 'Torres', intereses: ['vehiculo'] }
+  const asistente = (o) =>
+    set((x) => {
+      const y = seleccionarOferta(x, null)
+      const credito = cat(o.categoria)?.credito
+      return credito ? abrirConsulta(y, credito) : abrirAsistenteGeneral(y, { texto: `Quisiera información sobre ${o.nombre}.` }, SOCIO)
+    })
   const abrir = (id) => hacer(seleccionarOferta, id)
   const c = categoria ? cat(categoria) : null
   const aliados = categoria ? ALIADOS.filter((a) => a.categoria === categoria) : ALIADOS
@@ -297,7 +310,9 @@ export default function MarketplaceApp({ ruta }) {
         <p className="mt-12 border-t border-[#DCE3EA] pt-4 text-[13px] text-muted">{AVISO_CONVENIOS}</p>
       </main>
 
-      {abierta && OFERTAS.some((o) => o.id === abierta) && <Detalle o={OFERTAS.find((o) => o.id === abierta)} fav={s.eco.favoritos.includes(abierta)} onFav={fav} onClose={() => hacer(seleccionarOferta, null)} />}
+      {abierta && OFERTAS.some((o) => o.id === abierta) && <Detalle o={OFERTAS.find((o) => o.id === abierta)} fav={s.eco.favoritos.includes(abierta)} onFav={fav} onClose={() => hacer(seleccionarOferta, null)} onAsistente={asistente} />}
+      <ConsultaWhatsApp />
+      <AsistenteFlotante socio={SOCIO} oculto={!!abierta} />
     </div>
   )
 }
