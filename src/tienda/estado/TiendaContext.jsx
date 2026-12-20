@@ -11,7 +11,8 @@ function cargar() {
     // Solo se borran las claves propias de versiones anteriores de esta demostración.
     ANTERIORES.forEach((k) => localStorage.removeItem(k))
     const s = JSON.parse(localStorage.getItem(CLAVE))
-    if (s?.v === inicial().v && s.demo?.conv) return s
+    // Al recargar, el chat del asistente empieza cerrado.
+    if (s?.v === inicial().v && s.demo?.conv) return { ...s, ui: { ...s.ui, consulta: null } }
   } catch {
     /* sin estado guardado */
   }

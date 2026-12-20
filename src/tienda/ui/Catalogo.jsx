@@ -1,14 +1,58 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Megaphone, Search, SlidersHorizontal, X } from 'lucide-react'
-import { CATEGORIAS, COLECCIONES, DESTACADOS, OBJETIVOS, PRODUCTOS, RANGOS_TASA, TIPOS, buscar, categoria, producto } from '../datos/catalogo.js'
+import { ArrowRight, ArrowUpRight, Bot, CalendarClock, MapPin, Megaphone, MessageCircle, Phone, Search, SlidersHorizontal, X } from 'lucide-react'
+import { CATEGORIAS, DESTACADOS, OBJETIVOS, PRODUCTOS, RANGOS_TASA, TIPOS, buscar, categoria, producto } from '../datos/catalogo.js'
 import { VIGENCIA } from '../datos/tasas.js'
-import { abrirAsistente } from '../estado/estado.js'
+import { abrirAsistente, abrirAsistenteGeneral } from '../estado/estado.js'
+import { OFICINA } from '../../ecosistema/datos/institucion.js'
 import { useTienda } from '../estado/TiendaContext.jsx'
 import { Btn, Etiqueta, Foto, Nota } from './base.jsx'
 import Producto from './Producto.jsx'
 import { CATEGORIAS as CATEGORIAS_MK } from '../../ecosistema/datos/marketplace.js'
 import EnlaceMarketplace from './EnlaceMarketplace.jsx'
 import { href } from '../../ecosistema/rutas.js'
+
+/**
+ * Cierre del catálogo: en lugar de seguir describiendo productos, abre los canales de contacto.
+ * Teléfono, WhatsApp, horario y dirección son los que publica la Cooperativa; el chat es simulado.
+ */
+function ContactoAsesor() {
+  const { set } = useTienda()
+  const chat = (entrada) => set((x) => abrirAsistenteGeneral(x, entrada))
+  const canales = [
+    { icono: Bot, titulo: 'Asistente virtual', texto: 'Respuestas y simulaciones al instante, las 24 horas.', accion: 'Chatear ahora', fn: () => chat() },
+    { icono: MessageCircle, titulo: 'WhatsApp', texto: '098 414 7829', accion: 'Escribir', fn: () => chat() },
+    { icono: CalendarClock, titulo: 'Asesoría personalizada', texto: 'Un asesor te contacta para elegir el producto adecuado.', accion: 'Solicitar asesoría', fn: () => chat({ boton: 'asesor', texto: 'Quisiera hablar con un asesor.' }) },
+    { icono: Phone, titulo: 'Contact Center 24 horas', texto: '(02) 373 0540', accion: null },
+  ]
+  return (
+    <section className="mt-14 rounded-2xl border border-[#DCE3EA] bg-white p-6 sm:p-8" aria-label="Contacta con un asesor" data-contacto-asesor>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-[28px] font-extrabold text-tn-deep">Contacta con un asesor</h2>
+          <p className="mt-1 max-w-[60ch] text-[16px] text-muted">¿No sabes qué producto elegir? Te ayudamos por el canal que prefieras.</p>
+        </div>
+        <p className="flex items-start gap-2 text-[14px] text-muted">
+          <MapPin size={16} className="mt-0.5 shrink-0 text-tn" aria-hidden />
+          <span>{OFICINA.nombre} · {OFICINA.direccion}<br />Lunes a viernes 8:30–16:30 · sábados 9:00–13:00</span>
+        </p>
+      </div>
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {canales.map((c) => (
+          <li key={c.titulo} className="flex flex-col rounded-xl bg-[#F5F7FA] p-4">
+            <span className="grid h-10 w-10 place-items-center rounded-lg bg-tn text-white"><c.icono size={19} aria-hidden /></span>
+            <span className="mt-3 text-[16px] font-bold text-ink">{c.titulo}</span>
+            <span className="num mt-0.5 flex-1 text-[14.5px] text-muted">{c.texto}</span>
+            {c.accion && (
+              <button type="button" onClick={c.fn} className="mt-3 inline-flex w-fit items-center gap-1.5 text-[15px] font-semibold text-tn hover:underline">
+                {c.accion} <ArrowRight size={15} aria-hidden />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 /** Franja de PoliMarket en la portada del portal. */
 function FranjaMarketplace() {
@@ -236,29 +280,6 @@ export default function Catalogo({ control, categoriaRuta } = {}) {
 
             {!control && <FranjaMarketplace />}
 
-            {/* Colecciones editoriales */}
-            <section className="pt-14" aria-label="Colecciones">
-              <h2 className="text-[28px] font-extrabold text-tn-deep">Empieza por lo que quieres lograr</h2>
-              <div className="mt-6 grid gap-x-6 gap-y-9 md:grid-cols-2 xl:grid-cols-3">
-                {COLECCIONES.map((c, i) => (
-                  <article key={c.id} className={['md:col-span-2', '', '', 'xl:col-span-2', 'xl:col-span-2', 'md:col-span-2 xl:col-span-1'][i] ?? ''} data-coleccion={c.id}>
-                    <button type="button" onClick={() => { setF({ objetivo: c.id }); irALista() }} className="group block w-full overflow-hidden rounded-2xl text-left">
-                      <Foto img={c.img} alt={c.titulo} grande={[0, 3, 4].includes(i)} className="h-[220px] w-full transition-transform duration-700 group-hover:scale-[1.03] sm:h-[280px] 2xl:h-[340px]" />
-                    </button>
-                    <h3 className="mt-4 text-[22px] font-bold text-ink">{c.titulo}</h3>
-                    <p className="mt-1 text-[15.5px] text-muted">{c.texto}</p>
-                    <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
-                      {c.ids.map((id) => (
-                        <button key={id} type="button" onClick={() => abrir(id)} className="text-[15px] font-semibold text-tn underline-offset-4 hover:underline">
-                          {producto(id).nombre}
-                        </button>
-                      ))}
-                    </p>
-                    {!control && c.id === 'vehiculo' && <EnlaceMarketplace productoId="cred-vehicular" className="mt-2" />}
-                  </article>
-                ))}
-              </div>
-            </section>
           </>
         )}
 
@@ -284,13 +305,13 @@ export default function Catalogo({ control, categoriaRuta } = {}) {
           )}
 
           {grupos.map(({ c, ps }) => {
-            const principales = ps.filter((p) => !p.secundario)
-            const secundarios = ps.filter((p) => p.secundario)
+            // Las modalidades secundarias de ahorro solo aparecen al buscar: la portada no repite productos.
+            const principales = filtrando ? ps : ps.filter((p) => !p.secundario)
             return (
               <div key={c.id} className="pt-9" data-grupo={c.id}>
                 <h3 className="flex items-baseline gap-3 text-[21px] font-bold text-ink">
                   {c.nombre}
-                  <span className="num text-[15px] font-medium text-muted">{ps.length}</span>
+                  <span className="num text-[15px] font-medium text-muted">{principales.length}</span>
                 </h3>
                 {c.id === 'seguros' && <Nota className="mt-1">Servicios prestados por aliados de la Cooperativa. La Cooperativa no emite estos seguros.</Nota>}
                 {c.id === 'beneficios' && <Nota className="mt-1">Beneficios para socios, no productos comerciales. Están sujetos al reglamento y no implican elegibilidad automática.</Nota>}
@@ -303,16 +324,10 @@ export default function Catalogo({ control, categoriaRuta } = {}) {
                 ) : (
                   <div className="mt-3 grid gap-x-10 md:grid-cols-2">{principales.map((p) => <Fila key={p.id} p={p} onAbrir={abrir} />)}</div>
                 )}
-                {secundarios.length > 0 && (
-                  <div className="mt-8" data-otros-ahorros>
-                    <h4 className="titulo text-[17px] font-bold text-ink">Otros productos de ahorro</h4>
-                    <Nota className="mt-1">Modalidades listadas en el tarifario. Su disponibilidad para nuevas aperturas se confirma con un asesor.</Nota>
-                    <div className="mt-2 grid gap-x-10 md:grid-cols-2">{secundarios.map((p) => <Fila key={p.id} p={p} onAbrir={abrir} />)}</div>
-                  </div>
-                )}
               </div>
             )
           })}
+          {!control && <ContactoAsesor />}
           <Nota className="mt-12 border-t border-[#DCE3EA] pt-5">
             Tasas y condiciones de referencia tomadas del {VIGENCIA.documento.toLowerCase()}, vigente desde {VIGENCIA.periodo}. Pueden cambiar y no constituyen una oferta. Demostración con datos simulados.
           </Nota>
