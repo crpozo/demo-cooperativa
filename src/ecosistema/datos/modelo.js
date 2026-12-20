@@ -104,7 +104,7 @@ export const CANALES = [
 export const canal = (id) => CANALES.find((c) => c.id === id)
 /** PoliMarket se lanza en piloto la primera quincena de julio de 2026. */
 export const LANZAMIENTO_PM = QUINCENAS.find((x) => x.anio === 2026 && x.mes === 7 && x.mitad === 0).q
-const CATEGORIA_PM = { vehicular: [['vehiculos', 1]], consumo: [['tecnologia', 3], ['hogar', 3], ['educacion', 2], ['viajes', 2]] }
+const CATEGORIA_PM = { vehicular: [['vehiculos', 1]], consumo: [['tecnologia', 3], ['hogar', 3], ['educacion', 2], ['viajes', 2], ['joyeria', 1]] }
 
 /* ───────── Generación ───────── */
 function generar() {

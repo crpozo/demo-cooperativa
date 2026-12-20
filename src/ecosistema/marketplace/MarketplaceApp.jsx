@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, BadgePercent, Calculator, Car, GraduationCap, Heart, HeartPulse, Laptop, Plane, Search, ShieldCheck, Smartphone, Sofa, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgePercent, Calculator, Car, Gem, GraduationCap, Heart, HeartPulse, Laptop, Plane, Search, ShieldCheck, Smartphone, Sofa, X } from 'lucide-react'
 import { producto } from '../../tienda/datos/catalogo.js'
 import { alternarFavorito, seleccionarOferta } from '../../tienda/estado/estado.js'
 import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
@@ -8,7 +8,27 @@ import { ALIADOS, AVISO_CONVENIOS, CATEGORIAS, OFERTAS, ahorro, aliado, categori
 import { href, ir } from '../rutas.js'
 import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
 
-const ICONO = { vehiculos: Car, tecnologia: Laptop, telefonia: Smartphone, salud: HeartPulse, seguros: ShieldCheck, hogar: Sofa, educacion: GraduationCap, viajes: Plane }
+const ICONO = { vehiculos: Car, tecnologia: Laptop, telefonia: Smartphone, salud: HeartPulse, seguros: ShieldCheck, hogar: Sofa, educacion: GraduationCap, viajes: Plane, joyeria: Gem }
+const BASE = import.meta.env.BASE_URL
+
+/** Cuatro banners de la portada, al estilo de las tiendas en línea: cada uno abre su categoría. */
+const BANNERS = [
+  { categoria: 'vehiculos', titulo: 'Tu próximo vehículo con precio de socio', img: 'mk/kia-sportage.jpg', accion: 'Ver vehículos' },
+  { categoria: 'seguros', titulo: 'Seguro de salud para toda la familia', img: 'mk/salud.jpg', accion: 'Ver seguros' },
+  { categoria: 'tecnologia', titulo: 'Laptops para estudiar y trabajar', img: 'mk/laptop.jpg', accion: 'Ver tecnología' },
+  { categoria: 'joyeria', titulo: 'Joyería con descuento para socios', img: 'mk/joyeria.jpg', accion: 'Ver joyería' },
+]
+const resumenBanner = (catId) => {
+  const xs = ofertasDe(catId)
+  const mejor = [...xs].sort((a, b) => ahorro(b) - ahorro(a))[0]
+  return mejor ? `Ahorra hasta ${precio(ahorro(mejor), mejor.mensual)} · ${[...new Set(xs.map((o) => aliado(o.aliado).nombre))].join(', ')}` : ''
+}
+
+/** Logo de la marca o, si no hay archivo, su nombre como logotipo tipográfico. */
+export function LogoAliado({ a, alto = 'h-7' }) {
+  if (a.logo) return <img src={`${BASE}tienda/${a.logo}`} alt={a.nombre} className={`${alto} w-auto max-w-[120px] object-contain`} loading="lazy" />
+  return <span className={`font-manrope leading-tight text-ink ${a.generico ? 'text-[14px] font-semibold' : 'text-[17px] font-extrabold tracking-[-0.02em]'}`}>{a.nombre}</span>
+}
 const norm = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 function Marca() {
@@ -60,7 +80,7 @@ function Cabecera({ q, setQ, categoria, favoritos }) {
           <a href={href('/marketplace')} aria-current={!categoria ? 'page' : undefined} className={`flex shrink-0 items-center border-b-[3px] px-3 text-[14.5px] font-semibold transition-colors ${!categoria ? 'border-ty text-tn-deep' : 'border-transparent text-muted hover:text-ink'}`}>
             Todo
           </a>
-          {CATEGORIAS.map((c) => {
+          {CATEGORIAS.filter((c) => c.barra || c.id === categoria).map((c) => {
             const I = ICONO[c.id]
             const on = categoria === c.id
             return (
@@ -90,7 +110,7 @@ function Tarjeta({ o, fav, onFav, onAbrir }) {
         <Heart size={17} className={fav ? 'fill-tr text-tr' : ''} aria-hidden />
       </button>
       <div className="flex flex-1 flex-col p-4">
-        <p className="text-[13px] font-bold uppercase tracking-[0.04em] text-tn">{a.nombre}</p>
+        <p className="flex h-6 items-center text-[13px] font-bold uppercase tracking-[0.04em] text-tn">{a.logo ? <LogoAliado a={a} alto="h-5" /> : a.nombre}</p>
         <h3 className="mt-1 text-[16.5px] font-bold leading-snug text-ink">{o.nombre}</h3>
         <p className="num mt-3 text-[13.5px] text-muted line-through decoration-[#97A6B4]">{precio(o.precio, o.mensual)}</p>
         <p className="num text-[22px] font-extrabold leading-tight text-tn-deep">{precio(o.socio, o.mensual)}</p>
@@ -160,8 +180,6 @@ export default function MarketplaceApp({ ruta }) {
   const fav = (id) => hacer(alternarFavorito, id)
   const abrir = (id) => hacer(seleccionarOferta, id)
   const c = categoria ? cat(categoria) : null
-  const destacada = OFERTAS.find((o) => o.destacado === 1)
-  const secundarias = OFERTAS.filter((o) => o.destacado > 1).sort((a, b) => a.destacado - b.destacado)
   const aliados = categoria ? ALIADOS.filter((a) => a.categoria === categoria) : ALIADOS
   const maxAhorro = Math.max(...ofertasDe(categoria).map(ahorro))
   const mensual = ofertasDe(categoria).every((o) => o.mensual)
@@ -200,30 +218,18 @@ export default function MarketplaceApp({ ruta }) {
                 </div>
               </div>
             ) : (
-              <>
-                <button type="button" onClick={() => abrir(destacada.id)} className="group relative min-h-[300px] overflow-hidden rounded-2xl bg-tn-deep text-left lg:min-h-[380px]" data-mk-hero>
-                  <Foto img={destacada.img} alt={destacada.nombre} grande prioridad className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.03]" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-tn-deep/95 via-tn-deep/40 to-transparent" aria-hidden />
-                  <span className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
-                    <span className="text-[14px] font-semibold text-ty">Vehículos · {aliado(destacada.aliado).nombre}</span>
-                    <span className="titulo mt-1 block max-w-[20ch] text-[30px] font-extrabold leading-tight sm:text-[38px]">Tu vehículo 2026 con precio de socio</span>
-                    <span className="num mt-2 block text-[16.5px] text-white/90">Desde {precio(destacada.socio)} · financiamiento con crédito vehicular</span>
-                  </span>
-                </button>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-                  {secundarias.map((o) => (
-                    <button key={o.id} type="button" onClick={() => abrir(o.id)} className="group relative min-h-[150px] overflow-hidden rounded-2xl bg-tn-deep text-left" data-mk-secundaria={o.id}>
-                      <Foto img={o.img} alt={o.nombre} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" />
-                      <span className="absolute inset-0 bg-gradient-to-r from-tn-deep/95 via-tn-deep/60 to-transparent" aria-hidden />
-                      <span className="relative block max-w-[70%] p-5 text-white">
-                        <span className="text-[13px] font-semibold text-ty">{aliado(o.aliado).nombre}</span>
-                        <span className="titulo mt-0.5 block text-[20px] font-bold leading-tight">{o.nombre}</span>
-                        <span className="num mt-1 block text-[15px] text-white/90">{precio(o.socio, o.mensual)} para socios</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </>
+              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2 xl:grid-cols-4" data-mk-banners>
+                {BANNERS.map((b) => (
+                  <a key={b.categoria} href={href('/marketplace', { categoria: b.categoria })} className="group flex flex-col overflow-hidden rounded-xl border border-[#DCE3EA] bg-white p-4 transition-colors hover:border-tn/50" data-mk-banner-portada={b.categoria}>
+                    <h2 className="min-h-[2.75em] text-[19px] font-extrabold leading-snug text-tn-deep">{b.titulo}</h2>
+                    <span className="mt-3 block overflow-hidden rounded-lg bg-[#EEF2F6]">
+                      <Foto img={b.img} alt={b.titulo} prioridad className="aspect-[4/3] w-full transition-transform duration-700 group-hover:scale-[1.04]" />
+                    </span>
+                    <span className="num mt-3 flex-1 text-[14px] text-muted">{resumenBanner(b.categoria)}</span>
+                    <span className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-tn group-hover:underline">{b.accion} <ArrowRight size={15} aria-hidden /></span>
+                  </a>
+                ))}
+              </div>
             )}
           </section>
         )}
@@ -231,12 +237,12 @@ export default function MarketplaceApp({ ruta }) {
         {!q && (
           <section className="mt-8" aria-label="Marcas aliadas">
             <h2 className="text-[19px] font-bold text-ink">Marcas y comercios aliados</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              {aliados.map((a) => (
+            <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+              {(categoria ? aliados : [...aliados].sort((x, y) => !!y.logo - !!x.logo)).map((a) => (
                 <li key={a.id}>
-                  <a href={href('/marketplace', { categoria: a.categoria })} className="flex h-16 items-center justify-between gap-3 rounded-xl border border-[#DCE3EA] bg-white px-4 transition-colors hover:border-tn/50" data-aliado={a.id}>
-                    <span className={`font-manrope leading-tight text-ink ${a.generico ? 'text-[14.5px] font-semibold' : 'text-[18px] font-extrabold tracking-[-0.02em]'}`}>{a.nombre}</span>
-                    <span className="shrink-0 text-[12.5px] text-muted">{cat(a.categoria).nombre}</span>
+                  <a href={href('/marketplace', { categoria: a.categoria })} title={`${a.nombre} · ${cat(a.categoria).nombre}`} className="flex h-[72px] flex-col items-center justify-center gap-1 rounded-xl border border-[#DCE3EA] bg-white px-3 text-center transition-colors hover:border-tn/50" data-aliado={a.id}>
+                    <LogoAliado a={a} />
+                    <span className="text-[12px] text-muted">{cat(a.categoria).nombre}</span>
                   </a>
                 </li>
               ))}
@@ -254,7 +260,7 @@ export default function MarketplaceApp({ ruta }) {
             )}
           </div>
           {lista.length ? (
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {lista.map((o) => <Tarjeta key={o.id} o={o} fav={s.eco.favoritos.includes(o.id)} onFav={fav} onAbrir={abrir} />)}
             </div>
           ) : (
@@ -268,7 +274,7 @@ export default function MarketplaceApp({ ruta }) {
         {!categoria && !q && (
           <section className="mt-10" aria-label="Categorías">
             <h2 className="text-[19px] font-bold text-ink">Explora por categoría</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
               {CATEGORIAS.map((x) => {
                 const I = ICONO[x.id]
                 const n = ofertasDe(x.id).length

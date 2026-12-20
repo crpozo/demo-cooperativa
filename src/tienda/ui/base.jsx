@@ -13,6 +13,10 @@ export function Foto({ img, alt = '', className = '', grande = false, prioridad 
       </div>
     )
   }
+  // Fotos con extensión (por ejemplo «mk/kia-sportage.jpg»): un solo archivo, sin versión pequeña.
+  if (/\.(jpe?g|png|webp)$/.test(img)) {
+    return <img src={`${BASE}tienda/${img}`} alt={alt} loading={prioridad ? 'eager' : 'lazy'} decoding="async" onError={() => setFalla(true)} className={`object-cover ${className}`} />
+  }
   return (
     <img
       src={`${BASE}tienda/${img}${grande ? '' : '-s'}.webp`}

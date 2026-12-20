@@ -180,7 +180,7 @@ responsable y su agencia, en listados y en detalle.
   Ctrl/Cmd + K, flechas dentro de la cuadrícula, Escape devuelve el foco. Etiqueta «Demo» discreta
   en cada encabezado. (Sustituye a la barra global de la primera iteración.)
 - Portal financiero con el catálogo completo, cabecera del sitio y accesos a PoliMarket
-  (crédito vehicular, crédito de consumo, crédito PC, seguro vehicular, beneficios, telefonía Movistar).
+  (crédito vehicular, crédito de consumo, crédito PC, seguro vehicular, beneficios, telefonía Tigo).
 - PoliMarket con portada, marcas aliadas, ofertas con precio comercial y de socio, ahorro,
   favoritos y detalle; recibe `categoria` y `desde` desde el portal.
 - Gestión interna con menú lateral colapsable (Inicio, Socios, Solicitudes, Conversaciones,
