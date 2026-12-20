@@ -1,37 +1,79 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, MessageCircle, UserRound, X } from 'lucide-react'
+import { Bot, MessageCircle, SendHorizontal, UserRound, X } from 'lucide-react'
 import * as E from '../tienda/estado/estado.js'
 import { useTienda } from '../tienda/estado/TiendaContext.jsx'
 import { descargarSimulacion } from '../tienda/pdfs.js'
-import { Btn } from '../tienda/ui/base.jsx'
-import Movil from '../tienda/ui/Movil.jsx'
+import { Burbuja, Isotipo } from '../tienda/ui/Telefono.jsx'
 
 /**
- * Conversación con el agente de la Cooperativa en el teléfono de la demostración (WhatsApp simulado).
+ * Conversación con el agente de la Cooperativa, como el chat típico de un sitio web: un panel fijo
+ * a la derecha que deja ver y usar la página. En móvil ocupa la pantalla.
  * La comparten el Portal financiero y PoliMarket: es el mismo chatbot de servicios.
  */
 export function ConsultaWhatsApp() {
   const { s, set, hacer } = useTienda()
   const id = s.ui.consulta
   const conv = id && s.convs[id]
+  const caja = useRef(null)
+  const [texto, setTexto] = useState('')
+  const n = conv?.mensajes.length ?? 0
+  useEffect(() => {
+    caja.current?.scrollTo({ top: caja.current.scrollHeight, behavior: 'smooth' })
+  }, [n, id])
+  useEffect(() => {
+    if (!conv) return
+    const k = (e) => e.key === 'Escape' && set((x) => ({ ...x, ui: { ...x.ui, consulta: null } }))
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [!!conv]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!conv) return null
   const cerrar = () => set((x) => ({ ...x, ui: { ...x.ui, consulta: null } }))
   const ultimo = conv.mensajes.at(-1)
+  const botones = ultimo?.de === 'agente' ? ultimo.botones ?? [] : []
+  const enviar = (e) => {
+    e.preventDefault()
+    if (!texto.trim()) return
+    hacer(E.enviar, id, { texto: texto.trim() })
+    setTexto('')
+  }
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-tn-deep/55 p-4" onMouseDown={(e) => e.target === e.currentTarget && cerrar()} role="dialog" aria-label="Conversación con el asistente de la Cooperativa">
-      <div className="flex flex-col items-center gap-3">
-        <Movil
-          alto="min(640px, calc(100dvh - 90px))"
-          mensajes={conv.mensajes}
-          botones={ultimo?.de === 'agente' ? ultimo.botones ?? [] : []}
-          interactivo
-          onBoton={(b) => hacer(E.enviar, id, { boton: b.id, texto: b.texto })}
-          onTexto={(texto) => hacer(E.enviar, id, { texto })}
-          onDoc={() => conv.sim && descargarSimulacion(conv.sim)}
-        />
-        <Btn variante="oscuro" tam="sm" onClick={cerrar}>Cerrar</Btn>
+    <aside
+      role="dialog"
+      aria-label="Chat con el asistente de la Cooperativa"
+      className="eco-pop fixed inset-0 z-[80] flex flex-col overflow-hidden bg-white sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(640px,calc(100dvh-40px))] sm:w-[380px] sm:rounded-2xl sm:border sm:border-[#D9E0E7] sm:shadow-[0_24px_60px_-20px_rgba(6,25,43,0.5)]"
+      style={{ transformOrigin: 'bottom right' }}
+      data-chat-asistente
+    >
+      <header className="flex shrink-0 items-center gap-3 bg-tn-deep px-4 py-3 text-white">
+        <Isotipo lado={34} />
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-[15px] font-bold">Asistente de la Cooperativa</span>
+          <span className="flex items-center gap-1.5 text-[12.5px] text-white/75"><i className="h-2 w-2 rounded-full bg-[#25D366]" aria-hidden /> En línea · responde al instante</span>
+        </span>
+        <button type="button" onClick={cerrar} aria-label="Cerrar el chat" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white/85 hover:bg-white/10" data-cerrar-chat>
+          <X size={18} aria-hidden />
+        </button>
+      </header>
+      <div ref={caja} className="tn-wa-fondo min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-3" data-chat>
+        <p className="mx-auto w-fit max-w-[92%] rounded-md bg-[#FFEECD] px-2 py-1 text-center text-[11px] leading-snug text-[#54656F] shadow-sm">Conversación simulada de demostración</p>
+        {conv.mensajes.map((m, i) => <Burbuja key={i} m={m} onDoc={() => conv.sim && descargarSimulacion(conv.sim)} tam="text-[14px]" />)}
+        {botones.length > 0 && (
+          <div className="tn-entra grid max-w-[88%] gap-1 pt-0.5" data-respuestas>
+            {botones.map((b) => (
+              <button key={b.id + b.texto} type="button" onClick={() => hacer(E.enviar, id, { boton: b.id, texto: b.texto })} className="rounded-lg bg-white px-3 py-2 text-center text-[13.5px] font-semibold text-[#027EB5] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] transition-colors hover:bg-[#F0F7FA]" data-respuesta={b.id}>
+                {b.texto}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-    </div>
+      <form onSubmit={enviar} className="flex shrink-0 items-center gap-2 border-t border-[#E6EBF0] bg-white px-3 py-2.5">
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe tu mensaje" aria-label="Escribir un mensaje" className="h-10 min-w-0 flex-1 rounded-full border border-[#D9E0E7] bg-[#F7F9FB] px-4 text-[14px] text-ink outline-none focus:border-tn focus:bg-white" data-escribir />
+        <button type="submit" disabled={!texto.trim()} aria-label="Enviar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tn text-white transition-colors hover:bg-tn-deep disabled:opacity-40">
+          <SendHorizontal size={17} aria-hidden />
+        </button>
+      </form>
+    </aside>
   )
 }
 

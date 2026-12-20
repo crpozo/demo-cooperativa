@@ -95,7 +95,8 @@ export function abrirConsulta(s, productoId, entrada) {
  * `entrada` permite abrirla ya con una petición (por ejemplo, hablar con un asesor).
  */
 export function abrirAsistenteGeneral(s, entrada, socio = { n: -1, nombre: 'Visitante', apellido: 'del portal', intereses: [] }) {
-  const id = 'p-general'
+  // El socio identificado (PoliMarket) y el visitante del portal tienen conversaciones distintas.
+  const id = socio.n >= 0 ? `p-general-${socio.n}` : 'p-general'
   let conv = s.convs[id] ?? avanzar(iniciar({ id, socio }), { texto: 'Hola' })
   if (entrada) conv = avanzar(conv, entrada)
   return { ...s, convs: { ...s.convs, [id]: conv }, ui: { ...s.ui, consulta: id } }
