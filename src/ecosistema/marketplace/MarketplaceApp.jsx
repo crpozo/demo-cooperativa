@@ -1,36 +1,34 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, BadgePercent, Bot, Calculator, Car, Gem, GraduationCap, Heart, HeartPulse, Laptop, Plane, Search, ShieldCheck, Smartphone, Sofa, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgePercent, Bot, Calculator, Car, Check, ChevronRight, Gem, GraduationCap, Handshake, Heart, HeartPulse, Laptop, Plane, Search, ShieldCheck, Smartphone, Sofa, Store, X } from 'lucide-react'
+import { cuotaFrancesa, usd } from '../../tienda/calc/finanzas.js'
 import { producto } from '../../tienda/datos/catalogo.js'
-import { abrirAsistenteGeneral, abrirConsulta, alternarFavorito, seleccionarOferta } from '../../tienda/estado/estado.js'
+import { abrirAsistenteGeneral, abrirConsulta, alternarFavorito } from '../../tienda/estado/estado.js'
 import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
-import { Dato, Dialogo, Foto } from '../../tienda/ui/base.jsx'
-import { ALIADOS, AVISO_CONVENIOS, CATEGORIAS, OFERTAS, ahorro, aliado, categoria as cat, ofertasDe, precio } from '../datos/marketplace.js'
+import { Foto } from '../../tienda/ui/base.jsx'
+import { ALIADOS, AVISO_CONVENIOS, CATEGORIAS, MARCAS_VEHICULOS, OFERTAS, VIGENCIA_CONVENIOS, ahorro, aliado, categoria as cat, cotizarSeguroVehicular, descuento, destacadas, oferta as buscarOferta, ofertasDe, precio } from '../datos/marketplace.js'
 import { href, ir } from '../rutas.js'
 import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
 import AsistenteFlotante, { ConsultaWhatsApp } from '../AsistenteFlotante.jsx'
 
 const ICONO = { vehiculos: Car, tecnologia: Laptop, telefonia: Smartphone, salud: HeartPulse, seguros: ShieldCheck, hogar: Sofa, educacion: GraduationCap, viajes: Plane, joyeria: Gem }
 const BASE = import.meta.env.BASE_URL
-
-/** Cuatro banners de la portada, al estilo de las tiendas en línea: cada uno abre su categoría. */
-const BANNERS = [
-  { categoria: 'vehiculos', titulo: 'Tu próximo vehículo con precio de socio', img: 'mk/kia-sportage.jpg', accion: 'Ver vehículos' },
-  { categoria: 'seguros', titulo: 'Seguro de salud para toda la familia', img: 'mk/salud.jpg', accion: 'Ver seguros' },
-  { categoria: 'tecnologia', titulo: 'Laptops para estudiar y trabajar', img: 'mk/laptop.jpg', accion: 'Ver tecnología' },
-  { categoria: 'joyeria', titulo: 'Joyería con descuento para socios', img: 'mk/joyeria.jpg', accion: 'Ver joyería' },
-]
-const resumenBanner = (catId) => {
-  const xs = ofertasDe(catId)
-  const mejor = [...xs].sort((a, b) => ahorro(b) - ahorro(a))[0]
-  return mejor ? `Ahorra hasta ${precio(ahorro(mejor), mejor.mensual)} · ${[...new Set(xs.map((o) => aliado(o.aliado).nombre))].join(', ')}` : ''
-}
-
-/** Logo de la marca o, si no hay archivo, su nombre como logotipo tipográfico. */
-export function LogoAliado({ a, alto = 'h-7' }) {
-  if (a.logo) return <img src={`${BASE}tienda/${a.logo}`} alt={a.nombre} className={`${alto} w-auto max-w-[120px] object-contain`} loading="lazy" />
-  return <span className={`font-manrope leading-tight text-ink ${a.generico ? 'text-[14px] font-semibold' : 'text-[17px] font-extrabold tracking-[-0.02em]'}`}>{a.nombre}</span>
-}
+const SOCIO = { n: 0, nombre: 'Andrés', apellido: 'Torres', intereses: ['vehiculo'] }
 const norm = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const ANCHO = 'mx-auto w-full max-w-[1520px] px-4 sm:px-8'
+
+/** Logo de la marca; si es solo un símbolo va con el nombre, y sin archivo, el nombre como logotipo. */
+export function LogoAliado({ a, alto = 'h-7' }) {
+  if (a.logo)
+    return (
+      <span className="inline-flex items-center gap-2">
+        <img src={`${BASE}tienda/${a.logo}`} alt={a.simbolo ? '' : a.nombre} className={`${alto} w-auto max-w-[120px] object-contain`} loading="lazy" />
+        {a.simbolo && <span className="font-manrope text-[15px] font-extrabold tracking-[-0.01em] text-ink">{a.nombre}</span>}
+      </span>
+    )
+  return <span className={`font-manrope leading-tight text-ink ${a.generico ? 'text-[13.5px] font-semibold' : 'text-[15.5px] font-extrabold tracking-[-0.02em]'}`}>{a.nombre}</span>
+}
+
+/* ───────── Cabecera ───────── */
 
 function Marca() {
   return (
@@ -42,31 +40,53 @@ function Marca() {
         <span className="block font-manrope text-[21px] font-extrabold tracking-[-0.03em] text-tn-deep">
           Poli<span className="text-tn">Market</span>
         </span>
-        <span className="mt-1 hidden text-[12px] font-semibold text-muted sm:block">Beneficios exclusivos para socios</span>
+        <span className="mt-1 hidden text-[12px] font-semibold text-muted sm:block">Convenios para socios</span>
       </span>
     </a>
   )
 }
 
-function Cabecera({ q, setQ, categoria, favoritos }) {
+function Buscador({ q, setQ, className = '' }) {
+  const enviar = (e) => {
+    e.preventDefault()
+    if (q.trim()) ir('/marketplace', { q: q.trim() })
+  }
   return (
-    <header className="sticky top-0 z-40 border-b border-[#DCE3EA] bg-white" data-mk-cabecera>
-      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center gap-3 px-3 sm:gap-5 sm:px-6">
+    <form role="search" onSubmit={enviar} className={`h-11 min-w-0 items-center rounded-full border border-[#CBD5DF] bg-white pl-4 pr-1 focus-within:border-tn ${className}`}>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar marcas, vehículos, seguros, planes…" aria-label="Buscar en PoliMarket" className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-[#8696A5]" />
+      <button type="submit" aria-label="Buscar" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tn-deep text-white hover:bg-tn">
+        <Search size={16} aria-hidden />
+      </button>
+    </form>
+  )
+}
+
+function Cabecera({ categoria, favoritos, qInicial }) {
+  const [q, setQ] = useState(qInicial ?? '')
+  useEffect(() => setQ(qInicial ?? ''), [qInicial])
+  return (
+    <header className="sticky top-0 z-40 bg-white" data-mk-cabecera>
+      <p className="bg-tn-deep px-4 py-2 text-center text-[13.5px] font-medium text-white">
+        Convenios exclusivos para socios de la Cooperativa Politécnica · <span className="text-ty">financia tu compra con tu crédito</span>
+      </p>
+      <div className={`${ANCHO} flex h-[68px] items-center gap-3 sm:gap-6`}>
         <span className="flex shrink-0 items-center gap-2 sm:gap-3">
           <AppSwitcher />
           <span className="h-7 w-px bg-[#DCE3EA]" aria-hidden />
           <Marca />
         </span>
-        <form role="search" onSubmit={(e) => e.preventDefault()} className="hidden h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg border-2 border-[#CBD5DF] bg-[#F7F9FB] px-3.5 focus-within:border-tn focus-within:bg-white md:flex lg:max-w-[640px]">
-          <Search size={18} className="shrink-0 text-muted" aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar vehículos, celulares, salud y más" aria-label="Buscar en PoliMarket" className="h-full min-w-0 flex-1 bg-transparent text-[15.5px] text-ink outline-none placeholder:text-[#8696A5]" />
-        </form>
+        <Buscador q={q} setQ={setQ} className="hidden flex-1 md:flex lg:max-w-[620px]" />
         <span className="ml-auto" />
-        <IndicadorDemo className="hidden lg:inline-flex" />
-        <span className="inline-flex h-10 items-center gap-2 rounded-lg px-2.5 text-[14.5px] font-semibold text-ink" title="Favoritos guardados en esta demostración">
-          <Heart size={18} className={favoritos ? 'fill-tr text-tr' : 'text-muted'} aria-hidden />
-          <span className="num">{favoritos}</span>
-          <span className="sr-only">favoritos</span>
+        <IndicadorDemo className="hidden xl:inline-flex" />
+        <a href={href('/portal')} className="hidden h-10 items-center rounded-full border border-[#CBD5DF] px-4 text-[14px] font-semibold text-ink hover:border-tn hover:text-tn lg:inline-flex">
+          Portal financiero
+        </a>
+        <span className="inline-flex h-10 flex-col items-center justify-center px-1 text-[11.5px] font-medium text-muted" title="Favoritos guardados en esta demostración">
+          <span className="relative">
+            <Heart size={19} className={favoritos ? 'fill-tr text-tr' : 'text-ink'} aria-hidden />
+            {favoritos > 0 && <span className="num absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-tr px-1 text-[10.5px] font-bold text-white">{favoritos}</span>}
+          </span>
+          Guardados
         </span>
         <span className="hidden items-center gap-2.5 border-l border-[#E6EBF0] pl-4 lg:flex">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-[#E9EEF4] text-[13px] font-bold text-tn" aria-hidden>AT</span>
@@ -76,243 +96,669 @@ function Cabecera({ q, setQ, categoria, favoritos }) {
           </span>
         </span>
       </div>
-      <nav aria-label="Categorías" className="border-t border-[#EEF2F5]">
-        <div className="no-scrollbar mx-auto flex h-12 max-w-[1440px] items-stretch gap-1 overflow-x-auto px-2 sm:px-5">
-          <a href={href('/marketplace')} aria-current={!categoria ? 'page' : undefined} className={`flex shrink-0 items-center border-b-[3px] px-3 text-[14.5px] font-semibold transition-colors ${!categoria ? 'border-ty text-tn-deep' : 'border-transparent text-muted hover:text-ink'}`}>
-            Todo
-          </a>
-          {CATEGORIAS.filter((c) => c.barra || c.id === categoria).map((c) => {
-            const I = ICONO[c.id]
+      <nav aria-label="Categorías" className="border-y border-[#E6EBF0]">
+        <div className={`${ANCHO} no-scrollbar flex h-11 items-stretch gap-1 overflow-x-auto`}>
+          {CATEGORIAS.filter((c) => c.barra).map((c) => {
             const on = categoria === c.id
             return (
-              <a key={c.id} href={href('/marketplace', { categoria: c.id })} aria-current={on ? 'page' : undefined} data-mk-categoria={c.id} className={`flex shrink-0 items-center gap-2 border-b-[3px] px-3 text-[14.5px] font-semibold transition-colors ${on ? 'border-ty text-tn-deep' : 'border-transparent text-muted hover:text-ink'}`}>
-                <I size={16} strokeWidth={1.9} aria-hidden /> {c.nombre}
+              <a key={c.id} href={href('/marketplace', { categoria: c.id })} aria-current={on ? 'page' : undefined} data-mk-categoria={c.id} className={`flex shrink-0 items-center border-b-2 px-3 text-[14.5px] font-medium transition-colors ${on ? 'border-tn-deep font-semibold text-tn-deep' : 'border-transparent text-ink/80 hover:text-tn'}`}>
+                {c.nombre}
               </a>
             )
           })}
+          <a href={href('/marketplace', { seccion: 'categorias' })} className="flex shrink-0 items-center border-b-2 border-transparent px-3 text-[14.5px] font-semibold text-ink hover:text-tn">Todas las categorías</a>
+          <span className="my-3 w-px shrink-0 bg-[#DCE3EA]" aria-hidden />
+          <a href={href('/marketplace', { seccion: 'marcas' })} className="flex shrink-0 items-center border-b-2 border-transparent px-3 text-[14.5px] font-medium text-ink/80 hover:text-tn">Marcas</a>
+          <a href={href('/marketplace', { categoria: 'seguros', cotizar: 'vehiculo' })} className="flex shrink-0 items-center border-b-2 border-transparent px-3 text-[14.5px] font-medium text-ink/80 hover:text-tn">Cotizar seguro vehicular</a>
         </div>
       </nav>
-      <form role="search" onSubmit={(e) => e.preventDefault()} className="flex h-12 items-center gap-2 border-t border-[#EEF2F5] px-4 md:hidden">
-        <Search size={17} className="shrink-0 text-muted" aria-hidden />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en PoliMarket" aria-label="Buscar en PoliMarket" className="h-full min-w-0 flex-1 bg-transparent text-[15.5px] outline-none" />
-      </form>
+      <div className="border-b border-[#E6EBF0] px-4 py-2 md:hidden">
+        <Buscador q={q} setQ={setQ} className="flex" />
+      </div>
     </header>
   )
 }
 
-function Tarjeta({ o, fav, onFav, onAbrir }) {
+/* ───────── Piezas comunes ───────── */
+
+function Tarjeta({ o, fav, onFav }) {
   const a = aliado(o.aliado)
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-[#DCE3EA] bg-white transition-colors hover:border-tn/50" data-oferta={o.id}>
-      <button type="button" onClick={() => onAbrir(o.id)} className="block text-left" aria-label={`Ver ${o.nombre}`}>
+    <article className="group relative flex min-w-0 flex-col" data-oferta={o.id}>
+      <a href={href('/marketplace', { oferta: o.id })} className="block overflow-hidden rounded-xl bg-[#EEF2F6]" aria-label={`Ver ${o.nombre}`}>
         <Foto img={o.img} alt={o.nombre} className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
-      </button>
-      <button type="button" onClick={() => onFav(o.id)} aria-pressed={fav} aria-label={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'} className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-ink shadow-sm transition-colors hover:text-tr">
+      </a>
+      <span className="absolute left-2.5 top-2.5 rounded-md bg-ty px-2 py-0.5 text-[12.5px] font-bold text-tn-deep">−{descuento(o)} %</span>
+      <button type="button" onClick={() => onFav(o.id)} aria-pressed={fav} aria-label={fav ? 'Quitar de guardados' : 'Guardar'} className="absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-ink shadow-sm transition-colors hover:text-tr">
         <Heart size={17} className={fav ? 'fill-tr text-tr' : ''} aria-hidden />
       </button>
-      <div className="flex flex-1 flex-col p-4">
-        <p className="flex h-6 items-center text-[13px] font-bold uppercase tracking-[0.04em] text-tn">{a.logo ? <LogoAliado a={a} alto="h-5" /> : a.nombre}</p>
-        <h3 className="mt-1 text-[16.5px] font-bold leading-snug text-ink">{o.nombre}</h3>
-        <p className="num mt-3 text-[13.5px] text-muted line-through decoration-[#97A6B4]">{precio(o.precio, o.mensual)}</p>
-        <p className="num text-[22px] font-extrabold leading-tight text-tn-deep">{precio(o.socio, o.mensual)}</p>
-        <p className="num mt-1 text-[14px] font-semibold text-[#0B6B3A]">Ahorras {precio(ahorro(o), o.mensual)}</p>
-        <p className="mt-2 flex-1 text-[13.5px] text-muted">{o.condicion}</p>
-      </div>
+      <a href={href('/marketplace', { oferta: o.id })} className="mt-3 block">
+        <p className="text-[13px] font-semibold text-muted">{a.nombre}</p>
+        <h3 className="mt-0.5 line-clamp-2 min-h-[2.6em] text-[16px] font-semibold leading-snug text-ink group-hover:text-tn">{o.nombre}</h3>
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+          <span className="num text-[19px] font-extrabold text-tn-deep">{precio(o.socio, o.mensual)}</span>
+          <span className="num text-[13.5px] text-muted line-through">{precio(o.precio, o.mensual)}</span>
+        </p>
+        <p className="num mt-0.5 text-[13.5px] font-semibold text-[#0B6B3A]">Ahorras {precio(ahorro(o), o.mensual)}</p>
+      </a>
     </article>
   )
 }
 
-function Detalle({ o, fav, onFav, onClose, onAsistente }) {
-  const a = aliado(o.aliado)
-  const c = cat(o.categoria)
-  const credito = c.credito ? producto(c.credito) : null
+/** Fila horizontal de ofertas, como en las tiendas en línea: se desplaza en móvil y muestra 5 en escritorio. */
+function FilaOfertas({ titulo, ofertas, ver, favs, onFav, id }) {
+  if (!ofertas.length) return null
   return (
-    <Dialogo titulo={o.nombre} onClose={onClose} ancho="max-w-[760px]">
-      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-detalle-oferta={o.id}>
-        <Foto img={o.img} alt={o.nombre} grande className="aspect-[4/3] w-full rounded-xl" />
-        <div>
-          <p className="text-[13px] font-bold uppercase tracking-[0.04em] text-tn">{a.nombre} · {c.nombre}</p>
-          <p className="num mt-3 text-[14px] text-muted">Precio comercial <span className="line-through">{precio(o.precio, o.mensual)}</span></p>
-          <p className="num text-[30px] font-extrabold leading-tight text-tn-deep">{precio(o.socio, o.mensual)}</p>
-          <p className="num text-[15px] font-semibold text-[#0B6B3A]">Ahorro para socios: {precio(ahorro(o), o.mensual)}</p>
-          <div className="mt-4">
-            <Dato k="Condición del convenio" v={o.condicion} />
-            <Dato k="Proveedor" v={a.nombre} />
-            <Dato k="Referencia" v={o.id} />
+    <section className="mt-12" aria-label={titulo} data-mk-fila={id}>
+      <div className="flex items-end justify-between gap-4">
+        <h2 className="text-[24px] font-extrabold tracking-[-0.01em] text-ink">{titulo}</h2>
+        {ver && (
+          <a href={ver} className="inline-flex shrink-0 items-center gap-1 text-[15px] font-semibold text-ink hover:text-tn">
+            Ver todo <ArrowRight size={16} aria-hidden />
+          </a>
+        )}
+      </div>
+      <div className="no-scrollbar -mx-4 mt-4 grid auto-cols-[46%] grid-flow-col gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:auto-cols-[31%] sm:px-0 lg:auto-cols-[calc((100%-4rem)/5)] lg:gap-4">
+        {ofertas.map((o) => <Tarjeta key={o.id} o={o} fav={favs.includes(o.id)} onFav={onFav} />)}
+      </div>
+    </section>
+  )
+}
+
+function Rejilla({ ofertas, favs, onFav }) {
+  return <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 2xl:grid-cols-4">{ofertas.map((o) => <Tarjeta key={o.id} o={o} fav={favs.includes(o.id)} onFav={onFav} />)}</div>
+}
+
+function MarcasVehiculos({ activa }) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8" data-mk-marcas>
+      {MARCAS_VEHICULOS.map((a) => {
+        const n = OFERTAS.filter((o) => o.aliado === a.id).length
+        return (
+          <li key={a.id}>
+            <a href={href('/marketplace', { categoria: 'vehiculos', marca: a.id })} aria-current={activa === a.id ? 'true' : undefined} className={`flex h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border bg-white px-3 transition-colors hover:border-tn ${activa === a.id ? 'border-tn ring-1 ring-tn' : 'border-[#E1E7EE]'}`} data-aliado={a.id}>
+              <LogoAliado a={a} alto="h-7" />
+              <span className="text-[12px] text-muted">{n} {n === 1 ? 'modelo' : 'modelos'}</span>
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function ComoFunciona() {
+  const pasos = [
+    { icono: Store, t: 'Elige un convenio', d: 'Compara precios para socios de marcas aliadas.' },
+    { icono: Calculator, t: 'Simula tu financiamiento', d: 'Calcula la cuota con tu crédito de la Cooperativa.' },
+    { icono: Handshake, t: 'El aliado te atiende', d: 'Compras directamente con la marca; nosotros financiamos.' },
+  ]
+  return (
+    <section className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-[#E1E7EE] bg-[#E1E7EE] md:grid-cols-3" aria-label="Cómo funciona PoliMarket">
+      {pasos.map((p, i) => (
+        <div key={p.t} className="flex items-start gap-4 bg-white p-6">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4CC] text-tn-deep"><p.icono size={20} aria-hidden /></span>
+          <span>
+            <span className="block text-[13px] font-semibold text-muted">Paso {i + 1}</span>
+            <span className="block text-[17px] font-bold text-ink">{p.t}</span>
+            <span className="mt-0.5 block text-[14.5px] text-muted">{p.d}</span>
+          </span>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+/* ───────── Cotizador del seguro vehicular ───────── */
+
+function CotizadorSeguro({ valorInicial = 25000, marcaInicial = 'kia', onSolicitar }) {
+  const [marca, setMarca] = useState(marcaInicial)
+  const [anio, setAnio] = useState(2026)
+  const [valor, setValor] = useState(valorInicial)
+  const [uso, setUso] = useState('particular')
+  const r = cotizarSeguroVehicular({ valor, anio, uso })
+  const campo = 'h-11 w-full rounded-lg border border-[#CBD5DF] bg-white px-3 text-[15px] text-ink outline-none focus:border-tn'
+  return (
+    <section className="rounded-2xl border border-[#E1E7EE] bg-white" aria-label="Cotiza tu seguro vehicular" data-cotizador-seguro>
+      <div className="grid gap-0 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
+        <div className="border-b border-[#E1E7EE] p-6 lg:border-b-0 lg:border-r">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-tn">Seguro vehicular</p>
+          <h2 className="mt-1 text-[24px] font-extrabold leading-tight text-ink">Cotiza tu seguro en un minuto</h2>
+          <p className="mt-1 text-[14.5px] text-muted">Prima referencial con el descuento del convenio. La cotización formal la emite la aseguradora.</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="block text-[14px] font-medium text-ink">
+              Marca
+              <select value={marca} onChange={(e) => setMarca(e.target.value)} className={`${campo} mt-1.5`} data-cot-marca>
+                {MARCAS_VEHICULOS.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+                <option value="otra">Otra marca</option>
+              </select>
+            </label>
+            <label className="block text-[14px] font-medium text-ink">
+              Año
+              <select value={anio} onChange={(e) => setAnio(Number(e.target.value))} className={`${campo} mt-1.5`} data-cot-anio>
+                {Array.from({ length: 10 }, (_, i) => 2026 - i).map((y) => <option key={y}>{y}</option>)}
+              </select>
+            </label>
+            <label className="block text-[14px] font-medium text-ink sm:col-span-2">
+              Valor del vehículo
+              <span className="mt-1.5 flex items-center gap-3">
+                <input type="range" min={8000} max={60000} step={500} value={valor} onChange={(e) => setValor(Number(e.target.value))} className="min-w-0 flex-1" aria-label="Valor del vehículo" />
+                <span className="num w-[92px] shrink-0 text-right text-[17px] font-bold text-ink" data-cot-valor>{usd(valor)}</span>
+              </span>
+            </label>
+            <div className="sm:col-span-2">
+              <span className="text-[14px] font-medium text-ink">Uso</span>
+              <div className="mt-1.5 inline-flex rounded-lg bg-[#EEF2F6] p-0.5">
+                {[['particular', 'Particular'], ['trabajo', 'Trabajo o reparto']].map(([k, t]) => (
+                  <button key={k} type="button" onClick={() => setUso(k)} aria-pressed={uso === k} className={`h-9 rounded-md px-3.5 text-[14px] font-semibold transition-colors ${uso === k ? 'bg-white text-tn-deep shadow-sm' : 'text-muted hover:text-ink'}`}>{t}</button>
+                ))}
+              </div>
+            </div>
           </div>
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            {credito && (
-              <a href={href('/portal', { producto: credito.id })} className="inline-flex h-10 items-center gap-2 rounded-lg bg-tn px-4 text-[15px] font-semibold text-white hover:bg-tn-deep" data-simular-financiamiento>
-                <Calculator size={16} aria-hidden /> Simular con {credito.nombre.toLowerCase()}
-              </a>
-            )}
-            <button type="button" onClick={() => onAsistente(o)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CBD5DF] bg-white px-4 text-[15px] font-semibold text-ink hover:border-tn hover:text-tn" data-consultar-asistente>
-              <Bot size={16} aria-hidden /> Consultar al asistente
+        </div>
+        <div className="p-6">
+          <p className="text-[14px] text-muted">
+            {marca === 'otra' ? 'Vehículo' : aliado(marca).nombre} {anio} · {usd(valor)} · uso {uso === 'trabajo' ? 'de trabajo' : 'particular'}
+          </p>
+          <ul className="mt-3 space-y-3" data-cot-resultados>
+            {r.map((x, i) => (
+              <li key={x.id} className={`rounded-xl border p-4 ${i === 0 ? 'border-tn bg-[#F5F8FB]' : 'border-[#E1E7EE]'}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="flex items-center gap-2 text-[16px] font-bold text-ink">
+                      {x.nombre}
+                      {i === 0 && <span className="rounded-md bg-ty px-1.5 py-0.5 text-[11.5px] font-bold text-tn-deep">Mejor precio</span>}
+                    </p>
+                    <p className="mt-0.5 text-[13.5px] text-muted">Deducible: {x.deducible} · {x.extra}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="num text-[22px] font-extrabold leading-tight text-tn-deep">{usd(x.anual)}<span className="text-[13px] font-semibold text-muted"> al año</span></p>
+                    <p className="num text-[13.5px] text-muted"><span className="line-through">{usd(x.comercial)}</span> · 12 cuotas de {usd(x.mensual, 2)}</p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={onSolicitar} className="inline-flex h-11 items-center gap-2 rounded-full bg-tn-deep px-5 text-[15px] font-semibold text-white hover:bg-tn" data-cot-solicitar>
+              Solicitar cotización formal <ArrowRight size={16} aria-hidden />
             </button>
-            <button type="button" onClick={() => onFav(o.id)} aria-pressed={fav} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CBD5DF] bg-white px-4 text-[15px] font-semibold text-ink hover:border-tn hover:text-tn">
-              <Heart size={16} className={fav ? 'fill-tr text-tr' : ''} aria-hidden /> {fav ? 'Guardado' : 'Guardar'}
-            </button>
+            <p className="text-[13px] text-muted">Cifras ilustrativas de la demostración. Incluye daños, robo y responsabilidad civil.</p>
           </div>
         </div>
       </div>
-      <p className="mt-5 border-t border-[#E6EBF0] pt-3 text-[13px] text-muted">{AVISO_CONVENIOS}</p>
-    </Dialogo>
+    </section>
+  )
+}
+
+/* ───────── Portada ───────── */
+
+function Portada({ favs, onFav, onCotizar }) {
+  const vehiculos = ofertasDe('vehiculos')
+  const mejor = Math.max(...vehiculos.map(ahorro))
+  return (
+    <>
+      <section className="mt-6 grid overflow-hidden rounded-2xl bg-tn-deep lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" aria-label="Destacado" data-mk-hero>
+        <div className="flex flex-col justify-center p-8 sm:p-12">
+          <p className="text-[14px] font-semibold text-ty">Bienvenido, Andrés</p>
+          <h1 className="mt-2 font-manrope text-[34px] font-extrabold leading-[1.08] tracking-[-0.02em] !text-white sm:text-[46px]">Convenios y descuentos para socios</h1>
+          <p className="mt-3 max-w-[44ch] text-[17px] leading-snug text-white/80">Precios preferenciales en {MARCAS_VEHICULOS.length} marcas de vehículos, seguros, telefonía y más. Compras con el aliado y financias con tu Cooperativa.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <a href={href('/marketplace', { categoria: 'vehiculos' })} className="inline-flex h-12 items-center gap-2 rounded-full bg-ty px-6 text-[16px] font-bold text-tn-deep hover:bg-[#ffc61a]" data-mk-hero-cta>
+              Ver vehículos <ArrowRight size={17} aria-hidden />
+            </a>
+            <button type="button" onClick={onCotizar} className="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 px-6 text-[16px] font-semibold text-white hover:bg-white/10">
+              Cotizar seguro vehicular
+            </button>
+          </div>
+        </div>
+        <div className="relative min-h-[240px] lg:min-h-[380px]">
+          <Foto img="mk/toyota-corolla-cross.jpg" alt="Toyota Corolla Cross" grande prioridad className="absolute inset-0 h-full w-full lg:rounded-l-[160px]" />
+          <span className="num absolute bottom-4 left-4 rounded-full bg-white px-4 py-2 text-[14px] font-bold text-tn-deep shadow lg:left-auto lg:right-5">Ahorra hasta {usd(mejor)} en tu vehículo</span>
+        </div>
+      </section>
+
+      <FilaOfertas id="destacadas" titulo="Convenios destacados" ofertas={destacadas()} favs={favs} onFav={onFav} />
+
+      <section className="mt-12" aria-label="Categorías" data-mk-explora>
+        <h2 className="text-[24px] font-extrabold tracking-[-0.01em] text-ink">Explora por categoría</h2>
+        <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          {CATEGORIAS.filter((c) => c.barra).map((c) => (
+            <li key={c.id}>
+              <a href={href('/marketplace', { categoria: c.id })} className="group block" data-mk-tile={c.id}>
+                <span className="block overflow-hidden rounded-xl bg-[#EEF2F6]">
+                  <Foto img={c.img} alt={c.nombre} className="aspect-square w-full transition-transform duration-500 group-hover:scale-[1.04]" />
+                </span>
+                <span className="mt-2 block text-[16px] font-semibold text-ink group-hover:text-tn">{c.nombre}</span>
+                <span className="block text-[13px] text-muted">{ofertasDe(c.id).length} convenios</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-12" aria-label="Marcas de vehículos">
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="text-[24px] font-extrabold tracking-[-0.01em] text-ink">Marcas de vehículos con convenio</h2>
+          <a href={href('/marketplace', { categoria: 'vehiculos' })} className="inline-flex shrink-0 items-center gap-1 text-[15px] font-semibold text-ink hover:text-tn">Ver vehículos <ArrowRight size={16} aria-hidden /></a>
+        </div>
+        <div className="mt-4"><MarcasVehiculos /></div>
+      </section>
+
+      <FilaOfertas id="vehiculos" titulo="Vehículos con precio de socio" ofertas={vehiculos} ver={href('/marketplace', { categoria: 'vehiculos' })} favs={favs} onFav={onFav} />
+
+      <section className="mt-12 grid overflow-hidden rounded-2xl bg-[#F4F6F9] md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" aria-label="Seguro vehicular">
+        <div className="flex flex-col justify-center p-8">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-tn">Nuevo · Seguro vehicular</p>
+          <h2 className="mt-1 text-[28px] font-extrabold leading-tight text-ink">Asegura tu vehículo con descuento de socio</h2>
+          <p className="mt-2 max-w-[48ch] text-[15.5px] text-muted">Compara la prima de dos aseguradoras aliadas según la marca, el año y el valor de tu vehículo.</p>
+          <button type="button" onClick={onCotizar} className="mt-5 inline-flex h-11 w-fit items-center gap-2 rounded-full bg-tn-deep px-5 text-[15px] font-semibold text-white hover:bg-tn">
+            Cotizar ahora <ArrowRight size={16} aria-hidden />
+          </button>
+        </div>
+        <Foto img="auto-seguro" alt="Seguro vehicular" className="min-h-[220px] h-full w-full" />
+      </section>
+
+      <FilaOfertas id="seguros" titulo="Seguros y salud" ofertas={[...ofertasDe('seguros'), ...ofertasDe('salud')]} ver={href('/marketplace', { categoria: 'seguros' })} favs={favs} onFav={onFav} />
+      <FilaOfertas id="mas" titulo="Telefonía, educación y viajes" ofertas={[...ofertasDe('telefonia'), ...ofertasDe('educacion'), ...ofertasDe('viajes')]} favs={favs} onFav={onFav} />
+
+      <ComoFunciona />
+    </>
+  )
+}
+
+/* ───────── Categoría y búsqueda ───────── */
+
+const ORDEN = { ahorro: 'Mayor ahorro', menor: 'Menor precio', mayor: 'Mayor precio' }
+
+function Listado({ c, q, marcaRuta, cotizar, favs, onFav, onCotizar, onSolicitarSeguro }) {
+  const base = useMemo(() => {
+    if (!q) return ofertasDe(c?.id)
+    const t = norm(q)
+    return OFERTAS.filter((o) => norm(`${o.nombre} ${aliado(o.aliado).nombre} ${cat(o.categoria).nombre} ${o.condicion}`).includes(t))
+  }, [c, q])
+  const marcasDisp = [...new Set(base.map((o) => o.aliado))].map(aliado)
+  const [marcas, setMarcas] = useState(marcaRuta ? [marcaRuta] : [])
+  const [orden, setOrden] = useState('ahorro')
+  const [tope, setTope] = useState(null)
+  useEffect(() => {
+    setMarcas(marcaRuta ? [marcaRuta] : [])
+    setTope(null)
+  }, [c?.id, q, marcaRuta])
+  const topes = c?.id === 'vehiculos' ? [20000, 25000, 30000] : null
+  const lista = base
+    .filter((o) => !marcas.length || marcas.includes(o.aliado))
+    .filter((o) => !tope || o.socio <= tope)
+    .sort((x, y) => (orden === 'menor' ? x.socio - y.socio : orden === 'mayor' ? y.socio - x.socio : descuento(y) - descuento(x)))
+  const credito = c?.credito ? producto(c.credito) : null
+  const maxAhorro = base.length ? Math.max(...base.map(ahorro)) : 0
+  const mensual = base.length && base.every((o) => o.mensual)
+  const alternar = (id) => setMarcas((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
+
+  return (
+    <>
+      <nav aria-label="Ruta" className="mt-5 flex items-center gap-1.5 text-[14px] text-muted">
+        <a href={href('/marketplace')} className="hover:text-tn">PoliMarket</a>
+        <ChevronRight size={14} aria-hidden />
+        <span className="font-medium text-ink">{q ? 'Búsqueda' : c.nombre}</span>
+      </nav>
+
+      {c && !q && (
+        <section className="mt-4 grid overflow-hidden rounded-2xl bg-tn-deep md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-mk-banner={c.id}>
+          <div className="flex flex-col justify-center p-7 sm:p-10">
+            <p className="text-[14px] font-semibold text-ty">{c.nombre} · {base.length} convenios</p>
+            <h1 className="mt-1 font-manrope text-[30px] font-extrabold leading-tight !text-white sm:text-[38px]">Hasta {precio(maxAhorro, mensual)} de ahorro</h1>
+            <p className="mt-2 text-[16px] text-white/80">{c.lema}</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {credito && (
+                <a href={href('/portal', { producto: credito.id })} className="inline-flex h-11 items-center gap-2 rounded-full bg-ty px-5 text-[15px] font-bold text-tn-deep hover:bg-[#ffc61a]">
+                  <Calculator size={16} aria-hidden /> Financiar con {credito.nombre.toLowerCase()}
+                </a>
+              )}
+              {c.id === 'seguros' && (
+                <button type="button" onClick={onCotizar} className="inline-flex h-11 items-center gap-2 rounded-full bg-ty px-5 text-[15px] font-bold text-tn-deep hover:bg-[#ffc61a]">
+                  Cotizar seguro vehicular <ArrowRight size={16} aria-hidden />
+                </button>
+              )}
+            </div>
+          </div>
+          <Foto img={c.img} alt={c.nombre} grande prioridad className="min-h-[200px] h-full w-full md:min-h-[280px]" />
+        </section>
+      )}
+
+      {c?.id === 'vehiculos' && !q && (
+        <section className="mt-6" aria-label="Marcas">
+          <h2 className="text-[18px] font-bold text-ink">Marcas con convenio</h2>
+          <div className="mt-3"><MarcasVehiculos activa={marcas.length === 1 ? marcas[0] : null} /></div>
+        </section>
+      )}
+
+      {c?.id === 'seguros' && !q && (
+        <div className="mt-6" id="cotizador">
+          <CotizadorSeguro onSolicitar={onSolicitarSeguro} key={cotizar ? 'abierto' : 'normal'} />
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <aside className="space-y-6" aria-label="Filtros" data-mk-filtros>
+          {marcasDisp.length > 1 && (
+            <fieldset>
+              <legend className="text-[15px] font-bold text-ink">Marca</legend>
+              <div className="mt-2 flex flex-wrap gap-2 lg:block lg:space-y-1">
+                {marcasDisp.map((a) => (
+                  <label key={a.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-[14.5px] text-ink hover:bg-[#F4F6F9]">
+                    <input type="checkbox" checked={marcas.includes(a.id)} onChange={() => alternar(a.id)} className="h-4 w-4 accent-[#0B3A66]" />
+                    {a.nombre}
+                    <span className="ml-auto text-[13px] text-muted">{base.filter((o) => o.aliado === a.id).length}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {topes && (
+            <fieldset>
+              <legend className="text-[15px] font-bold text-ink">Precio para socios</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[null, ...topes].map((t) => (
+                  <button key={t ?? 'todos'} type="button" onClick={() => setTope(t)} aria-pressed={tope === t} className={`h-9 rounded-full border px-3 text-[13.5px] font-semibold ${tope === t ? 'border-tn-deep bg-tn-deep text-white' : 'border-[#CBD5DF] text-ink hover:border-tn'}`}>
+                    {t ? `Hasta ${usd(t)}` : 'Todos'}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <div className="hidden rounded-xl bg-[#F4F6F9] p-4 lg:block">
+            <p className="text-[14.5px] font-bold text-ink">¿Necesitas financiamiento?</p>
+            <p className="mt-1 text-[13.5px] text-muted">Simula la cuota con los créditos de la Cooperativa antes de ir al aliado.</p>
+            <a href={href('/portal', { producto: credito?.id ?? 'cred-consumo' })} className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-tn hover:underline">Ir al simulador <ArrowRight size={14} aria-hidden /></a>
+          </div>
+        </aside>
+
+        <section aria-label="Ofertas">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EBF0] pb-3">
+            <h2 className="text-[20px] font-bold text-ink">{q ? `Resultados para «${q}»` : `${c.nombre} para socios`} <span className="num text-[15px] font-medium text-muted">· {lista.length}</span></h2>
+            <label className="flex items-center gap-2 text-[14px] text-muted">
+              Ordenar por
+              <select value={orden} onChange={(e) => setOrden(e.target.value)} className="h-9 rounded-lg border border-[#CBD5DF] bg-white px-2.5 text-[14px] font-semibold text-ink" data-mk-orden>
+                {Object.entries(ORDEN).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+              </select>
+            </label>
+          </div>
+          {lista.length ? (
+            <div className="mt-6"><Rejilla ofertas={lista} favs={favs} onFav={onFav} /></div>
+          ) : (
+            <div className="mt-6 rounded-xl border border-dashed border-[#CBD5DF] p-10 text-center">
+              <p className="text-[17px] font-bold text-ink">No encontramos convenios con esos filtros</p>
+              <p className="mt-1 text-[15px] text-muted">Prueba con «Kia», «seguro», «Tigo» o «inglés».</p>
+              {q && <a href={href('/marketplace')} className="mt-3 inline-flex items-center gap-1 text-[15px] font-semibold text-tn hover:underline"><X size={15} aria-hidden /> Borrar búsqueda</a>}
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  )
+}
+
+/* ───────── Página de una oferta ───────── */
+
+function PaginaOferta({ o, fav, onFav, favs, onAsistente, onContacto, onSolicitarSeguro }) {
+  const a = aliado(o.aliado)
+  const c = cat(o.categoria)
+  const credito = c.credito ? producto(c.credito) : null
+  const vehiculo = o.categoria === 'vehiculos'
+  const entrada = Math.round((o.socio * 0.2) / 100) * 100
+  const cuota = credito?.tasa ? cuotaFrancesa(o.socio - (vehiculo ? entrada : 0), credito.tasa, vehiculo ? 60 : 24) : null
+  const similares = ofertasDe(o.categoria).filter((x) => x.id !== o.id)
+  return (
+    <>
+      <nav aria-label="Ruta" className="mt-5 flex flex-wrap items-center gap-1.5 text-[14px] text-muted">
+        <a href={href('/marketplace')} className="hover:text-tn">PoliMarket</a>
+        <ChevronRight size={14} aria-hidden />
+        <a href={href('/marketplace', { categoria: c.id })} className="hover:text-tn">{c.nombre}</a>
+        <ChevronRight size={14} aria-hidden />
+        <span className="font-medium text-ink">{o.nombre}</span>
+      </nav>
+
+      <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(360px,1fr)]" data-detalle-oferta={o.id}>
+        <div className="order-1 overflow-hidden rounded-2xl bg-[#EEF2F6] lg:order-none lg:col-start-1 lg:row-start-1">
+          <Foto img={o.img} alt={o.nombre} grande prioridad className="aspect-[16/10] w-full" />
+        </div>
+        {/* En móvil el precio y las acciones van justo después de la foto. */}
+        <div className="order-3 lg:order-none lg:col-start-1 lg:row-start-2">
+          <section aria-label="Detalles del convenio">
+            <h2 className="text-[22px] font-extrabold text-ink">Detalles del convenio</h2>
+            <dl className="mt-3 grid gap-x-8 sm:grid-cols-2">
+              {[['Marca', a.nombre], ['Categoría', c.nombre], ...(o.detalles ?? []), ['Precio comercial', precio(o.precio, o.mensual)], ['Precio para socios', precio(o.socio, o.mensual)], ['Vigencia', `Hasta el ${VIGENCIA_CONVENIOS}`], ['Referencia', o.id]].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 border-b border-[#EEF2F5] py-2.5 text-[15px]">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="text-right font-semibold text-ink">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          {o.incluye?.length > 0 && (
+            <section className="mt-8" aria-label="Qué incluye">
+              <h2 className="text-[22px] font-extrabold text-ink">Qué incluye</h2>
+              <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {o.incluye.map((t) => (
+                  <li key={t} className="flex items-start gap-2.5 text-[15px] text-ink"><Check size={18} className="mt-0.5 shrink-0 text-[#0B6B3A]" aria-hidden /> {t}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <aside className="order-2 lg:order-none lg:sticky lg:top-[150px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <div className="rounded-2xl border border-[#E1E7EE] bg-white p-6">
+            <div className="flex items-center justify-between gap-3">
+              <LogoAliado a={a} alto="h-8" />
+              <span className="rounded-full bg-[#E7F6EC] px-2.5 py-1 text-[12.5px] font-semibold text-[#0B6B3A]">Convenio vigente</span>
+            </div>
+            <h1 className="mt-4 font-manrope text-[28px] font-extrabold leading-tight tracking-[-0.01em] text-ink">{o.nombre}</h1>
+            <p className="mt-1 text-[15px] text-muted">{o.condicion}</p>
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-3">
+              <span className="num text-[34px] font-extrabold leading-none text-tn-deep" data-precio-socio>{precio(o.socio, o.mensual)}</span>
+              <span className="num text-[16px] text-muted line-through">{precio(o.precio, o.mensual)}</span>
+            </div>
+            <p className="num mt-2 inline-flex rounded-md bg-ty px-2 py-0.5 text-[14px] font-bold text-tn-deep">Ahorras {precio(ahorro(o), o.mensual)} ({descuento(o)} %)</p>
+            {cuota && (
+              <div className="mt-5 rounded-xl bg-[#F4F6F9] p-4" data-cuota-referencial>
+                <p className="text-[13.5px] text-muted">Con {credito.nombre.toLowerCase()} ({credito.tasa.toLocaleString('es-EC')} % referencial)</p>
+                <p className="num mt-0.5 text-[20px] font-extrabold text-ink">{usd(cuota, 2)} <span className="text-[14px] font-semibold text-muted">al mes</span></p>
+                <p className="text-[13px] text-muted">{vehiculo ? `Con ${usd(entrada)} de entrada (20 %) a 60 meses.` : 'A 24 meses.'} Cálculo ilustrativo.</p>
+              </div>
+            )}
+            <div className="mt-5 grid gap-2.5">
+              {credito && (
+                <a href={href('/portal', { producto: credito.id })} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-tn-deep text-[15.5px] font-semibold text-white hover:bg-tn" data-simular-financiamiento>
+                  <Calculator size={17} aria-hidden /> Simular financiamiento
+                </a>
+              )}
+              {o.cotizador && (
+                <a href="#cotizador-oferta" onClick={(e) => {
+                    e.preventDefault()
+                    const el = document.getElementById('cotizador-oferta')
+                    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' })
+                  }} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-tn-deep text-[15.5px] font-semibold text-white hover:bg-tn">
+                  Cotizar mi vehículo
+                </a>
+              )}
+              <button type="button" onClick={() => onContacto(o)} className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-tn-deep text-[15.5px] font-semibold text-tn-deep hover:bg-[#F4F6F9]" data-me-interesa>
+                <Handshake size={17} aria-hidden /> Me interesa: que me contacten
+              </button>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button type="button" onClick={() => onAsistente(o)} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#CBD5DF] text-[14.5px] font-semibold text-ink hover:border-tn hover:text-tn" data-consultar-asistente>
+                  <Bot size={16} aria-hidden /> Asistente
+                </button>
+                <button type="button" onClick={() => onFav(o.id)} aria-pressed={fav} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#CBD5DF] text-[14.5px] font-semibold text-ink hover:border-tn hover:text-tn">
+                  <Heart size={16} className={fav ? 'fill-tr text-tr' : ''} aria-hidden /> {fav ? 'Guardado' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+            <p className="mt-4 text-[13px] leading-snug text-muted">PoliMarket no vende: la compra se hace con {a.nombre}. La Cooperativa ofrece el financiamiento.</p>
+          </div>
+        </aside>
+      </div>
+
+      {(o.cotizador || vehiculo) && (
+        <div className="mt-10" id="cotizador-oferta">
+          <CotizadorSeguro valorInicial={vehiculo ? Math.round(o.socio / 500) * 500 : 25000} marcaInicial={vehiculo ? o.aliado : 'kia'} onSolicitar={onSolicitarSeguro} />
+        </div>
+      )}
+
+      <FilaOfertas id="similares" titulo={`Más en ${c.nombre.toLowerCase()}`} ofertas={similares} ver={href('/marketplace', { categoria: c.id })} favs={favs} onFav={onFav} />
+    </>
+  )
+}
+
+/* ───────── Páginas índice ───────── */
+
+function TodasCategorias() {
+  return (
+    <section className="mt-8" aria-label="Todas las categorías">
+      <h1 className="text-[28px] font-extrabold text-ink">Todas las categorías</h1>
+      <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {CATEGORIAS.map((c) => {
+          const I = ICONO[c.id]
+          return (
+            <li key={c.id}>
+              <a href={href('/marketplace', { categoria: c.id })} className="group block">
+                <span className="block overflow-hidden rounded-xl bg-[#EEF2F6]"><Foto img={c.img} alt={c.nombre} className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.04]" /></span>
+                <span className="mt-2 flex items-center gap-2 text-[16px] font-semibold text-ink group-hover:text-tn"><I size={17} aria-hidden /> {c.nombre}</span>
+                <span className="block text-[13px] text-muted">{ofertasDe(c.id).length} convenios · {c.lema}</span>
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+function TodasMarcas() {
+  return (
+    <section className="mt-8" aria-label="Marcas aliadas">
+      <h1 className="text-[28px] font-extrabold text-ink">Marcas y comercios aliados</h1>
+      {CATEGORIAS.filter((c) => ALIADOS.some((a) => a.categoria === c.id)).map((c) => (
+        <div key={c.id} className="mt-7">
+          <h2 className="text-[18px] font-bold text-ink">{c.nombre}</h2>
+          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+            {ALIADOS.filter((a) => a.categoria === c.id).map((a) => (
+              <li key={a.id}>
+                <a href={href('/marketplace', { categoria: c.id, marca: a.id })} className="flex h-[80px] items-center justify-center rounded-xl border border-[#E1E7EE] bg-white px-3 text-center hover:border-tn" data-aliado={a.id}>
+                  <LogoAliado a={a} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+function Pie() {
+  return (
+    <footer className="mt-16 bg-tn-deep text-white">
+      <div className={`${ANCHO} grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4`}>
+        <div>
+          <p className="font-manrope text-[20px] font-extrabold">Poli<span className="text-ty">Market</span></p>
+          <p className="mt-2 text-[14px] text-white/70">Convenios de la Cooperativa de Ahorro y Crédito Politécnica con marcas aliadas, exclusivos para socios.</p>
+        </div>
+        <div>
+          <p className="text-[14px] font-bold">Categorías</p>
+          <ul className="mt-2 space-y-1.5 text-[14px] text-white/75">
+            {CATEGORIAS.filter((c) => c.barra).map((c) => <li key={c.id}><a href={href('/marketplace', { categoria: c.id })} className="hover:text-white">{c.nombre}</a></li>)}
+          </ul>
+        </div>
+        <div>
+          <p className="text-[14px] font-bold">Financia tu compra</p>
+          <ul className="mt-2 space-y-1.5 text-[14px] text-white/75">
+            <li><a href={href('/portal', { producto: 'cred-vehicular' })} className="hover:text-white">Crédito vehicular</a></li>
+            <li><a href={href('/portal', { producto: 'cred-consumo' })} className="hover:text-white">Crédito de consumo</a></li>
+            <li><a href={href('/portal')} className="hover:text-white">Portal financiero</a></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-[14px] font-bold">Atención al socio</p>
+          <ul className="mt-2 space-y-1.5 text-[14px] text-white/75">
+            <li className="num">WhatsApp 098 414 7829</li>
+            <li className="num">Contact Center (02) 373 0540</li>
+            <li>Matriz Quito · Av. Toledo N23-148 y Madrid</li>
+          </ul>
+        </div>
+      </div>
+      <p className={`${ANCHO} border-t border-white/10 py-4 text-[12.5px] text-white/60`}>{AVISO_CONVENIOS}</p>
+    </footer>
   )
 }
 
 /**
- * PoliMarket · vista preliminar del marketplace de beneficios para socios. Recibe desde el portal
- * `?categoria=…&desde=<producto>` y conserva favoritos y selección en el estado compartido (`s.eco`).
- * En la siguiente fase crecerá a catálogo completo, fichas, comparador y solicitud.
+ * PoliMarket · marketplace de convenios para socios, con la estructura de las tiendas en línea:
+ * portada con filas de ofertas, páginas de categoría con filtros, página de cada oferta y cotizador
+ * del seguro vehicular. No permite comprar: presenta el convenio, simula el financiamiento y
+ * conecta con el aliado o con un asesor.
+ * Rutas: `?categoria=…&marca=…`, `?oferta=…`, `?q=…`, `?seccion=categorias|marcas`, `?desde=<producto>`.
  */
 export default function MarketplaceApp({ ruta }) {
   const { s, set, hacer } = useTienda()
-  const categoria = cat(ruta.params.categoria)?.id ?? null
-  const desde = ruta.params.desde ? producto(ruta.params.desde) : null
-  const [q, setQ] = useState('')
-  const abierta = s.eco.seleccion
-  useEffect(() => {
-    setQ('')
-  }, [categoria])
+  const p = ruta.params
+  const c = cat(p.categoria)
+  const o = p.oferta ? buscarOferta(p.oferta) : null
+  const q = (p.q ?? '').trim()
+  const desde = p.desde ? producto(p.desde) : null
+  const favs = s.eco.favoritos
+  const onFav = (id) => hacer(alternarFavorito, id)
 
-  const lista = useMemo(() => {
-    const t = norm(q.trim())
-    const base = ofertasDe(categoria)
-    if (!t) return base
-    return OFERTAS.filter((o) => norm(`${o.nombre} ${aliado(o.aliado).nombre} ${cat(o.categoria).nombre}`).includes(t))
-  }, [categoria, q])
-  const fav = (id) => hacer(alternarFavorito, id)
-  // El asistente de PoliMarket es el mismo chatbot de servicios del portal; con una oferta abierta,
-  // la conversación empieza por el crédito que la financia.
-  const SOCIO = { n: 0, nombre: 'Andrés', apellido: 'Torres', intereses: ['vehiculo'] }
-  const asistente = (o) =>
-    set((x) => {
-      const y = seleccionarOferta(x, null)
-      const credito = cat(o.categoria)?.credito
-      return credito ? abrirConsulta(y, credito) : abrirAsistenteGeneral(y, { texto: `Quisiera información sobre ${o.nombre}.` }, SOCIO)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    if (!p.cotizar) return
+    // Bajo la cabecera fija: se calcula la posición en lugar de usar scrollIntoView.
+    const t = setTimeout(() => {
+      const el = document.getElementById('cotizador')
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 140 })
+    }, 200)
+    return () => clearTimeout(t)
+  }, [p.categoria, p.oferta, p.q, p.seccion, p.cotizar])
+
+  const cotizar = () => ir('/marketplace', { categoria: 'seguros', cotizar: 'vehiculo' })
+  // El asistente de PoliMarket es el mismo chatbot de servicios del portal.
+  const asistente = (x) =>
+    set((y) => {
+      const credito = cat(x.categoria)?.credito
+      if (x.categoria === 'vehiculos') return abrirConsulta(y, 'cred-vehicular', { texto: `Quiero calcular la cuota de un vehículo de ${usd(x.socio)} con ${usd(Math.round((x.socio * 0.2) / 100) * 100)} de entrada (${x.nombre.replace(/\s\d{4}$/, '')}).` })
+      if (x.cotizador) return abrirConsulta(y, 'seg-vehicular')
+      return credito ? abrirConsulta(y, credito) : abrirAsistenteGeneral(y, { texto: `Quisiera información sobre ${x.nombre}.` }, SOCIO)
     })
-  const abrir = (id) => hacer(seleccionarOferta, id)
-  const c = categoria ? cat(categoria) : null
-  const aliados = categoria ? ALIADOS.filter((a) => a.categoria === categoria) : ALIADOS
-  const maxAhorro = Math.max(...ofertasDe(categoria).map(ahorro))
-  const mensual = ofertasDe(categoria).every((o) => o.mensual)
+  const contacto = () => set((y) => abrirAsistenteGeneral(y, { boton: 'asesor', texto: 'Me interesa este convenio. Quisiera que me contacten.' }, SOCIO))
+  const solicitarSeguro = () => set((y) => abrirConsulta(y, 'seg-vehicular'))
+
+  let cuerpo
+  if (o) cuerpo = <PaginaOferta o={o} fav={favs.includes(o.id)} favs={favs} onFav={onFav} onAsistente={asistente} onContacto={contacto} onSolicitarSeguro={solicitarSeguro} />
+  else if (p.seccion === 'categorias') cuerpo = <TodasCategorias />
+  else if (p.seccion === 'marcas') cuerpo = <TodasMarcas />
+  else if (c || q) cuerpo = <Listado c={q ? null : c} q={q} marcaRuta={p.marca} cotizar={p.cotizar} favs={favs} onFav={onFav} onCotizar={cotizar} onSolicitarSeguro={solicitarSeguro} />
+  else cuerpo = <Portada favs={favs} onFav={onFav} onCotizar={cotizar} />
 
   return (
-    <div className="tienda min-h-screen bg-[#F3F5F8]" data-espacio-marketplace>
-      <Cabecera q={q} setQ={setQ} categoria={categoria} favoritos={s.eco.favoritos.length} />
-
-      <main className="mx-auto max-w-[1440px] px-4 pb-14 sm:px-8">
+    <div className="tienda min-h-screen bg-white" data-espacio-marketplace>
+      <Cabecera categoria={o ? o.categoria : c?.id} favoritos={favs.length} qInicial={q} />
+      <main className={`${ANCHO} pb-4`}>
         {desde && (
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-[#DCE3EA] bg-white px-4 py-3" data-mk-desde={desde.id}>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-[#F4F6F9] px-4 py-3" data-mk-desde={desde.id}>
             <span className="text-[14.5px] text-ink">
-              Vienes de <strong>{desde.nombre}</strong>. Elige un producto con precio para socios y financia tu compra con la Cooperativa.
+              Vienes de <strong>{desde.nombre}</strong>. Elige un convenio para socios y financia tu compra con la Cooperativa.
             </span>
             <a href={href('/portal', { producto: desde.id })} className="ml-auto inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-tn hover:underline">
               <ArrowLeft size={15} aria-hidden /> Volver a {desde.nombre.toLowerCase()}
             </a>
           </div>
         )}
-
-        {!q && (
-          <section className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" aria-label="Destacados">
-            {c ? (
-              <div className="relative min-h-[260px] overflow-hidden rounded-2xl bg-tn-deep lg:col-span-2 lg:min-h-[300px]" data-mk-banner={c.id}>
-                <Foto img={c.img} alt={c.nombre} grande prioridad className="absolute inset-0 h-full w-full opacity-90" />
-                <div className="absolute inset-0 bg-gradient-to-r from-tn-deep via-tn-deep/80 to-transparent" aria-hidden />
-                <div className="relative flex h-full max-w-[560px] flex-col justify-center p-7 text-white sm:p-10">
-                  <p className="text-[14px] font-semibold text-ty">{c.nombre} · beneficios para socios</p>
-                  <h1 className="mt-1 text-[32px] font-extrabold leading-tight !text-white sm:text-[40px]">Hasta {precio(maxAhorro, mensual)} de ahorro</h1>
-                  <p className="mt-2 text-[16.5px] text-white/85">{aliados.map((a) => a.nombre).join(' · ')}</p>
-                  {c.credito && (
-                    <a href={href('/portal', { producto: c.credito })} className="mt-5 inline-flex h-11 w-fit items-center gap-2 rounded-lg bg-ty px-5 text-[15.5px] font-bold text-tn-deep hover:bg-[#ffc61a]">
-                      Financiar con {producto(c.credito).nombre.toLowerCase()} <ArrowRight size={16} aria-hidden />
-                    </a>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2 xl:grid-cols-4" data-mk-banners>
-                {BANNERS.map((b) => (
-                  <a key={b.categoria} href={href('/marketplace', { categoria: b.categoria })} className="group flex flex-col overflow-hidden rounded-xl border border-[#DCE3EA] bg-white p-4 transition-colors hover:border-tn/50" data-mk-banner-portada={b.categoria}>
-                    <h2 className="min-h-[2.75em] text-[19px] font-extrabold leading-snug text-tn-deep">{b.titulo}</h2>
-                    <span className="mt-3 block overflow-hidden rounded-lg bg-[#EEF2F6]">
-                      <Foto img={b.img} alt={b.titulo} prioridad className="aspect-[4/3] w-full transition-transform duration-700 group-hover:scale-[1.04]" />
-                    </span>
-                    <span className="num mt-3 flex-1 text-[14px] text-muted">{resumenBanner(b.categoria)}</span>
-                    <span className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-tn group-hover:underline">{b.accion} <ArrowRight size={15} aria-hidden /></span>
-                  </a>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {!q && (
-          <section className="mt-8" aria-label="Marcas aliadas">
-            <h2 className="text-[19px] font-bold text-ink">Marcas y comercios aliados</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-              {(categoria ? aliados : [...aliados].sort((x, y) => !!y.logo - !!x.logo)).map((a) => (
-                <li key={a.id}>
-                  <a href={href('/marketplace', { categoria: a.categoria })} title={`${a.nombre} · ${cat(a.categoria).nombre}`} className="flex h-[72px] flex-col items-center justify-center gap-1 rounded-xl border border-[#DCE3EA] bg-white px-3 text-center transition-colors hover:border-tn/50" data-aliado={a.id}>
-                    <LogoAliado a={a} />
-                    <span className="text-[12px] text-muted">{cat(a.categoria).nombre}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section className="mt-9" aria-label="Ofertas para socios">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-[24px] font-extrabold text-tn-deep">{q ? `Resultados para «${q.trim()}»` : c ? `${c.nombre} para socios` : 'Ofertas para socios'}</h2>
-            {q && (
-              <button type="button" onClick={() => setQ('')} className="inline-flex items-center gap-1 text-[14.5px] font-semibold text-tn hover:underline">
-                <X size={15} aria-hidden /> Borrar búsqueda
-              </button>
-            )}
-          </div>
-          {lista.length ? (
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              {lista.map((o) => <Tarjeta key={o.id} o={o} fav={s.eco.favoritos.includes(o.id)} onFav={fav} onAbrir={abrir} />)}
-            </div>
-          ) : (
-            <div className="mt-4 rounded-xl border border-dashed border-[#CBD5DF] bg-white p-8 text-center">
-              <p className="text-[17px] font-bold text-ink">Sin resultados para esa búsqueda</p>
-              <p className="mt-1 text-[15px] text-muted">Prueba con «vehículo», «celular» o «salud».</p>
-            </div>
-          )}
-        </section>
-
-        {!categoria && !q && (
-          <section className="mt-10" aria-label="Categorías">
-            <h2 className="text-[19px] font-bold text-ink">Explora por categoría</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-              {CATEGORIAS.map((x) => {
-                const I = ICONO[x.id]
-                const n = ofertasDe(x.id).length
-                return (
-                  <li key={x.id}>
-                    <a href={href('/marketplace', { categoria: x.id })} className="group flex items-center gap-3 rounded-xl border border-[#DCE3EA] bg-white p-3 transition-colors hover:border-tn/50">
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#EEF2F6] text-tn transition-colors group-hover:bg-tn group-hover:text-white"><I size={20} strokeWidth={1.8} aria-hidden /></span>
-                      <span className="min-w-0">
-                        <span className="block text-[15.5px] font-semibold text-ink">{x.nombre}</span>
-                        <span className="block text-[13px] text-muted">{n} {n === 1 ? 'oferta' : 'ofertas'}</span>
-                      </span>
-                    </a>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        )}
-
-        <p className="mt-12 border-t border-[#DCE3EA] pt-4 text-[13px] text-muted">{AVISO_CONVENIOS}</p>
+        {cuerpo}
       </main>
-
-      {abierta && OFERTAS.some((o) => o.id === abierta) && <Detalle o={OFERTAS.find((o) => o.id === abierta)} fav={s.eco.favoritos.includes(abierta)} onFav={fav} onClose={() => hacer(seleccionarOferta, null)} onAsistente={asistente} />}
+      <Pie />
       <ConsultaWhatsApp />
-      <AsistenteFlotante socio={SOCIO} oculto={!!abierta} />
+      <AsistenteFlotante socio={SOCIO} />
     </div>
   )
 }
