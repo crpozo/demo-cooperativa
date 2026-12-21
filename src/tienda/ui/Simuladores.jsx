@@ -78,7 +78,7 @@ export function SimCredito({ p, valores, onValores }) {
         {s ? (
           <Resultado>
             <p className="text-[14px] text-muted">{metodo === 'aleman' ? 'Primera cuota estimada' : 'Cuota mensual estimada'}</p>
-            <p className="titulo num mt-1 text-[40px] font-extrabold leading-none text-tn" data-cuota>
+            <p className="titulo num mt-1 text-[40px] font-semibold leading-none text-tn" data-cuota>
               {usd(s.cuota, 2)}
             </p>
             {metodo === 'aleman' && <p className="mt-1 text-[14px] text-muted">Última cuota: {usd(s.cuotaFinal, 2)}</p>}
@@ -159,7 +159,7 @@ export function SimAhorro({ p }) {
       </div>
       <Resultado>
         <p className="text-[14px] text-muted">Saldo final estimado</p>
-        <p className="titulo num mt-1 text-[40px] font-extrabold leading-none text-tn">{usd(s.saldoFinal, 2)}</p>
+        <p className="titulo num mt-1 text-[40px] font-semibold leading-none text-tn">{usd(s.saldoFinal, 2)}</p>
         <div className="mt-4">
           <Dato k="Total aportado" v={usd(s.aportado, 2)} />
           <Dato k="Interés estimado" v={usd(s.interes, 2)} />
@@ -201,7 +201,7 @@ export function SimInversion({ p = producto('inv-dpf') }) {
         {s ? (
           <>
             <p className="text-[14px] text-muted">Interés bruto estimado</p>
-            <p className="titulo num mt-1 text-[40px] font-extrabold leading-none text-tn">{usd(s.interes, 2)}</p>
+            <p className="titulo num mt-1 text-[40px] font-semibold leading-none text-tn">{usd(s.interes, 2)}</p>
             <div className="mt-4">
               <Dato k="Capital invertido" v={usd(monto, 2)} />
               <Dato k="Tasa referencial aplicable" v={`${pct(s.tasa)} anual`} />

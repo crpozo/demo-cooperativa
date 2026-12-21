@@ -29,7 +29,7 @@ function ContactoAsesor() {
     <section className="mt-14 rounded-2xl border border-[#DCE3EA] bg-white p-6 sm:p-8" aria-label="Contacta con un asesor" data-contacto-asesor>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-[28px] font-extrabold text-tn-deep">Contacta con un asesor</h2>
+          <h2 className="text-[28px] font-semibold text-tn-deep">Contacta con un asesor</h2>
           <p className="mt-1 max-w-[60ch] text-[16px] text-muted">¿No sabes qué producto elegir? Te ayudamos por el canal que prefieras.</p>
         </div>
         <p className="flex items-start gap-2 text-[14px] text-muted">
@@ -61,7 +61,7 @@ function FranjaMarketplace() {
     <section className="mt-14 grid gap-6 rounded-2xl bg-tn-deep p-6 text-white sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-center" aria-label="PoliMarket" data-franja-marketplace>
       <div>
         <p className="text-[14px] font-semibold text-ty">PoliMarket</p>
-        <h2 className="mt-1 text-[28px] font-extrabold leading-tight !text-white">Beneficios exclusivos para socios</h2>
+        <h2 className="mt-1 text-[28px] font-semibold leading-tight !text-white">Beneficios exclusivos para socios</h2>
         <p className="mt-2 max-w-[44ch] text-[16px] leading-relaxed text-white/80">Vehículos, tecnología, salud y más, con condiciones preferenciales de comercios aliados y financiamiento de tu Cooperativa.</p>
         <a href={href('/marketplace', { desde: 'portal' })} className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-ty px-5 text-[15.5px] font-bold text-tn-deep transition-colors hover:bg-[#ffc61a]">
           Explorar PoliMarket <ArrowRight size={16} aria-hidden />
@@ -176,7 +176,7 @@ export default function Catalogo({ control, categoriaRuta } = {}) {
         <div className="mx-auto grid max-w-[1440px] items-stretch gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:py-10">
           <div className="flex flex-col justify-center">
             <span className="h-1 w-12 bg-ty" aria-hidden />
-            <h1 className="mt-5 text-[40px] font-extrabold leading-[1.05] text-tn-deep sm:text-[52px]">¿Qué quieres hacer realidad?</h1>
+            <h1 className="mt-5 text-[40px] font-semibold leading-[1.05] text-tn-deep sm:text-[52px]">¿Qué quieres hacer realidad?</h1>
             <p className="mt-4 max-w-[46ch] text-[18px] leading-relaxed text-muted">Encuentra una alternativa para comprar tu vehículo, financiar tu vivienda, ahorrar o invertir.</p>
             <form
               role="search"
@@ -297,7 +297,7 @@ export default function Catalogo({ control, categoriaRuta } = {}) {
         <section ref={lista} className="scroll-mt-[120px] pt-14" aria-label="Catálogo completo">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-[28px] font-extrabold text-tn-deep">{filtrando ? 'Resultados' : 'Todo el catálogo'}</h2>
+              <h2 className="text-[28px] font-semibold text-tn-deep">{filtrando ? 'Resultados' : 'Todo el catálogo'}</h2>
               <p className="mt-1 text-[15.5px] text-muted" data-conteo>
                 {resultados.length} {resultados.length === 1 ? 'producto' : 'productos'}{filtrando ? ` de ${PRODUCTOS.length}` : ' y servicios de la Cooperativa'}
                 {q.trim() && <> para «{q.trim()}»</>}

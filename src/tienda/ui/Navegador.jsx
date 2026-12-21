@@ -145,7 +145,7 @@ function Solicitud({ form, params, esperando, onEnviar }) {
   return (
     <div className="mx-auto max-w-[1100px] px-8 pb-14 pt-8">
       <p className="text-[14px] font-semibold text-tn">Crédito vehicular</p>
-      <h1 className="mt-1 text-[34px] font-extrabold text-tn-deep">Solicitud de crédito</h1>
+      <h1 className="mt-1 text-[34px] font-semibold text-tn-deep">Solicitud de crédito</h1>
       <ol className="mt-4 flex gap-6 text-[14.5px] font-semibold">
         {['Datos del socio', 'Datos del crédito', 'Confirmación'].map((x, i) => (
           <li key={x} className={`flex items-center gap-2 ${i < 2 || esperando ? 'text-tn' : 'text-muted'}`}>
@@ -204,7 +204,7 @@ function Enviada({ params, comprobante }) {
   return (
     <div className="mx-auto max-w-[760px] px-8 pb-14 pt-10 text-center">
       <CircleCheck size={56} className="mx-auto text-[#0B6B3A]" aria-hidden />
-      <h1 className="mt-3 text-[32px] font-extrabold text-tn-deep">Solicitud registrada</h1>
+      <h1 className="mt-3 text-[32px] font-semibold text-tn-deep">Solicitud registrada</h1>
       <p className="mt-1 text-[17px] text-muted">Un asesor de la Cooperativa revisará la información y continuará con el socio.</p>
       <p className="num mt-5 inline-block rounded-lg bg-[#E7F6EC] px-5 py-2.5 text-[22px] font-bold text-[#0B6B3A]" data-ag="referencia">{r.ref}</p>
       <dl className="mx-auto mt-6 max-w-[520px] divide-y divide-[#E6EBF0] rounded-xl border border-[#DCE3EA] bg-white text-left text-[15px]">

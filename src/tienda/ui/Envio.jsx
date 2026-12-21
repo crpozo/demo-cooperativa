@@ -118,7 +118,7 @@ export default function Envio({ c }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <button type="button" onClick={cerrar} className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-tn hover:underline"><ArrowLeft size={15} aria-hidden /> Campañas</button>
-          <h1 className="mt-0.5 flex flex-wrap items-center gap-3 text-[24px] font-extrabold text-tn-deep">
+          <h1 className="mt-0.5 flex flex-wrap items-center gap-3 text-[24px] font-semibold text-tn-deep">
             {c.nombre}
             <Etiqueta tono={reloj >= 100 ? 'verde' : enPausa ? 'amarillo' : 'azul'}>{reloj >= 100 ? 'Envío completado' : enPausa ? 'En pausa' : 'Enviando'}</Etiqueta>
           </h1>
@@ -139,7 +139,7 @@ export default function Envio({ c }) {
         {cifras.map(([k, v], i) => (
           <div key={k} className={i >= 3 ? 'border-l-2 border-ty pl-3' : 'border-l-2 border-[#CBD5DF] pl-3'}>
             <dt className="text-[13px] text-muted">{k}</dt>
-            <dd className="titulo num text-[26px] font-extrabold leading-tight text-ink">{miles(v)}</dd>
+            <dd className="titulo num text-[26px] font-semibold leading-tight text-ink">{miles(v)}</dd>
           </div>
         ))}
       </dl>
@@ -152,13 +152,13 @@ export default function Envio({ c }) {
               <p className="text-[13px] font-semibold text-tn">{p.nombre}</p>
               <p className="titulo mt-0.5 text-[17px] font-bold leading-snug text-ink">{c.titular}</p>
               <p className="mt-2 text-[14px] text-muted">{nombreAudiencia(c.audiencia)}</p>
-              <p className="titulo num text-[22px] font-extrabold text-tn">{miles(r.audiencia)} <span className="text-[14px] font-semibold text-muted">socios</span></p>
+              <p className="titulo num text-[22px] font-semibold text-tn">{miles(r.audiencia)} <span className="text-[14px] font-semibold text-muted">socios</span></p>
             </div>
           </div>
           {(r.volCredito > 0 || r.volInversion > 0) && (
             <div className="rounded-xl border border-[#DCE3EA] bg-white p-4">
               <p className="text-[13px] text-muted">{r.volCredito > 0 ? 'Financiamiento de interés simulado' : 'Inversión de interés simulada'}</p>
-              <p className="titulo num text-[22px] font-extrabold text-ink">{usd(r.volCredito || r.volInversion)}</p>
+              <p className="titulo num text-[22px] font-semibold text-ink">{usd(r.volCredito || r.volInversion)}</p>
               <Nota className="mt-1">Suma de lo que los socios simularon. No son créditos aprobados, desembolsos ni ingresos.</Nota>
             </div>
           )}

@@ -61,7 +61,7 @@ export default function Producto({ p, onVolver, onAbrir, control }) {
                 {p.proveedor && <Etiqueta tono="amarillo">Servicio de {p.proveedor}</Etiqueta>}
                 {p.tipo === 'beneficio' && <Etiqueta>Beneficio, no producto comercial</Etiqueta>}
               </p>
-              <h1 className="mt-2 text-[36px] font-extrabold leading-[1.08] text-tn-deep sm:text-[44px]">{p.nombre}</h1>
+              <h1 className="mt-2 text-[36px] font-semibold leading-[1.08] text-tn-deep sm:text-[44px]">{p.nombre}</h1>
               <p className="mt-3 max-w-[60ch] text-[19px] leading-relaxed text-muted">{p.desc}</p>
             </div>
 
@@ -149,7 +149,7 @@ export default function Producto({ p, onVolver, onAbrir, control }) {
               {p.tasaTexto && (
                 <>
                   <p className="text-[14px] text-muted">Tasa de referencia</p>
-                  <p className="titulo num mt-0.5 text-[26px] font-extrabold leading-tight text-tn" data-ag="tasa">{p.tasaTexto}</p>
+                  <p className="titulo num mt-0.5 text-[26px] font-semibold leading-tight text-tn" data-ag="tasa">{p.tasaTexto}</p>
                 </>
               )}
               <div className={p.tasaTexto ? 'mt-4' : ''}>

@@ -203,7 +203,7 @@ export default function Oportunidades({ titulo = 'Oportunidades' }) {
     <div className="mx-auto max-w-[1720px] px-5 py-6 sm:px-8" data-oportunidades>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          {titulo && <h1 className="text-[30px] font-extrabold text-tn-deep">{titulo}</h1>}
+          {titulo && <h1 className="text-[30px] font-semibold text-tn-deep">{titulo}</h1>}
           <p className={`${titulo ? 'mt-1' : ''} text-[16px] text-muted`}><span className="num font-semibold text-ink">{todas.length.toLocaleString('es-EC')}</span> socios con actividad comercial (respuestas y bajas); <span className="num font-semibold text-ink">{todas.filter((o) => o.autorizado).length.toLocaleString('es-EC')}</span> autorizaron que un asesor les contacte.</p>
         </div>
         <Segmento opciones={VISTAS} valor={vista} onChange={(v) => ui({ crmVista: v })} />

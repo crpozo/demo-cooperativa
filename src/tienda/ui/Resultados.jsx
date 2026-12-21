@@ -86,7 +86,7 @@ export default function Resultados() {
     <div className="mx-auto max-w-[1600px] px-5 py-6 sm:px-8" data-resultados>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[30px] font-extrabold text-tn-deep">Resultados</h1>
+          <h1 className="text-[30px] font-semibold text-tn-deep">Resultados</h1>
           <p className="mt-1 text-[16px] text-muted">{lanzadas.length === 1 ? 'Una campaña simulada' : `${lanzadas.length} campañas simuladas`}. Cada cifra sale de lo que hicieron los socios ficticios; pulse una para ver los registros.</p>
         </div>
         <Btn icono={Download} onClick={() => descargarInforme(ind)} data-informe>Descargar informe ejecutivo</Btn>
@@ -96,7 +96,7 @@ export default function Resultados() {
         {kpis.map(([e, nombre, nota], i) => (
           <button key={e} type="button" onClick={() => setEvento(e)} data-kpi={e} className={`rounded-xl border bg-white p-4 text-left transition-colors hover:border-tn ${i === 4 ? 'border-ty border-2' : 'border-[#DCE3EA]'}`}>
             <span className="block text-[13.5px] text-muted">{nombre}</span>
-            <span className="titulo num mt-1 block text-[32px] font-extrabold leading-none text-tn-deep">{miles(t[e])}</span>
+            <span className="titulo num mt-1 block text-[32px] font-semibold leading-none text-tn-deep">{miles(t[e])}</span>
             <span className="mt-1.5 block text-[13px] text-muted">{nota}</span>
           </button>
         ))}
@@ -115,13 +115,13 @@ export default function Resultados() {
             <div className="border-l-4 border-tn pl-4">
               <p className="text-[14px] font-semibold text-ink">Financiamiento de interés</p>
               <p className="text-[13px] text-muted">Créditos simulados</p>
-              <p className="titulo num mt-1 text-[28px] font-extrabold text-tn-deep">{usd(t.volCredito)}</p>
+              <p className="titulo num mt-1 text-[28px] font-semibold text-tn-deep">{usd(t.volCredito)}</p>
               <p className="num text-[14px] text-muted">{usd(t.volCreditoAut)} con contacto autorizado</p>
             </div>
             <div className="border-l-4 border-ty pl-4">
               <p className="text-[14px] font-semibold text-ink">Inversión de interés</p>
               <p className="text-[13px] text-muted">Depósitos a plazo fijo simulados</p>
-              <p className="titulo num mt-1 text-[28px] font-extrabold text-tn-deep">{usd(t.volInversion)}</p>
+              <p className="titulo num mt-1 text-[28px] font-semibold text-tn-deep">{usd(t.volInversion)}</p>
               <p className="num text-[14px] text-muted">{usd(t.volInversionAut)} con contacto autorizado</p>
             </div>
           </div>

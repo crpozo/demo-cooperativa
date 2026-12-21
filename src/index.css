@@ -452,8 +452,9 @@
 .tienda h2,
 .tienda h3,
 .tienda .titulo {
-  font-family: Manrope, Inter, system-ui, sans-serif;
-  letter-spacing: -0.02em;
+  /* Una sola familia en el Portal y en PoliMarket: Inter, con el titular algo más apretado. */
+  font-family: Inter, system-ui, sans-serif;
+  letter-spacing: -0.025em;
 }
 .tienda :focus-visible {
   outline: 2px solid #073b63;

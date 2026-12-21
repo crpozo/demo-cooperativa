@@ -24,7 +24,7 @@ function Opcion({ activo, onClick, titulo, detalle, cifra, ...rest }) {
         <span className="block text-[16.5px] font-semibold text-ink">{titulo}</span>
         {detalle && <span className="block text-[14px] text-muted">{detalle}</span>}
       </span>
-      {cifra != null && <span className="titulo num shrink-0 text-[22px] font-extrabold text-tn">{miles(cifra)}</span>}
+      {cifra != null && <span className="titulo num shrink-0 text-[22px] font-semibold text-tn">{miles(cifra)}</span>}
     </button>
   )
 }
@@ -54,7 +54,7 @@ function Asistente() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <button type="button" onClick={cerrar} className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-tn hover:underline"><ArrowLeft size={15} aria-hidden /> Campañas</button>
-          <h1 className="mt-1 text-[26px] font-extrabold text-tn-deep">Crear campaña</h1>
+          <h1 className="mt-1 text-[26px] font-semibold text-tn-deep">Crear campaña</h1>
         </div>
         <ol className="flex flex-wrap items-center gap-1.5" aria-label="Pasos">
           {PASOS.map((t, i) => {
@@ -108,7 +108,7 @@ function Asistente() {
                 {[['Total de socios', base.total], ['Autorizaron promociones', base.autorizados], ['Pidieron la baja', base.bajas], ['Sin autorización', base.sinAutorizacion]].map(([k, v]) => (
                   <div key={k} className="rounded-xl bg-white px-4 py-3">
                     <p className="text-[13px] text-muted">{k}</p>
-                    <p className="titulo num text-[24px] font-extrabold text-ink">{miles(v)}</p>
+                    <p className="titulo num text-[24px] font-semibold text-ink">{miles(v)}</p>
                   </div>
                 ))}
               </div>
@@ -198,7 +198,7 @@ function Asistente() {
                 </div>
                 <div className="rounded-xl bg-white p-5">
                   <p className="text-[14px] font-semibold text-muted">Audiencia</p>
-                  <p className="titulo num mt-1 text-[26px] font-extrabold text-tn">{miles(destinatarios.length)}</p>
+                  <p className="titulo num mt-1 text-[26px] font-semibold text-tn">{miles(destinatarios.length)}</p>
                   <p className="text-[14.5px] text-ink">{nombreAudiencia(a.audiencia)}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Btn variante="linea" tam="sm" icono={UsersRound} onClick={() => poner({ paso: 2 })}>Cambiar audiencia</Btn>
@@ -266,7 +266,7 @@ export default function Campanas() {
     <div className="mx-auto max-w-[1440px] px-5 py-6 sm:px-8" data-campanas>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[30px] font-extrabold text-tn-deep">Campañas</h1>
+          <h1 className="text-[30px] font-semibold text-tn-deep">Campañas</h1>
           <p className="mt-1 max-w-[62ch] text-[16px] text-muted">Promocione un producto entre miles de socios por WhatsApp. Cada socio recibe un mensaje personal y conversa a su ritmo.</p>
         </div>
         <Btn variante="acento" tam="lg" icono={Megaphone} onClick={() => hacer(E.abrirAsistente)} data-crear-campana>Crear campaña</Btn>
@@ -288,7 +288,7 @@ export default function Campanas() {
                 {c.reloj > 0 && (
                   <dl className="flex gap-6">
                     {[['Leídos', r.leido], ['Respuestas', r.respondio], ['Oportunidades', r.oportunidades]].map(([k, v]) => (
-                      <div key={k}><dt className="text-[13px] text-muted">{k}</dt><dd className="titulo num text-[22px] font-extrabold text-tn">{miles(v)}</dd></div>
+                      <div key={k}><dt className="text-[13px] text-muted">{k}</dt><dd className="titulo num text-[22px] font-semibold text-tn">{miles(v)}</dd></div>
                     ))}
                   </dl>
                 )}

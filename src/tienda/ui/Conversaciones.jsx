@@ -248,7 +248,7 @@ export default function Conversaciones() {
     <div className="mx-auto max-w-[1440px] px-5 py-4 sm:px-8" data-conversaciones>
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-extrabold text-tn-deep">{conv ? `Conversación con ${nombreCompleto(conv.socio)}` : 'Conversaciones por WhatsApp'}</h1>
+          <h1 className="text-[22px] font-semibold text-tn-deep">{conv ? `Conversación con ${nombreCompleto(conv.socio)}` : 'Conversaciones por WhatsApp'}</h1>
           <p className="text-[14px] text-muted">Simulación guiada: el agente interpreta frases frecuentes en español. No es un servicio de IA en vivo ni WhatsApp real.</p>
         </div>
         {coop && <Segmento opciones={PERSPECTIVAS} valor={perspectiva} onChange={(v) => set((x) => ({ ...x, ui: { ...x.ui, perspectiva: v } }))} />}
