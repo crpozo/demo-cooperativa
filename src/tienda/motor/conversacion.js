@@ -128,6 +128,7 @@ export function interpretar(texto, ctx = {}) {
   else if (/(requisit|documentos|papeles|que necesito)/.test(t)) c.intento = 'requisitos'
   else if (/(compar|opciones|alternativas)/.test(t)) c.intento = 'comparar'
   else if (/(descargar|pdf|enviame la simulacion)/.test(t)) c.intento = 'descargar'
+  else if (/(un ejemplo|con un ejemplo|ejemplo)/.test(t)) c.intento = 'ejemplo'
   else if (/^(si|claro|de acuerdo|dale|ok|okay|autorizo|acepto|por favor|listo|bueno|me interesa)\b/.test(t)) c.intento = 'si'
   else if (/^no\b/.test(t)) c.intento = 'no'
   else if (/^(hola|buenos dias|buenas)/.test(t)) c.intento = 'saludo'
@@ -163,7 +164,7 @@ const BOTONES_SIM = [
   { id: 'modificar', texto: 'Modificar simulación' },
   { id: 'asesor', texto: 'Hablar con un asesor' },
   { id: 'requisitos', texto: 'Ver requisitos' },
-  { id: 'descargar', texto: 'Descargar simulación' },
+  { id: 'descargar', texto: 'Descargar simulación (PDF)' },
 ]
 const nombreCorto = (p) => p.nombre.toLowerCase()
 const meses = (n) => (n % 12 === 0 && n >= 60 ? `${n} meses (${n / 12} años)` : `${n} meses`)
@@ -294,7 +295,7 @@ export function avanzar(estado, entrada) {
     return e
   }
   if (c.intento === 'descargar' && e.sim) {
-    di('Aquí tienes tu simulación ilustrativa.', { tipo: 'doc', archivo: `Simulación · ${p.nombre}.pdf` })
+    di('Aquí tienes tu simulación ilustrativa en PDF.', { tipo: 'doc', archivo: `Simulación · ${p.nombre}.pdf`, botones: [{ id: 'asesor', texto: 'Hablar con un asesor' }, { id: 'otros', texto: 'Conocer otros productos' }] })
     accion('Agente de simulaciones', 'Preparó el documento de la simulación.')
     return e
   }
@@ -352,6 +353,17 @@ function flujoCredito(e, p, c, nombre, di, accion) {
   if (n.plazo != null) d.plazo = n.plazo
   const tasa = p.tasa ?? simularInversion({ monto: 5000, dias: 181 }).tasa + p.margenDpf
   const tope = p.activo === 'inmueble' ? 300 : 96
+  // «Calcular con un ejemplo»: muestra el cálculo completo con valores de referencia y sigue el flujo.
+  const ejemplo = c.intento === 'ejemplo'
+  if (ejemplo) {
+    const ej = p.activo === 'inmueble' ? { precio: 80000, entrada: 20000, plazo: 180 } : p.activo ? { precio: 20000, entrada: 5000, plazo: 60 } : { monto: 5000, plazo: 24 }
+    if (p.activo) {
+      d.precio = ej.precio
+      d.entrada = ej.entrada
+    } else d.monto = ej.monto
+    d.plazo = p.plazos.includes(ej.plazo) ? ej.plazo : Math.max(...p.plazos.filter((m) => m <= ej.plazo), Math.min(...p.plazos))
+    d.presupuesto = null
+  }
 
   let pre = ''
   if (!e.presentado) {
@@ -368,7 +380,7 @@ function flujoCredito(e, p, c, nombre, di, accion) {
   const financiado = p.activo ? (d.precio != null && d.entrada != null ? d.precio - d.entrada : null) : d.monto ?? null
   if (p.activo && d.precio == null) {
     e.pide = 'precio'
-    di(`Para calcular tu cuota necesito dos datos: ¿cuál es el precio aproximado del ${p.activo} y con cuánto cuentas de entrada?`)
+    di(`Para calcular tu cuota necesito dos datos: ¿cuál es el precio aproximado del ${p.activo} y con cuánto cuentas de entrada? Si prefieres, te muestro primero un ejemplo.`, { botones: [{ id: 'ejemplo', texto: 'Calcular la cuota con un ejemplo' }] })
     return e
   }
   if (p.activo && d.entrada == null) {
@@ -379,7 +391,7 @@ function flujoCredito(e, p, c, nombre, di, accion) {
   }
   if (!p.activo && d.monto == null) {
     e.pide = 'monto'
-    di('¿Qué monto necesitas financiar?')
+    di('¿Qué monto necesitas financiar? Si prefieres, te muestro primero un ejemplo.', { botones: [{ id: 'ejemplo', texto: 'Calcular la cuota con un ejemplo' }] })
     return e
   }
   if (!(financiado > 0)) {
@@ -448,6 +460,16 @@ function flujoCredito(e, p, c, nombre, di, accion) {
   const s = simularCredito({ monto: financiado, tasa, meses: d.plazo })
   e.sim = { tipo: 'credito', productoId: p.id, precio: d.precio ?? null, entrada: d.entrada ?? null, financiado, meses: d.plazo, tasa, cuota: s.cuota, interesTotal: s.interesTotal, totalPagar: s.totalPagar, presupuesto: d.presupuesto ?? null }
   const excede = d.presupuesto != null && s.cuota > d.presupuesto + 0.005
+  if (ejemplo) {
+    const base = p.activo ? `un ${p.activo} de ${usd(d.precio)} con ${usd(d.entrada)} de entrada` : `un crédito de ${usd(financiado)}`
+    di(`Te muestro un ejemplo, ${nombre}: ${base}, a ${d.plazo} meses. Si tu caso es distinto, escríbeme tus valores y lo recalculo.`, {
+      tipo: 'sim',
+      sim: e.sim,
+      botones: [{ id: 'modificar', texto: 'Calcular con mis datos' }, { id: 'comparar', texto: 'Comparar plazos' }, { id: 'solicitud', texto: 'Iniciar solicitud' }, { id: 'descargar', texto: 'Descargar simulación (PDF)' }],
+    })
+    accion('Agente de simulaciones', 'Mostró un ejemplo de cálculo de la cuota con valores de referencia.', { campos: [...campos, ['Plazo', `${d.plazo} meses`], ['Cuota estimada', usd(s.cuota, 2)]] })
+    return e
+  }
   di(intro ?? (excede ? `A ${d.plazo} meses la cuota estimada es de ${usd(s.cuota, 2)}, por encima de los ${usd(d.presupuesto)} que mencionaste.` : `Listo, ${nombre}. Esta es tu simulación ilustrativa a ${d.plazo} meses:`), { tipo: 'sim', sim: e.sim, botones: BOTONES_SIM })
   accion('Agente de simulaciones', 'Preparó una simulación personalizada.', { campos: [...campos, ['Plazo', `${d.plazo} meses`], ['Cuota estimada', usd(s.cuota, 2)]] })
   return e
@@ -483,13 +505,14 @@ function flujoAhorro(e, p, c, nombre, di, accion) {
     return e
   }
   e.pide = 'aporte'
+  const primera = !(e.sim?.tipo === 'ahorro' && e.sim.productoId === p.id)
   const mesesPlan = p.plazo ?? d.plazo ?? 12
   const s = simularAhorro({ inicial: p.apertura ?? 0, aporte: d.aporte, meses: mesesPlan, tasa: p.tablaVista ? tasaVista : p.tasa })
   e.sim = { tipo: 'ahorro', productoId: p.id, inicial: p.apertura ?? 0, aporte: d.aporte, meses: mesesPlan, tasa: p.tablaVista ? null : p.tasa, aportado: s.aportado, interes: s.interes, saldoFinal: s.saldoFinal }
   di(`Aportando ${usd(d.aporte, Number.isInteger(d.aporte) ? 0 : 2)} al mes durante ${mesesPlan} meses${p.plazo ? '' : ' (plazo ilustrativo)'} reunirías aproximadamente ${usd(s.saldoFinal, 2)}.`, {
     tipo: 'sim',
     sim: e.sim,
-    botones: [...botonesAporte.filter((b) => b.id !== `aporte:${d.aporte}`).slice(0, 2), { id: 'asesor', texto: 'Hablar con un asesor' }, { id: 'descargar', texto: 'Descargar simulación' }],
+    botones: [...(primera ? botonesAporte.filter((b) => b.id !== `aporte:${d.aporte}`).slice(0, 2) : []), { id: 'descargar', texto: 'Descargar simulación (PDF)' }, { id: 'asesor', texto: 'Hablar con un asesor' }, ...(primera ? [] : [{ id: 'otros', texto: 'Conocer otros productos' }])],
   })
   accion('Agente de simulaciones', 'Calculó el saldo estimado del plan de ahorro.', { campos: [['Aporte mensual', usd(d.aporte, 2)], ['Plazo', `${mesesPlan} meses`], ['Saldo estimado', usd(s.saldoFinal, 2)]] })
   ofrecerCruzada(e, p, di)
@@ -518,6 +541,20 @@ function flujoInversion(e, p, c, nombre, di, accion) {
     accion('Agente comercial', 'Registró el monto a invertir.', { campos: [['Monto a invertir', usd(d.monto)]] })
     return e
   }
+  if (c.intento === 'comparar') {
+    // Una sola comparación de los plazos publicados: no vuelve a ofrecer los mismos botones.
+    e.pide = null
+    const filas = DPF.plazos.filter((x) => [91, 181, 361].includes(x) || x === d.dias).map((x) => ({ x, s: simularInversion({ monto: d.monto, dias: x }) })).filter((f) => f.s)
+    di(`Así rinden ${usd(d.monto)} según el plazo:`, {
+      tipo: 'comparacion',
+      columnas: ['Tasa', 'Interés'],
+      filas: filas.map((f) => ({ etiqueta: `${f.x} días`, texto1: pct(f.s.tasa), texto2: usd(f.s.interes, 2) })),
+      nota: 'Tasas referenciales del tarifario vigente. Interés bruto, antes de impuestos.',
+      botones: [{ id: 'asesor', texto: 'Hablar con un asesor' }, { id: 'descargar', texto: 'Descargar simulación (PDF)' }, { id: 'otros', texto: 'Conocer otros productos' }],
+    })
+    accion('Agente de simulaciones', 'Comparó los plazos publicados del depósito a plazo fijo.')
+    return e
+  }
   const s = simularInversion(d)
   if (!s) {
     const cual = d.monto < DPF.minimo ? 'monto' : 'dias'
@@ -528,13 +565,14 @@ function flujoInversion(e, p, c, nombre, di, accion) {
     return e
   }
   e.pide = 'dias'
+  const primera = !(e.sim?.tipo === 'inversion')
   e.sim = { tipo: 'inversion', productoId: p.id, monto: d.monto, dias: d.dias, tasa: s.tasa, interes: s.interes, total: s.total }
   const umbral = DPF.plazos.find((x) => x > d.dias && x - d.dias <= 5)
   const mejora = umbral && simularInversion({ monto: d.monto, dias: umbral })
   di(`Con ${usd(d.monto)} a ${d.dias} días, la tasa referencial es del ${pct(s.tasa)} anual y el interés estimado es de ${usd(s.interes, 2)}.${mejora ? ` Un dato útil: desde ${umbral} días la tasa referencial sube a ${pct(mejora.tasa)}.` : ''}`, {
     tipo: 'sim',
     sim: e.sim,
-    botones: [...botonesDias.filter((b) => b.id !== `dias:${d.dias}`), { id: 'asesor', texto: 'Hablar con un asesor' }, { id: 'descargar', texto: 'Descargar simulación' }],
+    botones: [...(primera ? [{ id: 'comparar', texto: 'Comparar plazos' }] : []), { id: 'descargar', texto: 'Descargar simulación (PDF)' }, { id: 'asesor', texto: 'Hablar con un asesor' }, ...(primera ? [] : [{ id: 'otros', texto: 'Conocer otros productos' }])],
   })
   accion('Agente de simulaciones', 'Buscó la tasa en la matriz de plazo fijo y calculó el interés estimado.', { campos: [['Monto a invertir', usd(d.monto)], ['Plazo', `${d.dias} días`], ['Tasa referencial', pct(s.tasa)], ['Interés estimado', usd(s.interes, 2)]] })
   return e

@@ -27,7 +27,7 @@ export function AgentProvider({ children }) {
   // Resultado de una acción: { demo, target, k } resalta un momento lo que cambió.
   const [resultado, setResultado] = useState(null)
   const [perms, setPerms] = useState({ forms: true, tables: true, auto: false })
-  const [guiado, setGuiado] = useState(true) // se detiene al terminar cada paso hasta que el presentador continúa
+  const [guiado, setGuiado] = useState(false) // avanza solo; se detiene únicamente cuando una persona debe decidir
 
   const report = useCallback((id, patch) => setStates((s) => ({ ...s, [id]: { ...s[id], ...patch } })), [])
   const toggle = useCallback((id) => setPerms((p) => ({ ...p, [id]: !p[id] })), [])

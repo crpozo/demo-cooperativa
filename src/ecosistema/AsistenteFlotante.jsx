@@ -60,7 +60,10 @@ export function ConsultaWhatsApp() {
         {botones.length > 0 && (
           <div className="tn-entra grid max-w-[88%] gap-1 pt-0.5" data-respuestas>
             {botones.map((b) => (
-              <button key={b.id + b.texto} type="button" onClick={() => hacer(E.enviar, id, { boton: b.id, texto: b.texto })} className="rounded-lg bg-white px-3 py-2 text-center text-[13.5px] font-semibold text-[#027EB5] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] transition-colors hover:bg-[#F0F7FA]" data-respuesta={b.id}>
+              <button key={b.id + b.texto} type="button" onClick={() => {
+                if (b.id === 'descargar' && conv.sim) descargarSimulacion(conv.sim)
+                hacer(E.enviar, id, { boton: b.id, texto: b.texto })
+              }} className="rounded-lg bg-white px-3 py-2 text-center text-[13.5px] font-semibold text-[#027EB5] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] transition-colors hover:bg-[#F0F7FA]" data-respuesta={b.id}>
                 {b.texto}
               </button>
             ))}

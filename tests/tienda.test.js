@@ -277,7 +277,7 @@ test('demostración principal: Andrés Torres, de la campaña a la oportunidad',
   assert.equal(c.sim.meses, 60)
   cerca(c.sim.cuota, 329.89)
   assert.match(ultimo(c).texto, /60 meses: cuota estimada de \$329,89.*48 meses.*\$391,34/)
-  assert.deepEqual(ultimo(c).botones.map((b) => b.texto), ['Iniciar solicitud', 'Modificar simulación', 'Hablar con un asesor', 'Ver requisitos', 'Descargar simulación'])
+  assert.deepEqual(ultimo(c).botones.map((b) => b.texto), ['Iniciar solicitud', 'Modificar simulación', 'Hablar con un asesor', 'Ver requisitos', 'Descargar simulación (PDF)'])
 
   // Sin autorización no hay oportunidad.
   s = E.enviar(s, id, GUION_ANDRES[3])

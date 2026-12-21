@@ -79,16 +79,16 @@ export function Burbuja({ m, onDoc, compacto, tam }) {
               <thead>
                 <tr className="bg-tn text-[11.5px] text-white">
                   <th className="px-2.5 py-1.5 text-left font-semibold">Plazo</th>
-                  <th className="px-2.5 py-1.5 font-semibold">Cuota</th>
-                  {!m.soloCuota && <th className="px-2.5 py-1.5 font-semibold">Interés total</th>}
+                  <th className="px-2.5 py-1.5 font-semibold">{m.columnas?.[0] ?? 'Cuota'}</th>
+                  {!m.soloCuota && <th className="px-2.5 py-1.5 font-semibold">{m.columnas?.[1] ?? 'Interés total'}</th>}
                 </tr>
               </thead>
               <tbody>
                 {m.filas.map((f) => (
                   <tr key={f.etiqueta} className="border-t border-[#E6EBF0]">
                     <td className="px-2.5 py-1.5 text-left">{f.etiqueta}</td>
-                    <td className="px-2.5 py-1.5 text-[13.5px] font-bold text-tn">{usd(f.cuota, 2)}</td>
-                    {!m.soloCuota && <td className="px-2.5 py-1.5">{usd(f.interes, 2)}</td>}
+                    <td className="px-2.5 py-1.5 text-[13.5px] font-bold text-tn">{f.texto1 ?? usd(f.cuota, 2)}</td>
+                    {!m.soloCuota && <td className="px-2.5 py-1.5">{f.texto2 ?? usd(f.interes, 2)}</td>}
                   </tr>
                 ))}
               </tbody>

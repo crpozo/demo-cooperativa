@@ -16,7 +16,7 @@ export const NAV_INICIAL = { pagina: 'vacia', q: '', sim: { precio: 0, entrada: 
 
 const ESPERA = 'El agente espera la respuesta de Andrés.'
 const BOTONES = {
-  campana: [{ id: 'interes', texto: 'Me interesa' }, { id: 'otros', texto: 'Conocer otros productos' }, { id: 'baja', texto: 'No recibir promociones' }],
+  campana: [{ id: 'interes', texto: 'Calcular mi cuota' }, { id: 'otros', texto: 'Conocer otros productos' }, { id: 'baja', texto: 'No recibir promociones' }],
   comparar: [{ id: 'si', texto: 'Sí, por favor' }],
   decidir: [{ id: 'continuar', texto: 'Sí, continuar' }, { id: 'entrada', texto: 'Cambiar la entrada' }, { id: 'plazo', texto: 'Cambiar el plazo' }, { id: 'asesor', texto: 'Hablar con un asesor' }],
   confirmar: [{ id: 'confirmar', texto: 'Confirmar solicitud' }, { id: 'modificar', texto: 'Modificar datos' }, { id: 'cancelar', texto: 'Cancelar' }],
@@ -252,11 +252,14 @@ function rutas(d, e) {
 
   switch (pt) {
     case 'campana':
-      if (b === 'interes' || ['si', 'continuar', 'saludo'].includes(i)) return [di({ texto: '¡Claro, Andrés! Con gusto te ayudo.\n\nCuéntame cuánto cuesta el vehículo y con cuánto cuentas de entrada.' }), punto('datos')]
+      // «Calcular mi cuota»: el agente muestra el cálculo con un ejemplo y sigue solo, sin pedir datos primero.
+      if (b === 'interes') return [di({ texto: `¡Claro, Andrés! Te muestro un ejemplo con un vehículo de ${usd(p.precio)} y ${usd(p.entrada)} de entrada. Si tu caso es distinto, escríbeme los valores y lo recalculo.` }), ...calcularEnTienda(p, true)]
+      if (['si', 'continuar', 'saludo'].includes(i)) return [di({ texto: '¡Claro, Andrés! Con gusto te ayudo.\n\nCuéntame cuánto cuesta el vehículo y con cuánto cuentas de entrada.', botones: [{ id: 'interes', texto: 'Calcular con un ejemplo' }] }), punto('datos')]
       if (b === 'asesor' || i === 'asesor') return [di({ texto: 'Con gusto. Para que el asesor te atienda mejor, cuéntame cuánto cuesta el vehículo y con cuánto cuentas de entrada.' }), punto('datos')]
       if (i === 'no' || i === 'desinteres') return [di({ texto: 'De acuerdo, Andrés. Gracias por tu tiempo. Si más adelante quieres simular tu cuota, aquí estaremos.', botones: [{ id: 'interes', texto: 'Retomar' }] }), punto('campana')]
       break
     case 'datos':
+      if (b === 'interes') return [di({ texto: `Te muestro un ejemplo con un vehículo de ${usd(p.precio)} y ${usd(p.entrada)} de entrada.` }), ...calcularEnTienda(p, true)]
       return [di({ texto: 'Para calcular tu cuota necesito dos datos: el valor aproximado del vehículo y tu entrada. Por ejemplo: «un carro de $20.000 con $5.000 de entrada».' }), punto('datos')]
     case 'comparar':
       if (b === 'si' || ['si', 'continuar'].includes(i)) return compararEnTienda(p)
