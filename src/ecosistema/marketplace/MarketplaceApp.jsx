@@ -34,7 +34,7 @@ export function LogoAliado({ a, alto = 'h-7' }) {
 function Marca() {
   return (
     <a href={href('/marketplace')} className="flex shrink-0 items-center gap-2" aria-label="PoliMarket · inicio">
-      <span className="grid h-9 w-9 place-items-center rounded-md bg-tn-deep text-ty" aria-hidden>
+      <span className="grid h-9 w-9 place-items-center rounded-md bg-tn-deep text-white" aria-hidden>
         <BadgePercent size={21} strokeWidth={2.3} />
       </span>
       <span className="font-manrope text-[28px] font-extrabold leading-none tracking-[-0.04em] text-tn-deep">
@@ -57,50 +57,12 @@ function Buscador({ q, setQ, className = '' }) {
   )
 }
 
-const AVISOS = [
-  ['Ofertas de diciembre: ahorra hasta $2.200 en tu vehículo.', { categoria: 'vehiculos' }, 'Ver ofertas'],
-  ['Nuevo: cotiza el seguro de tu auto en un minuto.', { categoria: 'seguros', cotizar: 'vehiculo' }, 'Cotizar'],
-  ['Planes Tigo para socios desde $19,90 al mes.', { categoria: 'telefonia' }, 'Ver planes'],
-]
-
-function BarraAvisos() {
-  const [i, setI] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => setI((x) => (x + 1) % AVISOS.length), 7000)
-    return () => clearInterval(t)
-  }, [])
-  const [texto, destino, accion] = AVISOS[i]
-  const mover = (d) => setI((x) => (x + d + AVISOS.length) % AVISOS.length)
-  return (
-    <div className="flex h-11 items-center justify-between gap-2 bg-[#FFE38A] px-3 text-[15px] text-ink sm:px-[12%]" data-mk-avisos>
-      <button type="button" onClick={() => mover(-1)} aria-label="Aviso anterior" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-black/5"><ChevronLeft size={18} aria-hidden /></button>
-      <p className="min-w-0 truncate text-center">
-        {texto}{' '}
-        <a href={href('/marketplace', destino)} className="font-semibold underline underline-offset-2">{accion}</a>
-      </p>
-      <button type="button" onClick={() => mover(1)} aria-label="Aviso siguiente" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-black/5"><ChevronRight size={18} aria-hidden /></button>
-    </div>
-  )
-}
-
 function Cabecera({ categoria, favoritos, qInicial, onAyuda, ofertas }) {
   const [q, setQ] = useState(qInicial ?? '')
   useEffect(() => setQ(qInicial ?? ''), [qInicial])
   const link = (on) => `flex shrink-0 items-center gap-1.5 border-b-2 px-3 text-[15.5px] transition-colors ${on ? 'border-ink text-ink' : 'border-transparent text-ink hover:border-ink/30'}`
   return (
     <header className="sticky top-0 z-40 bg-white" data-mk-cabecera>
-      <BarraAvisos />
-      <div className="mx-auto hidden h-9 max-w-[1440px] items-center justify-between px-8 text-[14px] font-medium text-ink lg:flex">
-        <span className="flex items-center gap-6">
-          <a href={href('/marketplace', { seccion: 'promesa' })} className="inline-flex items-center gap-1.5 hover:underline"><ShieldCheck size={16} aria-hidden /> La promesa PoliMarket</a>
-          <a href={href('/portal')} className="hover:underline">Portal financiero</a>
-          <a href={href('/marketplace', { seccion: 'marcas' })} className="hover:underline">Marcas aliadas</a>
-        </span>
-        <span className="flex items-center gap-5">
-          <span className="inline-flex items-center gap-1.5"><MapPin size={15} aria-hidden /> Matriz Quito</span>
-          <IndicadorDemo />
-        </span>
-      </div>
       <div className="mx-auto flex h-[72px] max-w-[1440px] items-center gap-3 px-3 sm:gap-6 sm:px-8">
         <span className="flex shrink-0 items-center gap-2 sm:gap-3">
           <AppSwitcher />
@@ -108,6 +70,7 @@ function Cabecera({ categoria, favoritos, qInicial, onAyuda, ofertas }) {
         </span>
         <Buscador q={q} setQ={setQ} className="hidden flex-1 md:flex" />
         <span className="ml-auto md:ml-0" />
+        <IndicadorDemo className="hidden xl:inline-flex" />
         <button type="button" onClick={onAyuda} className="hidden text-[16.5px] font-medium text-ink hover:underline lg:block">¿Necesitas ayuda?</button>
         <a href={href('/portal')} className="hidden text-[16.5px] font-medium text-ink hover:underline xl:block">Financiar</a>
         <span className="relative grid h-10 w-10 place-items-center" title="Guardados en esta demostración">
@@ -143,7 +106,7 @@ function Cabecera({ categoria, favoritos, qInicial, onAyuda, ofertas }) {
 /* ───────── Piezas comunes ───────── */
 
 /** Fondo pastel por categoría: los colores de la Cooperativa, suavizados. */
-const PASTEL = { vehiculos: '#E8F0F8', seguros: '#EAF4EE', telefonia: '#FFF5D6', educacion: '#F1EDF8', viajes: '#E6F3F4', joyeria: '#FBEDEA', tecnologia: '#EEF1F5', salud: '#EAF4EE', hogar: '#FAF1E4' }
+const PASTEL = { vehiculos: '#E8F0F8', seguros: '#EEF3F9', telefonia: '#E3ECF6', educacion: '#F1F5FA', viajes: '#EAF1F8', joyeria: '#EEF3F9', tecnologia: '#EEF1F5', salud: '#EEF3F9', hogar: '#F1F5FA' }
 
 /** Versiones ilustrativas de cada vehículo: como elegir el estado o la capacidad en una tienda en línea. */
 export const VERSIONES = [
@@ -180,7 +143,7 @@ function Tarjeta({ o, fav, onFav, etiqueta = 'Convenio para socios', borde = tru
         <Foto img={o.img} alt={o.nombre} className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
       </a>
       <a href={href('/marketplace', { oferta: o.id })} className="flex flex-1 flex-col pt-4">
-        <span className="inline-flex w-fit items-center gap-1.5 bg-[#BFF0D4] px-2.5 py-1 text-[14px] font-medium text-[#0A5A33]"><Zap size={14} className="fill-current" aria-hidden /> Precio de socio</span>
+        <span className="inline-flex w-fit items-center gap-1.5 bg-[#E3ECF6] px-2.5 py-1 text-[14px] font-medium text-tn-deep"><Zap size={14} className="fill-current" aria-hidden /> Precio de socio</span>
         <h3 className="mt-2.5 text-[18px] font-medium leading-snug text-ink group-hover:underline">{titulo || `${marca} ${resto.join(' ')}`}</h3>
         <p className="mt-0.5 line-clamp-2 text-[15px] leading-snug text-muted">{ficha || `${a.nombre} · ${o.condicion}`}</p>
         <span className="flex-1" />
@@ -373,7 +336,7 @@ function CotizadorSeguro({ valorInicial = 25000, marcaInicial = 'kia', onSolicit
                   <div>
                     <p className="flex items-center gap-2 text-[16px] font-bold text-ink">
                       {x.nombre}
-                      {i === 0 && <span className="rounded-md bg-ty px-1.5 py-0.5 text-[11.5px] font-bold text-tn-deep">Mejor precio</span>}
+                      {i === 0 && <span className="rounded-md bg-tn-deep px-1.5 py-0.5 text-[11.5px] font-bold text-white">Mejor precio</span>}
                     </p>
                     <p className="mt-0.5 text-[13.5px] text-muted">Deducible: {x.deducible} · {x.extra}</p>
                   </div>
@@ -400,9 +363,9 @@ function CotizadorSeguro({ valorInicial = 25000, marcaInicial = 'kia', onSolicit
 /* ───────── Portada ───────── */
 
 const SLIDES = [
-  { id: 'vehiculos', fondo: '#FFE38A', titulo: 'Tu próximo auto, a precio de socio.', texto: 'Hasta $2.200 de ahorro en 8 marcas y crédito vehicular de tu Cooperativa.', img: 'mk/toyota-corolla-cross.jpg', accion: 'Ver vehículos', destino: { categoria: 'vehiculos' } },
-  { id: 'seguro', fondo: '#CDE8D6', titulo: 'Asegura tu auto, paga menos.', texto: 'Compara dos aseguradoras aliadas con descuento de socio en un minuto.', img: 'auto-seguro', accion: 'Cotizar ahora', destino: { categoria: 'seguros', cotizar: 'vehiculo' } },
-  { id: 'tigo', fondo: '#D6E4F5', titulo: 'Conectados, por menos.', texto: 'Planes Tigo para socios desde $19,90 al mes.', img: 'celular', accion: 'Ver planes', destino: { categoria: 'telefonia' } },
+  { id: 'vehiculos', fondo: '#E8F0F8', titulo: 'Tu próximo auto, a precio de socio.', texto: 'Hasta $2.200 de ahorro en 8 marcas y crédito vehicular de tu Cooperativa.', img: 'mk/toyota-corolla-cross.jpg', accion: 'Ver vehículos', destino: { categoria: 'vehiculos' } },
+  { id: 'seguro', fondo: '#EEF3F9', titulo: 'Asegura tu auto, paga menos.', texto: 'Compara dos aseguradoras aliadas con descuento de socio en un minuto.', img: 'auto-seguro', accion: 'Cotizar ahora', destino: { categoria: 'seguros', cotizar: 'vehiculo' } },
+  { id: 'tigo', fondo: '#E3ECF6', titulo: 'Conectados, por menos.', texto: 'Planes Tigo para socios desde $19,90 al mes.', img: 'celular', accion: 'Ver planes', destino: { categoria: 'telefonia' } },
 ]
 
 /** Portada a todo el ancho, con titular grande y un solo botón, como la de las tiendas de referencia. */
@@ -770,7 +733,7 @@ function PaginaOferta({ o, fav, onFav, favs, onAsistente, onContacto, onSolicita
               <span className="num text-[36px] font-extrabold leading-none text-tn-deep" data-precio-socio>{precio(socio, o.mensual)}</span>
               <span className="num text-[16px] text-muted line-through">{precio(comercial, o.mensual)}</span>
             </div>
-            <p className="num mt-2 inline-flex rounded-md bg-ty px-2 py-0.5 text-[14px] font-bold text-tn-deep">Ahorras {precio(ahorro(o), o.mensual)} con el convenio</p>
+            <p className="num mt-2 inline-flex rounded-md bg-[#E3ECF6] px-2 py-0.5 text-[14px] font-bold text-tn-deep">Ahorras {precio(ahorro(o), o.mensual)} con el convenio</p>
             {cuota && (
               <div className="mt-5 rounded-xl bg-[#F4F6F9] p-4" data-cuota-referencial>
                 <p className="text-[13.5px] text-muted">Con {credito.nombre.toLowerCase()} ({credito.tasa.toLocaleString('es-EC')} % referencial)</p>
@@ -873,7 +836,7 @@ function Pie() {
     <footer className="mt-16 bg-tn-deep text-white">
       <div className={`${ANCHO} grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4`}>
         <div>
-          <p className="font-manrope text-[20px] font-extrabold">Poli<span className="text-ty">Market</span></p>
+          <p className="font-manrope text-[20px] font-extrabold">Poli<span className="text-white/70">Market</span></p>
           <p className="mt-2 text-[14px] text-white/70">Convenios de la Cooperativa de Ahorro y Crédito Politécnica con marcas aliadas, exclusivos para socios.</p>
         </div>
         <div>
