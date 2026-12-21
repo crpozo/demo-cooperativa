@@ -9,6 +9,7 @@ import { Btn, Etiqueta, Foto, Nota } from './base.jsx'
 import Producto from './Producto.jsx'
 import { CATEGORIAS as CATEGORIAS_MK } from '../../ecosistema/datos/marketplace.js'
 import EnlaceMarketplace from './EnlaceMarketplace.jsx'
+import { Isotipo } from './Telefono.jsx'
 import { href } from '../../ecosistema/rutas.js'
 
 /**
@@ -86,12 +87,12 @@ function Tarjeta({ p, onAbrir, coop, onCampana }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-[#DCE3EA] bg-white transition-colors hover:border-tn/60" data-producto={p.id}>
       <button type="button" onClick={() => onAbrir(p.id)} className="block text-left" aria-label={`Ver ${p.nombre}`} data-ag-abrir>
-        <Foto img={p.img} alt={p.nombre} className="aspect-[3/2] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+        <Foto img={p.img} alt={p.nombre} className="aspect-[2/1] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
       </button>
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4">
         <p className="text-[13px] font-semibold text-tn">{p.familia ?? (p.proveedor ? `Con ${p.proveedor}` : categoria(p.categoria).singular)}</p>
-        <h3 className="mt-1 text-[19px] font-bold leading-tight text-ink">{p.nombre}</h3>
-        <p className="mt-1.5 flex-1 text-[15px] leading-snug text-muted">{p.desc}</p>
+        <h3 className="mt-1 text-[17px] font-bold leading-tight text-ink">{p.nombre}</h3>
+        <p className="mt-1 line-clamp-2 flex-1 text-[14.5px] leading-snug text-muted">{p.desc}</p>
         {p.tasaTexto && <p className="num mt-3 text-[14.5px] font-semibold text-ink">{p.tasaTexto}</p>}
         <div className="mt-4 flex items-center justify-between gap-2">
           <button type="button" onClick={() => onAbrir(p.id)} className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-tn hover:underline">
@@ -108,8 +109,17 @@ function Tarjeta({ p, onAbrir, coop, onCampana }) {
   )
 }
 
+const LOGOS = { Tigo: 'marcas/tigo.png' }
+const BASE_URL = import.meta.env.BASE_URL
+/** Marca del beneficio: el logo del aliado o, si es propio, el de la Cooperativa. */
+const MarcaFila = ({ p }) => (
+  <span className="grid h-11 w-14 shrink-0 place-items-center rounded-lg border border-[#E6EBF0] bg-white p-1.5" aria-hidden>
+    {LOGOS[p.proveedor] ? <img src={`${BASE_URL}tienda/${LOGOS[p.proveedor]}`} alt="" className="max-h-full max-w-full object-contain" /> : <Isotipo lado={30} />}
+  </span>
+)
 const Fila = ({ p, onAbrir }) => (
   <button type="button" onClick={() => onAbrir(p.id)} data-producto={p.id} className="group flex w-full min-w-0 items-center gap-4 border-b border-[#E6EBF0] px-1 py-3.5 text-left last:border-0 hover:bg-white">
+    {p.categoria === 'beneficios' && <MarcaFila p={p} />}
     <span className="min-w-0 flex-1">
       <span className="block text-[16px] font-semibold text-ink group-hover:text-tn">{p.nombre}</span>
       <span className="block truncate text-[14.5px] text-muted">{p.desc}</span>
@@ -201,7 +211,7 @@ export default function Catalogo({ control, categoriaRuta } = {}) {
               ))}
             </p>
           </div>
-          <button type="button" onClick={() => abrir(principal.id)} className="group relative block min-h-[300px] overflow-hidden rounded-2xl text-left lg:min-h-[400px]" aria-label={`Ver ${principal.nombre}`}>
+          <button type="button" onClick={() => abrir(principal.id)} className="group relative block min-h-[220px] overflow-hidden rounded-2xl text-left lg:min-h-[290px]" aria-label={`Ver ${principal.nombre}`}>
             <Foto img={principal.img} alt="Vehículo en una avenida de Quito" grande prioridad className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.03]" />
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-tn-deep/95 via-tn-deep/60 to-transparent p-6 pt-24 text-white">
               <span className="text-[14px] font-semibold text-ty">Destacado · {principal.nombre}</span>
@@ -267,7 +277,7 @@ export default function Catalogo({ control, categoriaRuta } = {}) {
             <section className="pt-10" aria-label="Productos destacados">
               <div className="grid gap-5 md:grid-cols-3">
                 {otros.map((p) => (
-                  <button key={p.id} type="button" onClick={() => abrir(p.id)} className="group relative block h-[240px] overflow-hidden rounded-2xl text-left" data-destacado={p.id}>
+                  <button key={p.id} type="button" onClick={() => abrir(p.id)} className="group relative block h-[160px] overflow-hidden rounded-2xl text-left" data-destacado={p.id}>
                     <Foto img={p.img} alt={p.nombre} grande className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" />
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-tn-deep/95 via-tn-deep/55 to-transparent p-5 pt-16 text-white">
                       <span className="titulo block text-[22px] font-bold leading-tight">{p.id === 'aho-escolar' ? 'Ahorro programado' : p.nombre}</span>
@@ -318,7 +328,7 @@ export default function Catalogo({ control, categoriaRuta } = {}) {
                 {c.id === 'beneficios' && !control && <EnlaceMarketplace texto="Explorar todos los beneficios para socios" className="mt-2" />}
                 {c.id === 'digitales' && <Nota className="mt-1">Canales de la Cooperativa. En esta demostración son informativos: no se ejecuta ninguna transacción.</Nota>}
                 {CON_FOTO.has(c.id) ? (
-                  <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {principales.map((p) => <Tarjeta key={p.id} p={p} onAbrir={abrir} coop={coop} onCampana={campana} />)}
                   </div>
                 ) : (

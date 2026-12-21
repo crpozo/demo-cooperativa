@@ -45,7 +45,7 @@ export function SimCredito({ p, valores, onValores }) {
       <div className="space-y-5">
         {p.activo ? (
           <>
-            <Campo id="sim-precio" etiqueta={`Precio del ${p.activo}`} valor={precio} onChange={setPrecio} min={0} max={p.activo === 'inmueble' ? 250000 : 60000} paso={500} />
+            <Campo id="sim-precio" etiqueta={`Precio del ${p.activo}`} valor={precio} onChange={setPrecio} min={0} max={p.activo === 'inmueble' ? 250000 : 90000} paso={500} />
             <Campo id="sim-entrada" etiqueta="Entrada" valor={entrada} onChange={setEntrada} min={0} max={Math.max(0, precio)} paso={500} />
           </>
         ) : (

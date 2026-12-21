@@ -120,7 +120,25 @@ export function Dialogo({ titulo, onClose, children, pie, ancho = 'max-w-[520px]
 }
 
 /** Campo numérico con deslizador: el valor se puede escribir o arrastrar. */
+/**
+ * Número con deslizador. Mientras se escribe, el texto es libre y solo se aplica cuando el valor es
+ * válido (entre min y max), así el resultado no parpadea ni calcula con cifras a medio escribir.
+ * Al salir del campo se ajusta al rango permitido.
+ */
 export function Campo({ etiqueta, valor, onChange, min = 0, max, paso = 1, prefijo = '$', sufijo, id }) {
+  const [texto, setTexto] = useState(null) // null: muestra el valor recibido
+  const limitar = (n) => Math.min(max ?? Infinity, Math.max(min, n))
+  const escribir = (t) => {
+    setTexto(t)
+    const n = Number(t.replace(',', '.'))
+    if (t.trim() !== '' && Number.isFinite(n) && n >= min && (max == null || n <= max)) onChange(n)
+  }
+  const salir = () => {
+    if (texto == null) return
+    const n = Number(texto.replace(',', '.'))
+    onChange(limitar(Number.isFinite(n) && texto.trim() !== '' ? n : valor || min))
+    setTexto(null)
+  }
   return (
     <label className="block" htmlFor={id}>
       <span className="flex items-baseline justify-between gap-3">
@@ -129,19 +147,32 @@ export function Campo({ etiqueta, valor, onChange, min = 0, max, paso = 1, prefi
           {prefijo && <span className="text-[14px] text-muted">{prefijo}</span>}
           <input
             id={id}
-            type="number"
+            type="text"
             inputMode="decimal"
-            value={Number.isFinite(valor) ? valor : ''}
-            min={min}
-            max={max}
-            step={paso}
-            onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))}
-            className="num h-9 w-[104px] bg-transparent text-right text-[15px] font-semibold text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+            value={texto ?? (Number.isFinite(valor) ? String(valor) : '')}
+            onChange={(e) => escribir(e.target.value.replace(/[^\d.,]/g, ''))}
+            onBlur={salir}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            className="num h-9 w-[104px] bg-transparent text-right text-[15px] font-semibold text-ink outline-none"
           />
           {sufijo && <span className="text-[14px] text-muted">{sufijo}</span>}
         </span>
       </span>
-      {max != null && <input type="range" aria-label={etiqueta} value={Math.min(max, Math.max(min, valor || 0))} min={min} max={max} step={paso} onChange={(e) => onChange(Number(e.target.value))} className="mt-2 w-full" />}
+      {max != null && (
+        <input
+          type="range"
+          aria-label={etiqueta}
+          value={limitar(valor || 0)}
+          min={min}
+          max={max}
+          step={paso}
+          onChange={(e) => {
+            setTexto(null)
+            onChange(Number(e.target.value))
+          }}
+          className="mt-2 w-full"
+        />
+      )}
     </label>
   )
 }

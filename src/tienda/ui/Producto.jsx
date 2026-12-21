@@ -53,7 +53,7 @@ export default function Producto({ p, onVolver, onAbrir, control }) {
         </button>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(340px,1fr)]">
           <div className="min-w-0">
-            <Foto img={p.img} alt={p.nombre} grande prioridad className="aspect-[16/9] w-full rounded-2xl" />
+            <Foto img={p.img} alt={p.nombre} grande prioridad className="aspect-[5/2] w-full rounded-2xl" />
             <div className="pt-7">
               <p className="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-tn">
                 {categoria(p.categoria).singular}
