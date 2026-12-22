@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { inicial } from './estado.js'
+import { VIVO_VISIBLE } from '../demo/vivo.js'
 
 const CLAVE = 'coac.ecosistema.v6'
 /** Estados de versiones anteriores de esta demo (con agencias y cifras antiguas): se descartan. */
@@ -12,7 +13,11 @@ function cargar() {
     ANTERIORES.forEach((k) => localStorage.removeItem(k))
     const s = JSON.parse(localStorage.getItem(CLAVE))
     // Al recargar, el chat del asistente empieza cerrado.
-    if (s?.v === inicial().v && s.demo?.conv) return { ...s, ui: { ...s.ui, consulta: null } }
+    if (s?.v === inicial().v && s.demo?.conv) {
+      // Un navegador que quedó en «En vivo» vuelve a la conversación automática mientras ese modo esté oculto.
+      const demo = !VIVO_VISIBLE && s.demo.ctrl?.modo === 'vivo' ? inicial().demo : s.demo
+      return { ...s, demo, ui: { ...s.ui, consulta: null } }
+    }
   } catch {
     /* sin estado guardado */
   }

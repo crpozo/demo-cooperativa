@@ -5,7 +5,7 @@ import { ejecutarPaso } from '../demo/pasos.js'
 import { registroSolicitud } from '../demo/escenario.js'
 import { descargarComprobante } from '../demo/comprobante.js'
 import { useSecuencia } from '../demo/tiempo.js'
-import { entradaDesde, entrantes, enviarOferta, enviarTexto, estadoServicio, guardarVivo, leerVivo, ofertaVivo, textoWhatsApp, vivoListo } from '../demo/vivo.js'
+import { entradaDesde, entrantes, enviarOferta, enviarTexto, estadoServicio, guardarVivo, leerVivo, ofertaVivo, textoWhatsApp, vivoListo, VIVO_VISIBLE } from '../demo/vivo.js'
 import PanelVivo from '../ui/PanelVivo.jsx'
 import { useTienda } from '../estado/TiendaContext.jsx'
 import Conversaciones from '../ui/Conversaciones.jsx'
@@ -16,7 +16,7 @@ import Navegador, { useManosAgente } from '../ui/Navegador.jsx'
 const MODOS = [
   { id: 'auto', nombre: 'Automática', icono: Play },
   { id: 'socio', nombre: 'Participar', icono: UserRound },
-  { id: 'vivo', nombre: 'En vivo', icono: Radio },
+  ...(VIVO_VISIBLE ? [{ id: 'vivo', nombre: 'En vivo', icono: Radio }] : []),
 ]
 const VELOCIDADES = [
   { id: 'normal', nombre: 'Normal', icono: Gauge },

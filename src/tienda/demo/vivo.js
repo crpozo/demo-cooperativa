@@ -7,6 +7,9 @@ import { usd } from '../calc/finanzas.js'
  */
 export const URL_SERVICIO = (import.meta.env?.VITE_DEMO_WHATSAPP_URL ?? '').replace(/\/$/, '')
 
+/** Muestra el modo «En vivo» en Conversaciones. Oculto hasta probarlo de punta a punta con el celular de la demo. */
+export const VIVO_VISIBLE = false
+
 const CLAVE = 'coac.vivo.v1'
 export const VIVO_INICIAL = { pin: '', telefono: '', nombre: 'Andrés' }
 
