@@ -4,9 +4,10 @@ import { SUPUESTOS, pct, usd, miles } from './calc/finanzas.js'
 import { producto } from './datos/catalogo.js'
 import { nombreAudiencia } from './datos/socios.js'
 import { VIGENCIA } from './datos/tasas.js'
+import { archivoCotizacion, detalleCotizacion } from './motor/cotizacion.js'
 import { nombreEtapa } from './motor/oportunidades.js'
 
-const hoy = () => new Date().toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' })
+export const hoy = () => new Date().toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Filas de una simulación, iguales en el chat, el CRM y el PDF. */
 export function filasSimulacion(sim) {
@@ -55,6 +56,28 @@ export function descargarSimulacion(sim, p = producto(sim.productoId), socio) {
   doc.parrafo(`Tasas referenciales del ${VIGENCIA.documento.toLowerCase()}, vigente desde ${VIGENCIA.periodo}. Pueden cambiar sin previo aviso.`, MARGEN, y, ancho, { size: 10 })
   pies(doc, 'Simulación ilustrativa · datos de demostración')
   descargar(doc.bytes(), `simulacion-${p.id}.pdf`)
+}
+
+/** Textos de la cotización, iguales en la vista previa y en el PDF. */
+export const AVISO_COTIZACION = 'Cotización referencial de una demostración, con valores ficticios. No es una oferta ni una póliza y no genera ningún compromiso.'
+export const condicionesCotizacion = (d) => `Válida por 15 días. ${d.proveedor ? `${d.proveedor} gestiona el seguro; la` : 'La'} Cooperativa no lo emite. La aseguradora confirma la prima y las coberturas después de revisar la información.`
+
+export function descargarCotizacion(c) {
+  const d = detalleCotizacion(c)
+  const doc = crearPdf({ titulo: `Cotización ${d.ref}` })
+  const ancho = doc.ancho - MARGEN * 2
+  let y = cabecera(doc, { titulo: `Cotización · ${d.titulo}`, subtitulo: `${d.ref} · Preparada para ${d.cliente} · ${hoy()}` })
+  y = aviso(doc, y, AVISO_COTIZACION)
+  y = seccion(doc, y + 6, 'Datos de la cotización')
+  y = tabla(doc, y, ['Concepto', 'Valor'], d.datos, [ancho * 0.5, ancho * 0.5])
+  y = seccion(doc, y + 10, 'Opciones')
+  y = tabla(doc, y, ['Opción', 'Detalle', 'Prima anual', '12 cuotas de'], d.opciones.map((o) => [o.nombre, o.detalle, usd(o.anual), usd(o.mensual, 2)]), [ancho * 0.26, ancho * 0.4, ancho * 0.17, ancho * 0.17])
+  y = seccion(doc, y + 10, 'Qué incluye')
+  for (const x of d.incluye) y = doc.parrafo(`• ${x}`, MARGEN, y, ancho, { size: 10 }) + 2
+  y = seccion(doc, y + 12, 'Condiciones')
+  doc.parrafo(condicionesCotizacion(d), MARGEN, y, ancho, { size: 10 })
+  pies(doc, 'Cotización de demostración · datos ficticios')
+  descargar(doc.bytes(), archivoCotizacion(c))
 }
 
 export function descargarOportunidad(o) {

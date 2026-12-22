@@ -6,7 +6,7 @@ import {
 import { agruparConvenios, buscarConvenios } from './catalogo.js'
 import { cuotaFrancesa, usd } from '../../tienda/calc/finanzas.js'
 import { producto } from '../../tienda/datos/catalogo.js'
-import { abrirAsistenteGeneral, abrirConsulta, alternarFavorito } from '../../tienda/estado/estado.js'
+import { abrirAsistenteGeneral, abrirConsulta, abrirCotizacion, alternarFavorito } from '../../tienda/estado/estado.js'
 import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
 import { Foto } from '../../tienda/ui/base.jsx'
 import { ALIADOS, AVISO_CONVENIOS, CATEGORIAS, MARCAS_VEHICULOS, OFERTAS, VIGENCIA_CONVENIOS, ahorro, aliado, categoria as cat, cotizarSeguroVehicular, destacadas, oferta as buscarOferta, ofertasDe, precio } from '../datos/marketplace.js'
@@ -222,7 +222,7 @@ function CotizadorSeguro({ valorInicial = 25000, marcaInicial = 'kia', onSolicit
               </li>
             ))}
           </ul>
-          <button type="button" onClick={onSolicitar} className={`${BTN} mt-4`} data-cot-solicitar>Solicitar cotización</button>
+          <button type="button" onClick={() => onSolicitar({ marca: MARCAS_VEHICULOS.find((a) => a.id === marca)?.nombre, anio, valor, uso })} className={`${BTN} mt-4`} data-cot-solicitar>Solicitar cotización</button>
           <p className="mt-3 text-[13px] text-muted">Prima referencial con descuento de socio. La cotización formal la emite la aseguradora.</p>
         </div>
       </div>
@@ -559,7 +559,7 @@ export default function MarketplaceApp({ ruta }) {
       return credito ? abrirConsulta(y, credito) : abrirAsistenteGeneral(y, { texto: `Quisiera información sobre ${x.nombre}.` }, SOCIO)
     })
   const contacto = () => set((y) => abrirAsistenteGeneral(y, { boton: 'asesor', texto: 'Me interesa este convenio. Quisiera que me contacten.' }, SOCIO))
-  const solicitarSeguro = () => set((y) => abrirConsulta(y, 'seg-vehicular'))
+  const solicitarSeguro = (vehiculo) => set((y) => abrirCotizacion(y, vehiculo, SOCIO))
 
   const guardados = p.seccion === 'guardados'
   const listado = { favs, onFav, params: p }

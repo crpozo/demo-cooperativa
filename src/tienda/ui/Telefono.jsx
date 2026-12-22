@@ -4,6 +4,7 @@ import { pct, usd } from '../calc/finanzas.js'
 import { producto } from '../datos/catalogo.js'
 import { filasSimulacion } from '../pdfs.js'
 import { Foto } from './base.jsx'
+import DocumentoCotizacion from './Cotizacion.jsx'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -96,7 +97,8 @@ export function Burbuja({ m, onDoc, compacto, tam }) {
             <p className="border-t border-[#E6EBF0] px-2.5 py-1.5 text-[11px] leading-snug text-[#667781]">{m.nota}</p>
           </div>
         )}
-        {m.tipo === 'doc' && (
+        {m.cotizacion && <DocumentoCotizacion c={m.cotizacion} />}
+        {m.tipo === 'doc' && !m.cotizacion && (
           <button type="button" onClick={() => onDoc?.(m)} className="mt-1.5 flex w-full items-center gap-2.5 rounded-md bg-[#F0F2F5] px-2.5 py-2 text-left hover:bg-[#E4E8EC]" data-doc>
             <FileText size={26} className="shrink-0 text-[#D93025]" aria-hidden />
             <span className="min-w-0">

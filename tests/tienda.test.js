@@ -8,6 +8,8 @@ import { ESCENARIOS, GUION_ANDRES, NOTA_DE_VOZ, avanzar, diaSiguiente, extraerDa
 import { ETAPAS, indicadores, oportunidades } from '../src/tienda/motor/oportunidades.js'
 import * as E from '../src/tienda/estado/estado.js'
 import { ESCENAS, estadoEscena } from '../src/tienda/estado/recorrido.js'
+import { detalleCotizacion } from '../src/tienda/motor/cotizacion.js'
+import { cotizarSeguroVehicular } from '../src/ecosistema/datos/marketplace.js'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { SOCIOS_CORTE } from '../src/ecosistema/datos/modelo.js'
 
@@ -404,6 +406,36 @@ test('escenarios adicionales: vivienda, plazo fijo, ahorro escolar, microempresa
   assert.equal(g.cotizaciones.length, 0)
   g = avanzar(g, { boton: 'aut:si', texto: 'Sí, pedir cotización' })
   assert.match(g.cotizaciones[0].ref, /^COT-2026-\d{4}$/)
+})
+
+test('cotización de seguro: llega en PDF y «PDF» la reenvía en vez de repetir la oferta', () => {
+  const visitante = { n: -1, nombre: 'Visitante', apellido: 'de la tienda' }
+  let c = avanzar(iniciar({ id: 'p-seg-vehicular', socio: visitante }), { boton: 'prod:seg-vehicular', texto: 'Hola' })
+  // Sin cotización todavía: pide autorización, no entrega nada.
+  const antes = avanzar(c, { texto: 'PDF' })
+  assert.match(ultimo(antes).texto, /Todavía no he preparado/)
+  assert.equal(antes.cotizaciones.length, 0)
+  c = avanzar(antes, { boton: 'aut:si', texto: 'Sí, pedir cotización' })
+  assert.equal(ultimo(c).tipo, 'doc')
+  const { ref } = c.cotizaciones[0]
+  for (const texto of ['PDF', 'mándame el pdf', 'quiero ver mi cotización']) {
+    c = avanzar(c, { texto })
+    assert.equal(ultimo(c).cotizacion.ref, ref, texto)
+  }
+  assert.match(ultimo(avanzar(c, { texto: 'gracias, hola' })).texto, /ya está registrada|No logré entender/)
+  assert.equal(c.cotizaciones.length, 1)
+
+  // Desde el cotizador de PoliMarket: el documento usa el vehículo elegido.
+  const kia = { marca: 'Kia', anio: 2024, valor: 30000, uso: 'trabajo' }
+  const socio = { n: 0, nombre: 'Andrés', apellido: 'Torres' }
+  let s = E.abrirCotizacion(E.inicial(), kia, socio)
+  s = E.abrirCotizacion(s, kia, socio)
+  const m = s.convs[s.ui.consulta]
+  assert.equal(m.cotizaciones.length, 1)
+  const d = detalleCotizacion(ultimo(m).cotizacion)
+  assert.deepEqual(d.datos, [['Vehículo', 'Kia 2024'], ['Valor del vehículo', '$30.000'], ['Uso', 'Trabajo']])
+  assert.deepEqual(d.opciones.map((o) => o.anual), cotizarSeguroVehicular(kia).map((o) => o.anual))
+  assert.equal(d.cliente, 'Andrés Torres')
 })
 
 /* ───────── CRM e indicadores ───────── */

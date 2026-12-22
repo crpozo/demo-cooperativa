@@ -1,3 +1,4 @@
+import { usd } from '../calc/finanzas.js'
 import { producto } from '../datos/catalogo.js'
 import { socio } from '../datos/socios.js'
 import { campanaInicial, nuevaCampana, redactar } from '../motor/campana.js'
@@ -89,6 +90,13 @@ export function abrirConsulta(s, productoId, entrada) {
   let conv = s.convs[id] ?? avanzar(iniciar({ id, socio: { n: -1, nombre: 'Visitante', apellido: 'de la tienda', intereses: [] } }), { boton: `prod:${productoId}`, texto: `Hola, quiero información sobre ${p.nombre}.` })
   if (entrada) conv = avanzar(conv, entrada)
   return { ...s, convs: { ...s.convs, [id]: conv }, ui: { ...s.ui, consulta: id } }
+}
+/** «Solicitar cotización» en PoliMarket: abre el asistente con la cotización del vehículo elegido. */
+export function abrirCotizacion(s, vehiculo, socio) {
+  const id = `p-seg-vehicular-${socio.n}`
+  const base = s.convs[id] ?? iniciar({ id, socio, productoId: 'seg-vehicular' })
+  const texto = `Quiero la cotización del seguro para mi ${vehiculo.marca ?? 'vehículo'} ${vehiculo.anio} de ${usd(vehiculo.valor)}, uso ${vehiculo.uso === 'trabajo' ? 'de trabajo' : 'particular'}.`
+  return { ...s, convs: { ...s.convs, [id]: avanzar(base, { boton: 'cotizar', texto, vehiculo }) }, ui: { ...s.ui, consulta: id } }
 }
 /**
  * Asistente general del portal y de PoliMarket: conversación sin producto que empieza con el menú.

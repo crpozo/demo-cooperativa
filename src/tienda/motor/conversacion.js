@@ -3,6 +3,7 @@ import { CONSULTE, normalizar, producto } from '../datos/catalogo.js'
 import { DPF, VIGENCIA } from '../datos/tasas.js'
 import { primerNombre, semilla } from '../datos/socios.js'
 import { ASESORES, personalizar } from './campana.js'
+import { archivoCotizacion, detalleCotizacion, nombreVehiculo, tieneCotizacion } from './cotizacion.js'
 
 /**
  * Conversación comercial simulada. Es un intérprete determinista de español (no un modelo de IA):
@@ -217,6 +218,15 @@ export function avanzar(estado, entrada) {
     return e
   }
 
+  /* Cotizador de PoliMarket: el socio ya eligió su vehículo, así que recibe la cotización de inmediato. */
+  if (c.intento === 'cotizar') {
+    e.espera = null
+    e.pendiente = null
+    const q = registrarCotizacion(e, producto('seg-vehicular'), entrada.vehiculo)
+    accion('Agente comercial', 'Preparó la cotización referencial del seguro vehicular.', { crm: true, campos: [['Referencia', q.ref]] })
+    return entregarCotizacion(e, q, `Listo, ${nombre}. Preparé la cotización referencial del seguro para tu ${nombreVehiculo(entrada.vehiculo)}.`, di)
+  }
+
   /* Respuestas a una pregunta pendiente del agente. */
   if (e.espera === 'autorizacion' && (c.intento === 'si' || c.intento === 'no' || c.intento === 'desinteres')) {
     e.espera = null
@@ -282,6 +292,22 @@ export function avanzar(estado, entrada) {
     accion('Agente de seguimiento', 'Anotó la franja de contacto preferida en la oportunidad.', { crm: true })
     return e
   }
+  /* «PDF» o «mi cotización»: se entrega el último documento preparado, sin volver a ofrecer el seguro. */
+  const pideDocumento = c.intento === 'descargar' || c.intento === 'verCotizacion' || (!entrada.boton && /(cotizacion|proforma)/.test(normalizar(entrada.texto)))
+  if (pideDocumento && entrada.boton !== 'descargar') {
+    const previo = e.mensajes.findLast((m) => m.sim || m.cotizacion || (m.ref && e.cotizaciones.some((q) => q.ref === m.ref)))
+    const q = e.cotizaciones.at(-1)
+    if (q && tieneCotizacion(q.productoId) && (c.intento === 'verCotizacion' || !previo?.sim)) {
+      accion('Agente comercial', 'Reenvió la cotización en PDF.')
+      return entregarCotizacion(e, q, `Claro, ${nombre}. Aquí tienes tu cotización en PDF.`, di)
+    }
+    if (p.flujo === 'seguro') {
+      e.espera = 'cotizacion'
+      e.pendiente = p.id
+      di(`Todavía no he preparado tu cotización del ${nombreCorto(p)}. ¿Me autorizas a compartir tus datos de contacto${p.proveedor ? ` con ${p.proveedor}` : ''} para prepararla y enviártela en PDF?`, { botones: BOTONES_COTIZAR })
+      return e
+    }
+  }
   const vacio = !c.producto && !c.seguro && c.faq == null && (!c.intento || c.intento === 'no') && Object.keys(c.datos).length === 0
   if (vacio) {
     di('No logré entender tu mensaje y prefiero no darte una respuesta equivocada. ¿Cómo deseas continuar?', { botones: [...(e.sim ? [{ id: 'modificar', texto: 'Modificar simulación' }] : []), { id: 'asesor', texto: 'Hablar con un asesor' }, { id: 'otros', texto: 'Conocer otros productos' }] })
@@ -312,7 +338,12 @@ export function avanzar(estado, entrada) {
   if (p.flujo === 'credito') return flujoCredito(e, p, c, nombre, di, accion)
   if (p.flujo === 'ahorro') return flujoAhorro(e, p, c, nombre, di, accion)
   if (p.flujo === 'inversion') return flujoInversion(e, p, c, nombre, di, accion)
-  if (p.flujo === 'seguro') return ofrecerSeguro(e, p, di, accion)
+  if (p.flujo === 'seguro') {
+    const q = !c.producto && e.cotizaciones.findLast((x) => x.productoId === p.id)
+    if (!q) return ofrecerSeguro(e, p, di, accion)
+    di(`Tu solicitud de cotización del ${nombreCorto(p)} ya está registrada con la referencia ${q.ref}. ¿Qué deseas hacer?`, { botones: [...(tieneCotizacion(p.id) ? [{ id: 'verCotizacion', texto: 'Ver cotización (PDF)' }] : []), ...BOTONES_TRAS_COTIZAR] })
+    return e
+  }
   return flujoInfo(e, p, c, nombre, di, accion)
 }
 
@@ -578,13 +609,16 @@ function flujoInversion(e, p, c, nombre, di, accion) {
   return e
 }
 
+const BOTONES_COTIZAR = [{ id: 'aut:si', texto: 'Sí, pedir cotización' }, { id: 'aut:no', texto: 'No, gracias' }]
+const BOTONES_TRAS_COTIZAR = [{ id: 'asesor', texto: 'Hablar con un asesor' }, { id: 'otros', texto: 'Conocer otros productos' }]
+
 function ofrecerSeguro(e, x, di, accion) {
   e.espera = 'cotizacion'
   e.pendiente = x.id
   di(`${x.nombre}: ${x.util} ${x.proveedor ? `Este servicio lo presta ${x.proveedor}, aliado de la Cooperativa; la Cooperativa no emite el seguro y las coberturas y primas las define el proveedor.` : CONSULTE} Es opcional. ¿Me autorizas a compartir tus datos de contacto para que te preparen una cotización?`, {
     tipo: 'producto',
     productoId: x.id,
-    botones: [{ id: 'aut:si', texto: 'Sí, pedir cotización' }, { id: 'aut:no', texto: 'No, gracias' }],
+    botones: BOTONES_COTIZAR,
   })
   accion('Agente comercial', `Explicó el ${nombreCorto(x)}${x.proveedor ? ` de ${x.proveedor}` : ''} y pidió autorización para cotizar.`)
   return e
@@ -621,11 +655,27 @@ function autorizar(e, nombre, di, accion) {
   return e
 }
 
+/** Guarda la cotización; repetir la misma no la duplica. */
+function registrarCotizacion(e, x, vehiculo) {
+  const ref = referencia('COT', e, vehiculo ? `${x.id}-${Object.values(vehiculo).join('-')}` : x.id)
+  const q = { ref, productoId: x.id, ...(vehiculo ? { vehiculo } : {}), ...(e.socio.n >= 0 ? { cliente: `${e.socio.nombre} ${e.socio.apellido}` } : {}) }
+  e.cotizaciones = [...e.cotizaciones.filter((y) => y.ref !== ref), q]
+  return q
+}
+
+/** Envía la cotización como documento: el chat muestra la vista previa y permite descargarla. */
+function entregarCotizacion(e, q, texto, di) {
+  const mejor = detalleCotizacion(q).opciones.reduce((a, b) => (b.anual < a.anual ? b : a))
+  di(`${texto} La prima más baja es la de ${mejor.nombre}: ${usd(mejor.anual)} al año o 12 cuotas de ${usd(mejor.mensual, 2)}.`, { tipo: 'doc', archivo: archivoCotizacion(q), cotizacion: q, botones: BOTONES_TRAS_COTIZAR })
+  return e
+}
+
 function cotizar(e, x, nombre, di, accion) {
-  const ref = referencia('COT', e, x.id)
-  e.cotizaciones.push({ ref, productoId: x.id })
+  const q = registrarCotizacion(e, x)
+  const { ref } = q
   di(`Listo, ${nombre}. Registré tu solicitud de cotización del ${nombreCorto(x)} con la referencia ${ref}.${x.proveedor ? ` Un asesor de ${x.proveedor} te contactará.` : ''} No tiene costo ni compromiso.`, { tipo: 'confirmacion', ref })
   accion('Agente comercial', `Registró la solicitud de cotización del ${nombreCorto(x)}.`, { crm: true, campos: [['Referencia', ref]] })
+  if (tieneCotizacion(x.id)) entregarCotizacion(e, q, 'Mientras tanto, aquí tienes una cotización referencial en PDF.', di)
   return e
 }
 
