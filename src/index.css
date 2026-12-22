@@ -400,25 +400,30 @@
   scroll-margin-bottom: 76px;
 }
 
+/* Reserva el espacio de la barra de desplazamiento: el menú no se corre entre páginas cortas y largas. */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* ───────── Ecosistema: alto de la cabecera fija de cada espacio ───────── */
 /* --chrome: alto ocupado por las barras fijas; --barra: dónde se pegan los encabezados de los agentes. */
 .eco-gestion {
-  --chrome: 52px;
-  --barra: 52px;
+  --chrome: 120px;
+  --barra: 120px;
 }
 .eco-gerencia {
-  --chrome: 56px;
-  --barra: 56px;
+  --chrome: 120px;
+  --barra: 120px;
 }
 @media (max-width: 1279px) {
   .eco-gerencia {
-    --chrome: 100px;
-    --barra: 100px;
+    --chrome: 164px;
+    --barra: 164px;
   }
 }
 @media (max-width: 639px) {
   .eco-gerencia {
-    --barra: 144px;
+    --barra: 208px;
   }
 }
 /* Paneles desplegables del ecosistema (selector de aplicaciones, Productos). */

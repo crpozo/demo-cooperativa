@@ -150,7 +150,7 @@ export default function AsistenteFlotante({ socio, oculto = false }) {
         data-asistente-boton
       >
         {abierto ? <X size={22} aria-hidden /> : <Bot size={22} aria-hidden />}
-        <span className="hidden text-[15px] font-semibold sm:inline">{abierto ? 'Cerrar' : '¿Te ayudamos?'}</span>
+        <span className="hidden text-[15px] font-semibold sm:inline">{abierto ? 'Cerrar' : 'Asistente IA'}</span>
         <span className="sr-only sm:hidden">Abrir el asistente</span>
       </button>
     </div>

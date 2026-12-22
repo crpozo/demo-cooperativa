@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Armchair, ArrowLeft, ArrowRight, Car, ChevronRight, CircleHelp, Gem, GraduationCap, Heart,
-  HeartPulse, Laptop, Plane, Search, ShieldCheck, Smartphone, Tag, UserRound,
+  HeartPulse, Laptop, Plane, Search, ShieldCheck, Smartphone, Tag,
 } from 'lucide-react'
 import { agruparConvenios, buscarConvenios } from './catalogo.js'
 import { cuotaFrancesa, usd } from '../../tienda/calc/finanzas.js'
@@ -11,7 +11,6 @@ import { useTienda } from '../../tienda/estado/TiendaContext.jsx'
 import { Foto } from '../../tienda/ui/base.jsx'
 import { ALIADOS, AVISO_CONVENIOS, CATEGORIAS, MARCAS_VEHICULOS, OFERTAS, VIGENCIA_CONVENIOS, ahorro, aliado, categoria as cat, cotizarSeguroVehicular, destacadas, oferta as buscarOferta, ofertasDe, precio } from '../datos/marketplace.js'
 import { href, ir } from '../rutas.js'
-import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
 import AsistenteFlotante, { ConsultaWhatsApp } from '../AsistenteFlotante.jsx'
 
 const ICONOS = {
@@ -22,7 +21,7 @@ const categoriasVisibles = CATEGORIAS.filter((c) => ofertasDe(c.id).length > 0)
 const BASE = import.meta.env.BASE_URL
 const SOCIO = { n: 0, nombre: 'Andrés', apellido: 'Torres', intereses: ['vehiculo'] }
 
-const ANCHO = 'mx-auto w-full max-w-[1280px] px-4 sm:px-8'
+const ANCHO = 'mx-auto w-full max-w-[1440px] px-4 sm:px-8'
 const FONDO = '#F5F7FA'
 const H1 = 'text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[40px]'
 const H2 = 'text-[21px] sm:text-[26px] font-semibold tracking-[-0.02em] text-ink'
@@ -61,15 +60,11 @@ function Cabecera({ inicio, guardados, categoria, favoritos, qInicial, onAyuda }
   const [q, setQ] = useState(qInicial ?? '')
   useEffect(() => setQ(qInicial ?? ''), [qInicial, inicio, categoria, guardados])
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E4E9EF] bg-white" data-mk-cabecera>
-      <div className={`${ANCHO} flex h-16 items-center gap-2 md:h-[74px] md:gap-4 lg:gap-6`}>
-        <span className="flex shrink-0 items-center gap-2">
-          <AppSwitcher />
-          <a href={href('/marketplace')} className="text-[22px] font-bold tracking-[-0.04em] sm:text-[26px] text-tn-deep" aria-label="PoliMarket · inicio">PoliMarket</a>
-        </span>
+    <div className="sticky top-[68px] z-40 border-b border-[#E4E9EF] bg-white" data-mk-cabecera>
+      <div className={`${ANCHO} flex h-[60px] items-center gap-2 md:gap-4 lg:gap-6`}>
+        <a href={href('/marketplace')} className="shrink-0 text-[22px] font-bold tracking-[-0.04em] text-tn-deep" aria-label="PoliMarket · inicio">PoliMarket</a>
         <Buscador q={q} setQ={setQ} className="hidden max-w-[580px] flex-1 md:flex" />
         <span className="ml-auto" />
-        <IndicadorDemo className="hidden lg:inline-flex" />
         <button type="button" onClick={onAyuda} className="hidden items-center gap-2 text-[15px] font-medium hover:text-tn lg:flex">
           <CircleHelp size={20} aria-hidden /> Ayuda
         </button>
@@ -80,9 +75,6 @@ function Cabecera({ inicio, guardados, categoria, favoritos, qInicial, onAyuda }
             {favoritos > 0 && <span className="num absolute -right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-tr px-1 text-[11px] font-semibold text-white">{favoritos}</span>}
           </span>
           <span className="hidden lg:inline">Guardados</span>
-        </a>
-        <a href={href('/portal')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E6F3F8] text-tn-deep" aria-label="Portal financiero de Andrés Torres">
-          <UserRound size={21} aria-hidden />
         </a>
       </div>
       {!inicio && (
@@ -99,7 +91,7 @@ function Cabecera({ inicio, guardados, categoria, favoritos, qInicial, onAyuda }
       <div className="px-4 pb-3 md:hidden">
         <Buscador q={q} setQ={setQ} className="flex" />
       </div>
-    </header>
+    </div>
   )
 }
 
@@ -408,7 +400,7 @@ function PaginaOferta({ o, fav, onFav, favs, onAsistente, onContacto, onSolicita
       </nav>
 
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-2 lg:gap-8" data-detalle-oferta={o.id}>
-        <Foto img={o.img} alt={o.nombre} grande prioridad className="aspect-[5/3] w-full rounded-[18px] lg:sticky lg:top-36 lg:aspect-[4/3]" />
+        <Foto img={o.img} alt={o.nombre} grande prioridad className="aspect-[5/3] w-full rounded-[18px] lg:sticky lg:top-[196px] lg:aspect-[4/3]" />
 
         <div className="min-w-0 sm:rounded-[18px] sm:border sm:border-line sm:p-6">
           <LogoAliado a={a} alto="h-7" />
@@ -544,7 +536,7 @@ export default function MarketplaceApp({ ruta }) {
     if (!p.cotizar) return
     const t = setTimeout(() => {
       const el = document.getElementById('cotizador')
-      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 130 })
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 190 })
     }, 200)
     return () => clearTimeout(t)
   }, [p.categoria, p.oferta, p.q, p.seccion, p.cotizar])

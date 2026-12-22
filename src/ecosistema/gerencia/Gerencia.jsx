@@ -1,7 +1,5 @@
 import { useCallback } from 'react'
 import { ChevronDown, FileText } from 'lucide-react'
-import Logo from '../../components/Logo.jsx'
-import AppSwitcher, { IndicadorDemo } from '../AppSwitcher.jsx'
 import { CORTE } from '../datos/institucion.js'
 import { PERIODOS } from '../datos/modelo.js'
 import { href, ir } from '../rutas.js'
@@ -47,20 +45,15 @@ const rutaVista = (id) => (id ? `/gerencia/${id}` : '/gerencia')
 /** Lleva al asistente con el contexto de la consulta (periodo, tema, producto, oficial). */
 export const useIrAsistente = (periodoId) => useCallback((ctx = {}) => ir('/gerencia/asistente', { periodo: periodoId, ...ctx, t: Date.now() % 100000 }), [periodoId])
 
-/** Encabezado único de Gerencia: selector de aplicaciones, vistas, periodo, corte e informe. */
+/** Segunda barra de Gerencia, debajo de la cabecera del sitio: vistas, periodo, corte e informe. */
 export function GerenciaCabecera({ ruta }) {
   const periodo = periodoDe(ruta)
   const herramienta = ruta.seccion === 'impacto'
   const cambiar = (id) => ir(ruta.ruta, { ...ruta.params, periodo: id, t: undefined }, { reemplazar: true })
   return (
-    <div className="sticky top-0 z-40 border-b border-line bg-white" data-gerencia-cabecera data-no-imprimir>
-      <div className="mx-auto flex h-14 max-w-[1680px] items-center gap-2 px-2 sm:gap-3 sm:px-4">
-        <AppSwitcher />
-        <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
-        <a href={href('/gerencia', { periodo })} className="flex shrink-0 items-center gap-2 pl-1 pr-1" aria-label="Gerencia · resumen ejecutivo">
-          <span className="grid h-8 w-8 place-items-center rounded-md bg-brand-dark"><span className="block origin-center scale-[0.72]"><Logo compact /></span></span>
-          <span className="hidden text-[16px] font-semibold text-ink sm:inline 2xl:inline">Gerencia</span>
-        </a>
+    <div className="sticky top-[68px] z-40 border-b border-line bg-white" data-gerencia-cabecera data-no-imprimir>
+      <div className="mx-auto flex h-[52px] max-w-[1680px] items-center gap-2 px-4 sm:gap-3 sm:px-5">
+        <a href={href('/gerencia', { periodo })} className="shrink-0 text-[16px] font-semibold text-ink" aria-label="Gerencia · resumen ejecutivo">Gerencia</a>
         {herramienta ? (
           <p className="ml-2 truncate text-[14.5px] text-muted">Herramientas de demostración · <span className="font-medium text-ink">Impacto estimado</span></p>
         ) : (
@@ -94,7 +87,6 @@ export function GerenciaCabecera({ ruta }) {
             </a>
           </>
         )}
-        <IndicadorDemo className="hidden lg:inline-flex" />
       </div>
       {!herramienta && (
         <>

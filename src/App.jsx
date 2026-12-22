@@ -8,6 +8,7 @@ import { TiendaProvider, useTienda } from './tienda/estado/TiendaContext.jsx'
 import { Btn, Dialogo } from './tienda/ui/base.jsx'
 import { ControlesDemo, useAtajoSelector } from './ecosistema/AppSwitcher.jsx'
 import AgentesHost, { rutaDeExperiencia } from './ecosistema/agentes/AgentesHost.jsx'
+import CabeceraSitio from './ecosistema/CabeceraSitio.jsx'
 import PortalApp from './ecosistema/portal/PortalApp.jsx'
 import MarketplaceApp from './ecosistema/marketplace/MarketplaceApp.jsx'
 import { GestionBarra, GestionMenu } from './ecosistema/gestion/GestionMarco.jsx'
@@ -107,13 +108,13 @@ function Ecosistema() {
 
   return (
     <ControlesDemo.Provider value={controles}>
-
+      {!(interno && presentando) && <CabeceraSitio ruta={ruta} />}
       {espacio === 'portal' && <PortalApp ruta={ruta} />}
       {espacio === 'marketplace' && <MarketplaceApp ruta={ruta} />}
       {espacio === 'gestion' && !presentando && <GestionMenu actual={ruta.seccion ?? 'inicio'} colapsado={colapsado} abierto={menu} onCerrar={() => setMenu(false)} pendientes={pendientes} />}
 
       {/* Gestión y Gerencia comparten este contenedor: así el motor de agentes nunca se desmonta. */}
-      <div className={`${interno ? `eco-${espacio}` : 'hidden'} min-h-dvh ${animar ? 'transition-[padding] duration-200' : ''} ${lateral}`} data-espacio={espacio}>
+      <div className={`${interno ? `eco-${espacio}` : 'hidden'} ${presentando ? 'min-h-dvh' : 'min-h-[calc(100dvh-68px)]'} ${animar ? 'transition-[padding] duration-200' : ''} ${lateral}`} data-espacio={espacio}>
         {espacio === 'gestion' && !presentando && <GestionBarra ruta={ruta} onMenu={alternarMenu} onPresentar={() => setPresentando(true)} />}
         {espacio === 'gerencia' && !presentando && <GerenciaCabecera ruta={ruta} />}
         {espacio === 'gestion' && <GestionPagina ruta={ruta} onGuiada={guiada} />}
